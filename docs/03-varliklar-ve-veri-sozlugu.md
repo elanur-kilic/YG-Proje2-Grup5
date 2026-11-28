@@ -1,10 +1,15 @@
 # Varlıklar ve Veri Sözlüğü
 
-**Görev:** P2-03 · [Issue #3](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/3)
+**Görev:** P2-03 · [Issue #3](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/3) · v2 güncellemesi: [Issue #4](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/4)
 **Hazırlayan:** Muhammet Cihan Bayram (Analist)
-**Sürüm:** v1 · 1. hafta (2. haftada P2-06/P2-07 ile güncellenecek)
+**Sürüm:** v2 · 2. hafta
 
-Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kısıtlarını tanımlar. Kavramsal ER diyagramı (P2-04) ve 2. haftadaki `schema.sql` bu belgeye dayanır.
+Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kısıtlarını tanımlar. Kavramsal ER diyagramı (P2-04) ve `schema.sql` (P2-08) bu belgeye dayanır. Kısıt adları, indeksler ve ilişki matrisi [ilişkisel şema](04-iliskisel-sema.md) belgesinde, tabloların neden bu şekilde ayrıldığı [normalizasyon analizinde](05-normalizasyon.md) yer alır.
+
+| Sürüm | Tarih | Değişiklik |
+| --- | --- | --- |
+| v1 | 1. hafta | İlk varlık listesi ve veri sözlüğü |
+| v2 | 2. hafta | `staj.son_basvuru_tarihi` için tarih kısıtı eklendi. Firma e-postasının yalnızca doluysa denetleneceği netleştirildi. Şema ve normalizasyon belgelerine bağlantı verildi. Normalizasyon sonrası tablo yapısında değişiklik gerekmedi |
 
 ## 1. Adlandırma kuralları
 
@@ -48,7 +53,7 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | `ad` | VARCHAR(120) | UQ | Evet | Boş olamaz | Firma adı (sentetik) | Örnek Yazılım A.Ş. |
 | `sehir` | VARCHAR(60) | | Evet | | Firmanın bulunduğu şehir | Trabzon |
 | `web_sitesi` | VARCHAR(200) | | Hayır | | Web adresi | ornekyazilim.example |
-| `eposta` | VARCHAR(120) | | Hayır | `@` içermeli | İletişim e-postası | ik@ornekyazilim.example |
+| `eposta` | VARCHAR(120) | | Hayır | Doluysa `@` içermeli | İletişim e-postası | ik@ornekyazilim.example |
 | `olusturma_tarihi` | TIMESTAMP | | Evet | Varsayılan: şimdiki zaman | Kaydın oluşturulma anı | 2026-12-01 10:00 |
 
 ### 3.3 `staj`
@@ -64,11 +69,11 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | `kontenjan` | INTEGER | | Evet | ≥ 1, varsayılan 1 | Alınacak stajyer sayısı | 2 |
 | `baslangic_tarihi` | DATE | | Hayır | | Staj başlangıcı | 2027-07-01 |
 | `bitis_tarihi` | DATE | | Hayır | ≥ `baslangic_tarihi` | Staj bitişi | 2027-08-15 |
-| `son_basvuru_tarihi` | DATE | | Hayır | | Son başvuru günü | 2027-05-31 |
+| `son_basvuru_tarihi` | DATE | | Hayır | ≤ `baslangic_tarihi` | Son başvuru günü | 2027-05-31 |
 | `aktif_mi` | BOOLEAN | | Evet | Varsayılan: doğru | İlan yayında mı | true |
 | `olusturma_tarihi` | TIMESTAMP | | Evet | Varsayılan: şimdiki zaman | Kaydın oluşturulma anı | 2026-12-01 10:05 |
 
-> `staj` tablosunda `sektor_id` **yoktur**. Stajın sektörü firması üzerinden bulunur (`staj → firma → sektor`). Aynı bilgiyi iki yerde tutmak, firmanın sektörü değiştiğinde tutarsızlık doğurur (bkz. AC-05.4, ayrıca 2. haftadaki 3NF analizi).
+> `staj` tablosunda `sektor_id` **yoktur**. Stajın sektörü firması üzerinden bulunur (`staj → firma → sektor`). Aynı bilgiyi iki yerde tutmak, firmanın sektörü değiştiğinde tutarsızlık doğurur (bkz. AC-05.4 ve [normalizasyon analizi, 5. bölüm](05-normalizasyon.md)).
 
 ### 3.4 `kategori`
 
