@@ -27,11 +27,28 @@ DROP TABLE IF EXISTS firma;
 DROP TABLE IF EXISTS yetkinlik;
 DROP TABLE IF EXISTS kategori;
 DROP TABLE IF EXISTS sektor;
+DROP FUNCTION IF EXISTS fn_guncelleme_tarihi();
 
 -- =====================================================================
 -- 1. BÖLÜM · Bağımsız ve sözlük tabloları (Muhammet Cihan Bayram)
 --    sektor, kategori, yetkinlik, firma, ogrenci
+--    + ortak fonksiyon fn_guncelleme_tarihi
 -- =====================================================================
+
+-- Notlar:
+-- * NOT NULL yalnızca NULL'u engeller; '' ve '   ' için btrim(...) <> '' CHECK'i kullanılır.
+-- * PostgreSQL'de UNIQUE kısıtı ifade (lower(...)) alamaz. Büyük/küçük harf duyarsız
+--   benzersizlik için aynı "uq_" adıyla benzersiz indeks tanımlanır ("Finans" = "finans").
+
+-- Kayıt güncellenirken guncelleme_tarihi alanını yeniler (AC-02.4).
+-- 2. bölümde ogrenci_yetkinlik tablosuna BEFORE UPDATE tetikleyicisiyle bağlanır.
+CREATE FUNCTION fn_guncelleme_tarihi() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    NEW.guncelleme_tarihi := now();
+    RETURN NEW;
+END;
+$$;
 
 -- Sektör sözlüğü (FR-04)
 CREATE TABLE sektor (
@@ -39,9 +56,9 @@ CREATE TABLE sektor (
     ad         VARCHAR(80)  NOT NULL,
     aciklama   VARCHAR(255),
     CONSTRAINT pk_sektor     PRIMARY KEY (sektor_id),
-    CONSTRAINT uq_sektor_ad  UNIQUE (ad),
     CONSTRAINT ck_sektor_ad  CHECK (btrim(ad) <> '')
 );
+CREATE UNIQUE INDEX uq_sektor_ad ON sektor (lower(ad));
 
 -- Yetkinlik kategorisi / alanı (FR-03)
 CREATE TABLE kategori (
@@ -50,8 +67,6 @@ CREATE TABLE kategori (
     CONSTRAINT pk_kategori     PRIMARY KEY (kategori_id),
     CONSTRAINT ck_kategori_ad  CHECK (btrim(ad) <> '')
 );
--- Büyük/küçük harf duyarsız benzersizlik: "SQL" ile "sql" aynı sayılır (AC-03.2).
--- İfade içeren benzersizlik UNIQUE kısıtıyla yazılamadığı için benzersiz indeks kullanılır.
 CREATE UNIQUE INDEX uq_kategori_ad ON kategori (lower(ad));
 
 -- Yetkinlik / teknoloji sözlüğü (FR-03)
@@ -80,10 +95,12 @@ CREATE TABLE firma (
     CONSTRAINT pk_firma         PRIMARY KEY (firma_id),
     CONSTRAINT fk_firma_sektor  FOREIGN KEY (sektor_id)
         REFERENCES sektor (sektor_id) ON DELETE RESTRICT,
-    CONSTRAINT uq_firma_ad      UNIQUE (ad),
+    CONSTRAINT ck_firma_ad      CHECK (btrim(ad) <> ''),
+    CONSTRAINT ck_firma_sehir   CHECK (btrim(sehir) <> ''),
     -- E-posta isteğe bağlıdır. Boş bırakılabilir, doluysa "x@y" biçiminde olmalıdır.
     CONSTRAINT ck_firma_eposta  CHECK (eposta IS NULL OR btrim(eposta) = '' OR eposta LIKE '%_@_%')
 );
+CREATE UNIQUE INDEX uq_firma_ad ON firma (lower(ad));
 CREATE INDEX ix_firma_sektor ON firma (sektor_id);
 
 -- Öğrenci profili (FR-01)
@@ -98,16 +115,21 @@ CREATE TABLE ogrenci (
     olusturma_tarihi  TIMESTAMP     NOT NULL DEFAULT now(),
     CONSTRAINT pk_ogrenci         PRIMARY KEY (ogrenci_id),
     CONSTRAINT uq_ogrenci_no      UNIQUE (ogrenci_no),
-    CONSTRAINT uq_ogrenci_eposta  UNIQUE (eposta),
     CONSTRAINT ck_ogrenci_no      CHECK (ogrenci_no ~ '^[0-9]+$'),
+    CONSTRAINT ck_ogrenci_ad      CHECK (btrim(ad) <> ''),
+    CONSTRAINT ck_ogrenci_soyad   CHECK (btrim(soyad) <> ''),
+    CONSTRAINT ck_ogrenci_bolum   CHECK (btrim(bolum) <> ''),
     CONSTRAINT ck_ogrenci_sinif   CHECK (sinif BETWEEN 1 AND 4),
     CONSTRAINT ck_ogrenci_eposta  CHECK (eposta LIKE '%_@_%')
 );
+CREATE UNIQUE INDEX uq_ogrenci_eposta ON ogrenci (lower(eposta));
 
 -- =====================================================================
 -- 2. BÖLÜM · Staj ve ilişki tabloları (Yunus Emre Demirci)
 --    staj, ogrenci_yetkinlik, staj_yetkinlik
 --    + ix_staj_firma, ix_oy_yetkinlik, ix_sy_yetkinlik
+--    + tg_oy_guncelleme: BEFORE UPDATE ON ogrenci_yetkinlik
+--        FOR EACH ROW EXECUTE FUNCTION fn_guncelleme_tarihi()
 --    Kısıt adları ve kurallar: docs/04-iliskisel-sema.md, 2.1–2.3
 -- =====================================================================
 

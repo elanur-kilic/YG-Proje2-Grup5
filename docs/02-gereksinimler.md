@@ -46,7 +46,7 @@ Alan ve tablo adları [veri sözlüğündeki](03-varliklar-ve-veri-sozlugu.md) a
 Sistem öğrenci kaydı oluşturmayı, listelemeyi, görüntülemeyi, güncellemeyi ve silmeyi sağlamalıdır.
 
 - **AC-01.1** Öğrenci no, ad, soyad, e-posta, bölüm ve sınıf girilerek kaydedilen öğrenci, sayfa yenilendikten sonra listede görünür.
-- **AC-01.2** Sistemde kayıtlı bir öğrenci no veya e-posta ile ikinci kayıt denendiğinde kayıt oluşmaz ve "Bu öğrenci numarası zaten kayıtlı" türünde bir mesaj gösterilir.
+- **AC-01.2** Sistemde kayıtlı bir öğrenci no veya e-posta ile ikinci kayıt denendiğinde kayıt oluşmaz ve hangi alanın tekrarlandığını belirten bir mesaj gösterilir ("Bu öğrenci numarası zaten kayıtlı" veya "Bu e-posta zaten kayıtlı"). E-postada büyük/küçük harf farkı aynı adres sayılır.
 - **AC-01.3** Zorunlu alanlardan biri boş bırakıldığında veya sınıf 1–4 dışında girildiğinde kayıt oluşmaz ve ilgili alanın yanında hata mesajı gösterilir.
 - **AC-01.4** Bir öğrenci silindiğinde o öğrenciye ait tüm öğrenci–yetkinlik kayıtları da silinir. Başka tablolarda öğrenciye ait kayıt kalmaz.
 
@@ -63,19 +63,19 @@ Sistem yetkinlikleri (ör. Java, SQL, Git, İletişim) ve bunların kategorileri
 
 - **AC-03.1** Her yetkinlik tam olarak bir kategoriye bağlı kaydedilir. Kategori seçilmeden kayıt oluşmaz.
 - **AC-03.2** Aynı adla ikinci bir yetkinlik veya kategori kaydedilemez (büyük/küçük harf farkı aynı ad sayılır).
-- **AC-03.3** Bir öğrenci veya staj tarafından kullanılan yetkinlik silinmek istendiğinde silme engellenir ve kaç kayıtta kullanıldığı mesajda belirtilir.
+- **AC-03.3** Bir öğrenci veya staj tarafından kullanılan yetkinlik silinmek istendiğinde silme engellenir ve kaç kayıtta kullanıldığı mesajda belirtilir. Aynı şekilde, yetkinliği olan bir kategori de silinemez.
 
 ### FR-04 · Sektör yönetimi
 Sistem sektörleri (ör. Finans, Sağlık, Oyun, E-ticaret) eklemeyi, listelemeyi, güncellemeyi ve silmeyi sağlamalıdır.
 
 - **AC-04.1** Eklenen sektör, firma formundaki sektör seçim listesinde görünür.
-- **AC-04.2** Aynı adla ikinci sektör kaydedilemez.
+- **AC-04.2** Aynı adla ikinci sektör kaydedilemez (büyük/küçük harf farkı aynı ad sayılır).
 - **AC-04.3** Bağlı firması olan bir sektör silinemez ve kullanıcıya bağlı firma sayısı gösterilir.
 
 ### FR-05 · Firma yönetimi
 Sistem firma kaydı oluşturmayı, listelemeyi, görüntülemeyi, güncellemeyi ve silmeyi sağlamalıdır. Her firma bir sektöre bağlıdır.
 
-- **AC-05.1** Ad, sektör ve şehir girilerek kaydedilen firma listede görünür. Ad veya sektör boşsa kayıt oluşmaz.
+- **AC-05.1** Ad, sektör ve şehir girilerek kaydedilen firma listede görünür. Ad, sektör veya şehir boşsa (yalnızca boşluk içeriyorsa da) kayıt oluşmaz. Aynı adla ikinci firma kaydedilemez (büyük/küçük harf farkı aynı ad sayılır).
 - **AC-05.2** Var olmayan bir sektör kimliğiyle firma kaydı veri tabanı tarafından reddedilir.
 - **AC-05.3** Bağlı stajı olan bir firma silinmek istendiğinde silme engellenir ve "Bu firmaya bağlı N staj var" mesajı gösterilir (API taslağındaki `409` yanıtı).
 - **AC-05.4** Firmanın sektörü değiştirildiğinde, o firmanın tüm stajları filtrelemede yeni sektör altında görünür.
@@ -84,16 +84,17 @@ Sistem firma kaydı oluşturmayı, listelemeyi, görüntülemeyi, güncellemeyi 
 Sistem bir firmaya bağlı staj pozisyonu oluşturmayı, listelemeyi, görüntülemeyi, güncellemeyi ve silmeyi sağlamalıdır.
 
 - **AC-06.1** Firma, başlık, çalışma şekli ve kontenjan girilerek kaydedilen staj, firma adıyla birlikte listede görünür.
-- **AC-06.2** Kontenjan 1'den küçükse veya bitiş tarihi başlangıç tarihinden önceyse kayıt oluşmaz ve hata mesajı gösterilir.
+- **AC-06.2** Kontenjan 1'den küçükse, bitiş tarihi başlangıç tarihinden önceyse veya son başvuru tarihi başlangıç tarihinden sonraysa kayıt oluşmaz ve hata mesajı gösterilir.
 - **AC-06.3** Çalışma şekli yalnızca "Yerinde", "Uzaktan" veya "Hibrit" olabilir.
 - **AC-06.4** Bir staj silindiğinde o stajın beklenen yetkinlik kayıtları da silinir.
 
 ### FR-07 · Staj için beklenen yetkinlik ve minimum düzey tanımlama
-Bir staj pozisyonu için gerekli yetkinlikler, her biri için minimum düzey (1–5) ve zorunlu/tercih edilen bilgisi tanımlanabilmelidir.
+Bir staj pozisyonu için gerekli yetkinlikler, her biri için minimum düzey (1–5) ve zorunlu/tercih edilen bilgisi eklenebilmeli, listelenebilmeli, güncellenebilmeli ve silinebilmelidir.
 
 - **AC-07.1** Staj detay ekranında, eklenen yetkinlikler minimum düzey ve "zorunlu / tercih edilen" bilgisiyle listelenir.
 - **AC-07.2** Aynı staja aynı yetkinlik iki kez eklenemez.
 - **AC-07.3** Minimum düzey 1–5 dışında kaydedilemez.
+- **AC-07.4** Bir beklentinin minimum düzeyi veya zorunluluk bilgisi güncellendiğinde, ya da beklenti silindiğinde değişiklik staj detay ekranında hemen görünür. Stajın kendisi ve yetkinlik sözlüğü bu işlemden etkilenmez.
 
 ### FR-08 · Öğrenci–staj yetkinlik karşılaştırması
 Bir öğrenci ve bir staj seçildiğinde sistem, stajın beklediği her yetkinliği öğrencinin düzeyiyle karşılaştırıp üç gruba ayırmalıdır:
@@ -109,12 +110,14 @@ Kabul kriterleri:
 - **AC-08.4** Zorunlu yetkinliklerden en az biri karşılanmıyorsa sonuçta "Zorunlu yetkinlik eksik" uyarısı gösterilir.
 
 ### FR-09 · Staj filtreleme
-Stajlar sektör, firma, şehir, çalışma şekli, istenen yetkinlik ve yetkinlik kategorisine göre tek başına veya birlikte filtrelenebilmelidir.
+Stajlar sektör, firma, şehir, çalışma şekli, istenen yetkinlik (teknoloji), yetkinlik kategorisi (alan) ve beklenen düzeye göre tek başına veya birlikte filtrelenebilmelidir.
 
 - **AC-09.1** "Sektör = Finans" seçildiğinde yalnızca Finans sektöründeki firmaların stajları listelenir.
 - **AC-09.2** "Yetkinlik = SQL" seçildiğinde yalnızca SQL'i beklenen yetkinlik olarak tanımlayan stajlar listelenir.
 - **AC-09.3** Birden fazla filtre seçildiğinde sonuç tüm koşulları birlikte (VE) sağlayan stajlardır.
 - **AC-09.4** Hiç sonuç yoksa boş tablo yerine "Filtreye uyan staj bulunamadı" mesajı gösterilir.
+- **AC-09.5** "Yetkinlik = SQL, düzeyim = 3" seçildiğinde yalnızca SQL için minimum düzeyi 3 veya daha düşük olan stajlar listelenir. Öğrenci, bu düzeyle başvurabileceği ilanları görür.
+- **AC-09.6** Varsayılan olarak yalnızca yayındaki (`aktif_mi = doğru`) stajlar listelenir. "Pasif ilanları da göster" seçeneği işaretlenince tümü listelenir.
 
 ### FR-10 · Yetkinlik ve düzeye göre öğrenci filtreleme
 Koordinatör, bir yetkinlik ve minimum düzey seçerek bu koşulu sağlayan öğrencileri listeleyebilmelidir. İsteğe bağlı olarak bölüm ve sınıfa göre de daraltabilmelidir.
@@ -123,14 +126,14 @@ Koordinatör, bir yetkinlik ve minimum düzey seçerek bu koşulu sağlayan öğ
 - **AC-10.2** Liste öğrenci no, ad soyad, bölüm, sınıf ve ilgili yetkinlik düzeyini gösterir ve düzeye göre büyükten küçüğe sıralanır.
 
 ### FR-11 · Rapor: En çok talep edilen yetkinlikler
-Sistem, staj pozisyonlarında en çok beklenen yetkinlikleri talep sayısına göre sıralayan bir rapor sunmalıdır.
+Sistem, staj pozisyonlarında en çok beklenen yetkinlikleri talep sayısına göre sıralayan bir rapor sunmalıdır. Yalnızca yayındaki (`aktif_mi = doğru`) stajlar sayılır.
 
 - **AC-11.1** Rapor her yetkinlik için talep eden staj sayısını, ortalama minimum düzeyi ve bu yetkinliğe sahip öğrenci sayısını gösterir.
 - **AC-11.2** Rapor sektöre göre daraltılabilir. Sektör seçildiğinde yalnızca o sektördeki stajlar sayılır.
 - **AC-11.3** Rapordaki sayılar, aynı veriyle elle çalıştırılan SQL sorgusunun sonucuyla birebir aynıdır.
 
 ### FR-12 · Rapor: Sektöre göre yetkinlik boşluğu
-Koordinatör bir sektör seçtiğinde sistem, o sektörün stajlarında beklenen her yetkinlik için öğrencilerin ne kadarının bu beklentiyi karşılayamadığını göstermelidir.
+Koordinatör bir sektör seçtiğinde sistem, o sektörün yayındaki stajlarında beklenen her yetkinlik için öğrencilerin ne kadarının bu beklentiyi karşılayamadığını göstermelidir.
 
 Bir öğrenci, bir yetkinlikte **eksik** sayılır: Yetkinliğe hiç sahip değilse veya düzeyi o sektördeki ilanların bu yetkinlik için istediği en düşük minimum düzeyin altındaysa.
 
@@ -156,9 +159,32 @@ Bir öğrenci, bir yetkinlikte **eksik** sayılır: Yetkinliğe hiç sahip deği
 | NFR-06 | Gizlilik | Geliştirme, test ve demo boyunca yalnızca sentetik veri kullanılmalıdır. Gerçek öğrenci numarası, ad veya iletişim bilgisi kullanılmamalıdır. | Seed dosyası ve demo verisi incelenir. |
 | NFR-07 | Kurulabilirlik | `schema.sql` ve `seed.sql` boş bir veri tabanında hatasız çalışmalı, README'deki adımlarla uygulama temiz bir ortamda kurulabilmelidir. | Boş veri tabanında betikler sırayla çalıştırılır. Ekipten bir kişi README'yi izleyerek sıfırdan kurulum yapar. |
 
-## 4. Ekip kararı bekleyen konular
+## 4. Hoca belgesindeki zorunlu gereksinimlerin karşılanması
 
-1. **Veri tabanı:** PostgreSQL, MySQL veya SQLite. Seçim, `CHECK` ve büyük/küçük harf duyarsız `UNIQUE` kısıtlarının yazılışını etkiler.
+| Hoca belgesindeki madde | Karşılayan gereksinim |
+| --- | --- |
+| Öğrenci profili ve öğrenci yetkinlikleri yönetilmelidir | FR-01, FR-02, FR-13 |
+| Yetkinlik/teknoloji sözlüğü yönetilmelidir | FR-03 |
+| Firma veya sektör profili tutulmalıdır | FR-04, FR-05 |
+| Staj fırsatı/pozisyonu tanımlanabilmelidir | FR-06 |
+| Pozisyon için gerekli yetkinlikler ve beklenen düzeyler kaydedilmelidir | FR-07 |
+| Öğrenci yetkinlikleri ile sektör beklentileri karşılaştırılabilmelidir | FR-08 (tek staj), FR-12 (sektör geneli) |
+| Teknoloji, alan, firma, yetkinlik ve düzeye göre filtreleme | FR-09 (teknoloji/yetkinlik = `yetkinlik`, alan = `kategori`, firma, düzey: AC-09.5), FR-10 (öğrencileri düzeye göre) |
+| En az iki anlamlı rapor | FR-11 (en çok talep edilen yetkinlikler), FR-12 (yetkinlik boşluğu) |
+| CRUD işlemleri veri tabanı üzerinde yapılmalıdır | FR-01–FR-07 |
+| Veri bütünlüğü, silme/güncelleme davranışı, hız, form geri bildirimi | NFR-01, NFR-02, NFR-03, NFR-04 |
+
+> Bu projede "teknoloji" ve "yetkinlik" aynı sözlükte tutulur: Java, SQL gibi teknolojiler de, iletişim gibi kişisel beceriler de birer yetkinliktir. Ayrımı kategori sağlar.
+
+## 5. Ekip kararları
+
+**Alınan kararlar:**
+- **Veri tabanı:** PostgreSQL. Şema `database/schema.sql` dosyasında.
+- **Backend:** TypeScript + Express. Frontend düz HTML/CSS/JS (PR #9).
+
+**Karar bekleyen konular:**
+
+1. **Hedef yetkinlik takibi:** Hoca belgesinde öğrencinin "geliştirmek istediği alanları takip etmesi" bekleniyor. Şu an bunu FR-08'deki eksik yetkinlik listesi karşılıyor. İstenirse 3. haftada `ogrenci_yetkinlik` tablosuna "hedef düzey" alanı ya da hocanın önerdiği isteğe bağlı "düzey geçmişi" tablosu eklenebilir.
 2. **Kimlik doğrulama:** Giriş/rol sistemi bu sürümde kapsam dışı kabul edildi. Ekip eklemek isterse yeni FR yazılmalıdır.
 3. **Firma–sektör ilişkisi:** Her firma tek bir sektöre bağlı kabul edildi. Bir firma birden çok sektörde olabilirse ara tablo gerekir.
 4. **FR-12'deki "eksik" tanımı:** Sektördeki ilanların istediği en düşük minimum düzey esas alındı. Ekip en yüksek veya ortalama düzeyi tercih ederse kabul kriteri güncellenmelidir.

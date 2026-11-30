@@ -38,7 +38,7 @@ Bir koordinatörün staj ilanlarını ve öğrenci yetkinliklerini Excel'de tutt
 
 **Sorunlar:**
 - "İstenen yetkinlikler" ve "Yetkinlikler" hücrelerinde **birden çok değer** var. "SQL istenen stajları listele" gibi bir sorgu metin aramasına dönüşür. Düzeyle karşılaştırma yapılamaz.
-- "Ad soyad" tek hücrede tutuluyor. Soyada göre sıralama yapılamaz.
+- "Ad soyad" tek hücrede tutuluyor. Soyada göre sıralama yapılamaz. (Bunu bölmek katı bir 1NF zorunluluğu değil, sistemin soyada göre sıralama ihtiyacından doğan bir tasarım kararıdır. Atomiklik, alanın nasıl kullanılacağına göre değerlendirilir.)
 - Firma ve sektör bilgisi her ilanda **tekrar** ediliyor.
 
 ## 2. Birinci normal form (1NF)
@@ -71,20 +71,20 @@ Tablo artık 1NF'dedir, ama aynı bilgi çok sayıda satırda tekrarlanıyor. Bu
 
 ## 3. İşlevsel bağımlılıklar
 
-R1 ve R2'deki bağımlılıklar (son şemadaki `*_id` alanlarıyla yazılmıştır):
+Aşağıdaki bağımlılıklar yalnızca örnek tablolardaki sütunları değil, [veri sözlüğündeki](03-varliklar-ve-veri-sozlugu.md) **tüm alanları** kapsar. Örnek tabloları okunabilir tutmak için bazı sütunlar (kontenjan, tarihler, web sitesi, e-posta, sektör açıklaması, oluşturma tarihi) yukarıda gösterilmemiştir. Bağımlılıklar son şemadaki `*_id` alanlarıyla yazılmıştır:
 
 | No | İşlevsel bağımlılık | Açıklama |
 | --- | --- | --- |
-| FD-1 | `staj_id → firma_id, baslik, aciklama, sehir, calisma_sekli, kontenjan, baslangic_tarihi, bitis_tarihi, son_basvuru_tarihi, aktif_mi` | Bir stajın bilgileri stajın kendisine bağlıdır |
-| FD-2 | `firma_id → sektor_id, ad, sehir, web_sitesi, eposta` | Firma bilgileri firmaya bağlıdır |
+| FD-1 | `staj_id → firma_id, baslik, aciklama, sehir, calisma_sekli, kontenjan, baslangic_tarihi, bitis_tarihi, son_basvuru_tarihi, aktif_mi, olusturma_tarihi` | Bir stajın bilgileri stajın kendisine bağlıdır |
+| FD-2 | `firma_id → sektor_id, ad, sehir, web_sitesi, eposta, olusturma_tarihi` | Firma bilgileri firmaya bağlıdır |
 | FD-3 | `sektor_id → ad, aciklama` | Sektör adı sektöre bağlıdır |
 | FD-4 | `yetkinlik_id → kategori_id, ad, aciklama` | Her yetkinliğin tek kategorisi vardır |
 | FD-5 | `kategori_id → ad` | Kategori adı kategoriye bağlıdır |
 | FD-6 | `(staj_id, yetkinlik_id) → min_duzey, zorunlu_mu` | Beklenen düzey, *hangi staj* ve *hangi yetkinlik* ikilisine bağlıdır |
-| FD-7 | `ogrenci_id → ogrenci_no, ad, soyad, eposta, bolum, sinif` | Öğrenci bilgileri öğrenciye bağlıdır |
+| FD-7 | `ogrenci_id → ogrenci_no, ad, soyad, eposta, bolum, sinif, olusturma_tarihi` | Öğrenci bilgileri öğrenciye bağlıdır |
 | FD-8 | `ogrenci_no → ogrenci_id` ve `eposta → ogrenci_id` | Okul numarası ve e-posta da öğrenciyi tek başına belirler (aday anahtar) |
 | FD-9 | `(ogrenci_id, yetkinlik_id) → duzey, guncelleme_tarihi` | Düzey, *hangi öğrenci* ve *hangi yetkinlik* ikilisine bağlıdır |
-| FD-10 | `ad → sektor_id`, `ad → kategori_id`, `ad → yetkinlik_id`, `ad → firma_id` | Adlar benzersiz olduğu için kendi tablolarında aday anahtardır |
+| FD-10 | `sektor.ad → sektor_id`, `kategori.ad → kategori_id`, `yetkinlik.ad → yetkinlik_id`, `firma.ad → firma_id` | Adlar kendi tablolarında benzersiz olduğu için aday anahtardır |
 
 **Bağımlılık olmayanlar da önemlidir:**
 - `staj.sehir` ile `firma.sehir` farklı bilgilerdir. Firma Trabzon'da olabilir, stajı İstanbul şubesinde yapılabilir. Bu yüzden `staj.sehir` bir geçişli bağımlılık değil, staja ait bağımsız bir bilgidir ve `staj` tablosunda kalır.
@@ -94,7 +94,7 @@ R1 ve R2'deki bağımlılıklar (son şemadaki `*_id` alanlarıyla yazılmışt�
 
 **Kural:** Anahtar olmayan her alan, bileşik anahtarın *tamamına* bağlı olmalıdır.
 
-Bu adımdan itibaren adlar yerine kimlikler kullanılır (`yetkinlik_ad` yerine `yetkinlik_id`, `ogrenci_no` yerine `ogrenci_id`). Gerekçesi [şema belgesinde](04-iliskisel-sema.md) açıklanmıştır. R1'in anahtarı `(staj_id, yetkinlik_id)`. Kısmi bağımlılıklar:
+Bu adımdan itibaren adlar yerine kimlikler kullanılır (`yetkinlik_ad` yerine `yetkinlik_id`, `ogrenci_no` yerine `ogrenci_id`, `firma_ad` yerine `firma_id`). Bu bir normalizasyon adımı değil, ayrı bir tasarım kararıdır (yapay anahtar). Adlar aday anahtar olduğu için bağımlılıklar değişmez. Gerekçesi [şema belgesinde](04-iliskisel-sema.md) açıklanmıştır. R1'in anahtarı `(staj_id, yetkinlik_id)`. Kısmi bağımlılıklar:
 
 | Alan(lar) | Bağlı olduğu parça | Bağımlılık |
 | --- | --- | --- |
@@ -129,7 +129,7 @@ R2 →  ogrenci            (ogrenci_id, ogrenci_no, ad, soyad, eposta, bolum, si
 | Tablo | Geçişli bağımlılık | Sorun |
 | --- | --- | --- |
 | `staj_2nf` | `staj_id → firma_ad → firma_sehir` | Firma şehri her stajda tekrar eder (güncelleme anomalisi) |
-| `staj_2nf` | `staj_id → firma_ad → sektor_ad` | Firmanın sektörü her stajda tekrar eder. Firma silinince sektör de kaybolur |
+| `staj_2nf` | `staj_id → firma_ad → sektor_ad` | Firmanın sektörü her stajda tekrar eder. Bir sektördeki son staj silinince o sektörün bilgisi de kaybolur |
 | `firma` (ilk ayrıştırmadan sonra) | `firma_id → sektor_ad → sektor_aciklama` | Sektör açıklaması her firmada tekrar eder |
 
 **Yapılan:** Geçişli bağımlılıklar kendi tablolarına çıkarıldı ve yerlerine FK bırakıldı:

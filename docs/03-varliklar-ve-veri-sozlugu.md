@@ -2,7 +2,7 @@
 
 **Görev:** P2-03 · [Issue #3](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/3) · v2 güncellemesi: [Issue #4](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/4)
 **Hazırlayan:** Muhammet Cihan Bayram (Analist)
-**Sürüm:** v2 · 2. hafta
+**Sürüm:** v2.1 · 2. hafta
 
 Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kısıtlarını tanımlar. Kavramsal ER diyagramı (P2-04) ve `schema.sql` (P2-08) bu belgeye dayanır. Kısıt adları, indeksler ve ilişki matrisi [ilişkisel şema](04-iliskisel-sema.md) belgesinde, tabloların neden bu şekilde ayrıldığı [normalizasyon analizinde](05-normalizasyon.md) yer alır.
 
@@ -10,12 +10,13 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | --- | --- | --- |
 | v1 | 1. hafta | İlk varlık listesi ve veri sözlüğü |
 | v2 | 2. hafta | `staj.son_basvuru_tarihi` için tarih kısıtı eklendi. Firma e-postasının yalnızca doluysa denetleneceği netleştirildi. Şema ve normalizasyon belgelerine bağlantı verildi. Normalizasyon sonrası tablo yapısında değişiklik gerekmedi |
+| v2.1 | 2. hafta | Bağımsız inceleme sonrası: Zorunlu metin alanlarına "boş olamaz" kısıtı, sektör/firma adı ve öğrenci e-postasında büyük/küçük harf duyarsız benzersizlik, `guncelleme_tarihi` için güncelleme tetikleyicisi eklendi. PostgreSQL karşılıkları yazıldı |
 
 ## 1. Adlandırma kuralları
 
 - Tablo ve alan adları **küçük harf, Türkçe karaktersiz ve alt çizgili** yazılır (`ogrenci_yetkinlik`, `son_basvuru_tarihi`). Bazı veri tabanları ve araçlar `ö`, `ç`, `ş` gibi karakterleri tanımlayıcılarda sorunlu işler.
 - Her tablonun birincil anahtarı `<tablo>_id` biçimindedir. Yabancı anahtar, başvurduğu alanla aynı adı taşır (`firma.sektor_id` → `sektor.sektor_id`).
-- Veri türleri genel SQL türleriyle yazılmıştır. Veri tabanı seçilince karşılıklarına çevrilecektir (ör. PostgreSQL'de `SERIAL`, MySQL'de `AUTO_INCREMENT`).
+- Veri türleri PostgreSQL türleriyle yazılmıştır. "Otomatik artan" alanlar `GENERATED ALWAYS AS IDENTITY` ile tanımlanır. Bu alanlara elle değer verilemez, değeri veri tabanı üretir.
 
 ## 2. Varlık listesi
 
@@ -41,7 +42,7 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | Alan | Veri türü | Anahtar | Zorunlu | Kısıt / varsayılan | Açıklama | Örnek |
 | --- | --- | --- | --- | --- | --- | --- |
 | `sektor_id` | INTEGER | PK | Evet | Otomatik artan | Sektör kimliği | 1 |
-| `ad` | VARCHAR(80) | UQ | Evet | Boş olamaz | Sektör adı | Finans |
+| `ad` | VARCHAR(80) | UQ | Evet | Boş olamaz, büyük/küçük harf duyarsız benzersiz | Sektör adı | Finans |
 | `aciklama` | VARCHAR(255) | | Hayır | | Kısa açıklama | Bankacılık ve ödeme sistemleri |
 
 ### 3.2 `firma`
@@ -50,10 +51,10 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | --- | --- | --- | --- | --- | --- | --- |
 | `firma_id` | INTEGER | PK | Evet | Otomatik artan | Firma kimliği | 1 |
 | `sektor_id` | INTEGER | FK → `sektor` | Evet | ON DELETE RESTRICT | Firmanın sektörü | 1 |
-| `ad` | VARCHAR(120) | UQ | Evet | Boş olamaz | Firma adı (sentetik) | Örnek Yazılım A.Ş. |
-| `sehir` | VARCHAR(60) | | Evet | | Firmanın bulunduğu şehir | Trabzon |
+| `ad` | VARCHAR(120) | UQ | Evet | Boş olamaz, büyük/küçük harf duyarsız benzersiz | Firma adı (sentetik) | Örnek Yazılım A.Ş. |
+| `sehir` | VARCHAR(60) | | Evet | Boş olamaz | Firmanın bulunduğu şehir | Trabzon |
 | `web_sitesi` | VARCHAR(200) | | Hayır | | Web adresi | ornekyazilim.example |
-| `eposta` | VARCHAR(120) | | Hayır | Doluysa `@` içermeli | İletişim e-postası | ik@ornekyazilim.example |
+| `eposta` | VARCHAR(120) | | Hayır | Boş bırakılabilir, doluysa `x@y` biçiminde | İletişim e-postası | ik@ornekyazilim.example |
 | `olusturma_tarihi` | TIMESTAMP | | Evet | Varsayılan: şimdiki zaman | Kaydın oluşturulma anı | 2026-12-01 10:00 |
 
 ### 3.3 `staj`
@@ -99,8 +100,8 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | `ogrenci_no` | VARCHAR(12) | UQ | Evet | Yalnızca rakam | Okul numarası (sentetik) | 900001 |
 | `ad` | VARCHAR(50) | | Evet | Boş olamaz | Ad | Zeynep |
 | `soyad` | VARCHAR(50) | | Evet | Boş olamaz | Soyad | Arslan |
-| `eposta` | VARCHAR(120) | UQ | Evet | `@` içermeli | E-posta (sentetik) | zeynep.arslan@ogrenci.example |
-| `bolum` | VARCHAR(80) | | Evet | | Bölüm adı | Bilgisayar Mühendisliği |
+| `eposta` | VARCHAR(120) | UQ | Evet | `x@y` biçiminde, büyük/küçük harf duyarsız benzersiz | E-posta (sentetik) | zeynep.arslan@ogrenci.example |
+| `bolum` | VARCHAR(80) | | Evet | Boş olamaz | Bölüm adı | Bilgisayar Mühendisliği |
 | `sinif` | SMALLINT | | Evet | 1–4 arası | Sınıf | 3 |
 | `olusturma_tarihi` | TIMESTAMP | | Evet | Varsayılan: şimdiki zaman | Kaydın oluşturulma anı | 2026-12-01 09:30 |
 
@@ -113,7 +114,7 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | `ogrenci_id` | INTEGER | PK, FK → `ogrenci` | Evet | ON DELETE CASCADE | Öğrenci | 1 |
 | `yetkinlik_id` | INTEGER | PK, FK → `yetkinlik` | Evet | ON DELETE RESTRICT | Yetkinlik | 5 |
 | `duzey` | SMALLINT | | Evet | 1–5 arası | Öğrencinin düzeyi | 2 |
-| `guncelleme_tarihi` | TIMESTAMP | | Evet | Varsayılan: şimdiki zaman | Düzeyin son güncellendiği an | 2026-12-02 14:00 |
+| `guncelleme_tarihi` | TIMESTAMP | | Evet | Varsayılan: şimdiki zaman. Her güncellemede tetikleyiciyle yenilenir (AC-02.4) | Düzeyin son güncellendiği an | 2026-12-02 14:00 |
 
 Birincil anahtar **bileşiktir**: `(ogrenci_id, yetkinlik_id)`. Bu sayede bir öğrenciye aynı yetkinlik ikinci kez eklenemez (AC-02.2).
 
@@ -157,6 +158,6 @@ Kavramsal ER diyagramı (P2-04) bu tablo esas alınarak çizilir: [Issue #1](htt
 | FR-09 | `staj`, `firma`, `sektor`, `staj_yetkinlik`, `yetkinlik`, `kategori` |
 | FR-10 | `ogrenci`, `ogrenci_yetkinlik`, `yetkinlik` |
 | FR-11 | `staj_yetkinlik`, `yetkinlik`, `staj`, `firma`, `ogrenci_yetkinlik` |
-| FR-12 | `sektor`, `firma`, `staj`, `staj_yetkinlik`, `ogrenci`, `ogrenci_yetkinlik` |
+| FR-12 | `sektor`, `firma`, `staj`, `staj_yetkinlik`, `yetkinlik`, `ogrenci`, `ogrenci_yetkinlik` |
 
 Her tablo en az bir gereksinimde kullanılır. Hocanın "ER'deki ilişkiler uygulamada gerçekten kullanılmalı" şartını sağlamak için iki çoktan çoğa ilişki de FR-08, FR-11 ve FR-12'de birlikte kullanılır.
