@@ -64,11 +64,13 @@ Kısıt adları `pk_`, `fk_`, `uq_`, `ck_` önekiyle verilir. Böylece bir kayı
 | `sektor` | `ad` | `uq_sektor_ad` (`ad`) | `ck_sektor_ad`: `ad` boş metin olamaz | — |
 | `kategori` | `ad` | `uq_kategori_ad` (`ad`, büyük/küçük harf duyarsız) | `ck_kategori_ad`: boş metin olamaz | — |
 | `yetkinlik` | `kategori_id`, `ad` | `uq_yetkinlik_ad` (`ad`, büyük/küçük harf duyarsız) | `ck_yetkinlik_ad`: boş metin olamaz | — |
-| `firma` | `sektor_id`, `ad`, `sehir`, `olusturma_tarihi` | `uq_firma_ad` (`ad`) | `ck_firma_eposta`: boşsa geçerli, doluysa `@` içerir | `olusturma_tarihi` = şimdi |
+| `firma` | `sektor_id`, `ad`, `sehir`, `olusturma_tarihi` | `uq_firma_ad` (`ad`) | `ck_firma_eposta`: NULL veya boş metin geçerli, doluysa `x@y` biçiminde | `olusturma_tarihi` = şimdi |
 | `staj` | `firma_id`, `baslik`, `calisma_sekli`, `kontenjan`, `aktif_mi`, `olusturma_tarihi` | — | `ck_staj_calisma_sekli`: `Yerinde`, `Uzaktan`, `Hibrit`<br>`ck_staj_kontenjan`: `kontenjan >= 1`<br>`ck_staj_tarih`: `bitis_tarihi >= baslangic_tarihi`<br>`ck_staj_basvuru`: `son_basvuru_tarihi <= baslangic_tarihi` | `kontenjan` = 1, `aktif_mi` = doğru, `olusturma_tarihi` = şimdi |
-| `ogrenci` | `ogrenci_no`, `ad`, `soyad`, `eposta`, `bolum`, `sinif`, `olusturma_tarihi` | `uq_ogrenci_no` (`ogrenci_no`)<br>`uq_ogrenci_eposta` (`eposta`) | `ck_ogrenci_sinif`: `sinif` 1–4<br>`ck_ogrenci_eposta`: `@` içerir | `olusturma_tarihi` = şimdi |
+| `ogrenci` | `ogrenci_no`, `ad`, `soyad`, `eposta`, `bolum`, `sinif`, `olusturma_tarihi` | `uq_ogrenci_no` (`ogrenci_no`)<br>`uq_ogrenci_eposta` (`eposta`) | `ck_ogrenci_no`: yalnızca rakam<br>`ck_ogrenci_sinif`: `sinif` 1–4<br>`ck_ogrenci_eposta`: `x@y` biçiminde | `olusturma_tarihi` = şimdi |
 | `ogrenci_yetkinlik` | tüm alanlar | (PK ile sağlanır) | `ck_oy_duzey`: `duzey` 1–5 | `guncelleme_tarihi` = şimdi |
 | `staj_yetkinlik` | tüm alanlar | (PK ile sağlanır) | `ck_sy_min_duzey`: `min_duzey` 1–5 | `zorunlu_mu` = doğru |
+
+**Büyük/küçük harf duyarsız benzersizlik:** PostgreSQL'de `UNIQUE` kısıtı ifade (`lower(ad)`) alamaz. Bu yüzden `uq_kategori_ad` ve `uq_yetkinlik_ad` birer *benzersiz indeks* olarak tanımlanır. Etkisi aynıdır: "SQL" varken "sql" eklenemez.
 
 **Tarih kısıtları:** Tarihlerden biri boşsa karşılaştırma yapılmaz. Kısıt yalnızca iki tarih de doluysa uygulanır. Örnek: `bitis_tarihi IS NULL OR baslangic_tarihi IS NULL OR bitis_tarihi >= baslangic_tarihi`.
 
