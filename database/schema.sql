@@ -122,7 +122,15 @@ CREATE TABLE ogrenci (
     CONSTRAINT ck_ogrenci_sinif   CHECK (sinif BETWEEN 1 AND 4),
     CONSTRAINT ck_ogrenci_eposta  CHECK (eposta LIKE '%_@_%')
 );
-CREATE UNIQUE INDEX uq_ogrenci_eposta ON ogrenci (lower(eposta));
+-- E-posta benzersizliğinde COLLATE "C" ZORUNLUDUR (bkz. docs/08-test-sonuclari.md, 5).
+-- Türkçe yerel ayarda lower('I') = 'ı' (noktasız) olur. Bu yüzden
+-- lower('...@OGRENCI.EXAMPLE') = '...@ogrencı.example' çıkar ve
+-- '...@ogrenci.example' ile çakışmaz; AC-01.2 sessizce ihlal edilir.
+-- E-posta adresi ASCII olduğu için ASCII katlaması (COLLATE "C") doğrudur.
+-- DİKKAT: Aynı değişiklik ad alanlarına (uq_sektor_ad, uq_kategori_ad,
+-- uq_yetkinlik_ad, uq_firma_ad) UYGULANMAMALIDIR. Orada C yerel ayarı
+-- Türkçe harfleri hiç küçültmez ve benzersizliği bozar.
+CREATE UNIQUE INDEX uq_ogrenci_eposta ON ogrenci (lower(eposta COLLATE "C"));
 
 -- =====================================================================
 -- 2. BÖLÜM · Staj ve ilişki tabloları (Yunus Emre Demirci)
