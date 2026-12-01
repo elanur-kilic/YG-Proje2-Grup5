@@ -133,5 +133,85 @@ CREATE UNIQUE INDEX uq_ogrenci_eposta ON ogrenci (lower(eposta));
 --    Kısıt adları ve kurallar: docs/04-iliskisel-sema.md, 2.1–2.3
 -- =====================================================================
 
+-- Notlar:
+-- * Tarih kısıtları yalnızca iki tarih de doluysa denetlenir. Tarihlerden biri
+--   NULL ise karşılaştırma yapılmaz (docs/04-iliskisel-sema.md, 2.2).
+-- * Ara tablolarda PK bileşiktir. "Aynı öğrenciye aynı yetkinlik bir kez"
+--   (AC-02.2) ve "aynı staja aynı yetkinlik bir kez" (AC-07.2) kuralını ek bir
+--   kısıt yazmadan bu bileşik PK uygular.
+-- * Sahiplik ilişkisinde CASCADE, başvuru ilişkisinde RESTRICT kullanılır (NFR-02).
+
+-- Staj pozisyonu (FR-06). Her staj tek bir firmaya bağlıdır.
+-- staj tablosunda sektor_id YOKTUR; sektör firma üzerinden bulunur
+-- (docs/05-normalizasyon.md, 5. bölüm).
+CREATE TABLE staj (
+    staj_id             INTEGER       GENERATED ALWAYS AS IDENTITY,
+    firma_id            INTEGER       NOT NULL,
+    baslik              VARCHAR(120)  NOT NULL,
+    aciklama            TEXT,
+    sehir               VARCHAR(60),
+    calisma_sekli       VARCHAR(10)   NOT NULL,
+    kontenjan           INTEGER       NOT NULL DEFAULT 1,
+    baslangic_tarihi    DATE,
+    bitis_tarihi        DATE,
+    son_basvuru_tarihi  DATE,
+    aktif_mi            BOOLEAN       NOT NULL DEFAULT true,
+    olusturma_tarihi    TIMESTAMP     NOT NULL DEFAULT now(),
+    CONSTRAINT pk_staj                PRIMARY KEY (staj_id),
+    CONSTRAINT fk_staj_firma          FOREIGN KEY (firma_id)
+        REFERENCES firma (firma_id) ON DELETE RESTRICT,
+    CONSTRAINT ck_staj_baslik         CHECK (btrim(baslik) <> ''),
+    CONSTRAINT ck_staj_calisma_sekli  CHECK (calisma_sekli IN ('Yerinde', 'Uzaktan', 'Hibrit')),
+    CONSTRAINT ck_staj_kontenjan      CHECK (kontenjan >= 1),
+    -- AC-06.2: Bitiş, başlangıçtan önce olamaz.
+    CONSTRAINT ck_staj_tarih          CHECK (bitis_tarihi IS NULL
+                                             OR baslangic_tarihi IS NULL
+                                             OR bitis_tarihi >= baslangic_tarihi),
+    -- AC-06.2: Son başvuru, başlangıçtan sonra olamaz.
+    CONSTRAINT ck_staj_basvuru        CHECK (son_basvuru_tarihi IS NULL
+                                             OR baslangic_tarihi IS NULL
+                                             OR son_basvuru_tarihi <= baslangic_tarihi)
+);
+CREATE INDEX ix_staj_firma ON staj (firma_id);
+
+-- Öğrencinin bir yetkinlikteki düzeyi (FR-02). Çoktan çoğa: ogrenci ↔ yetkinlik.
+CREATE TABLE ogrenci_yetkinlik (
+    ogrenci_id         INTEGER    NOT NULL,
+    yetkinlik_id       INTEGER    NOT NULL,
+    duzey              SMALLINT   NOT NULL,
+    guncelleme_tarihi  TIMESTAMP  NOT NULL DEFAULT now(),
+    CONSTRAINT pk_ogrenci_yetkinlik  PRIMARY KEY (ogrenci_id, yetkinlik_id),
+    -- AC-01.4: Öğrenci silinince yetkinlik kayıtları da silinir.
+    CONSTRAINT fk_oy_ogrenci         FOREIGN KEY (ogrenci_id)
+        REFERENCES ogrenci (ogrenci_id) ON DELETE CASCADE,
+    -- AC-03.3: Kullanılan yetkinlik sözlükten silinemez.
+    CONSTRAINT fk_oy_yetkinlik       FOREIGN KEY (yetkinlik_id)
+        REFERENCES yetkinlik (yetkinlik_id) ON DELETE RESTRICT,
+    CONSTRAINT ck_oy_duzey           CHECK (duzey BETWEEN 1 AND 5)
+);
+CREATE INDEX ix_oy_yetkinlik ON ogrenci_yetkinlik (yetkinlik_id);
+
+-- AC-02.4: Düzey güncellenince guncelleme_tarihi uygulama unutsa bile yenilenir.
+CREATE TRIGGER tg_oy_guncelleme
+    BEFORE UPDATE ON ogrenci_yetkinlik
+    FOR EACH ROW EXECUTE FUNCTION fn_guncelleme_tarihi();
+
+-- Stajın bir yetkinlik için beklediği en düşük düzey (FR-07).
+-- Çoktan çoğa: staj ↔ yetkinlik.
+CREATE TABLE staj_yetkinlik (
+    staj_id       INTEGER   NOT NULL,
+    yetkinlik_id  INTEGER   NOT NULL,
+    min_duzey     SMALLINT  NOT NULL,
+    zorunlu_mu    BOOLEAN   NOT NULL DEFAULT true,
+    CONSTRAINT pk_staj_yetkinlik  PRIMARY KEY (staj_id, yetkinlik_id),
+    -- AC-06.4: Staj silinince beklenti kayıtları da silinir.
+    CONSTRAINT fk_sy_staj         FOREIGN KEY (staj_id)
+        REFERENCES staj (staj_id) ON DELETE CASCADE,
+    -- AC-03.3: Kullanılan yetkinlik sözlükten silinemez.
+    CONSTRAINT fk_sy_yetkinlik    FOREIGN KEY (yetkinlik_id)
+        REFERENCES yetkinlik (yetkinlik_id) ON DELETE RESTRICT,
+    CONSTRAINT ck_sy_min_duzey    CHECK (min_duzey BETWEEN 1 AND 5)
+);
+CREATE INDEX ix_sy_yetkinlik ON staj_yetkinlik (yetkinlik_id);
 
 COMMIT;
