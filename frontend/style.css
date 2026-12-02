@@ -1,0 +1,153 @@
+/* Staj ve Sektör Yetkinlik Haritası · temel görünüm */
+
+:root {
+  --ana: #2457a6;
+  --ana-koyu: #1b437f;
+  --zemin: #f4f6f9;
+  --kart: #ffffff;
+  --cizgi: #d9dee6;
+  --yazi: #1f2933;
+  --soluk: #5f6b7a;
+  --hata: #b42318;
+  --hata-zemin: #fdecea;
+  --basari: #1e7a3c;
+  --basari-zemin: #e7f5ec;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--zemin);
+  color: var(--yazi);
+  line-height: 1.5;
+}
+
+header {
+  background: var(--ana);
+  color: #fff;
+  padding: 20px 32px;
+}
+header h1 { margin: 0; font-size: 1.5rem; }
+.alt-baslik { margin: 4px 0 0; opacity: 0.85; font-size: 0.9rem; }
+
+nav {
+  display: flex;
+  gap: 4px;
+  padding: 0 32px;
+  background: #fff;
+  border-bottom: 1px solid var(--cizgi);
+}
+nav a {
+  padding: 12px 16px;
+  color: var(--soluk);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+  font-weight: 500;
+}
+nav a:hover { color: var(--ana); }
+nav a.aktif { color: var(--ana); border-bottom-color: var(--ana); }
+
+main { max-width: 1100px; margin: 24px auto; padding: 0 32px; }
+
+.kart {
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: 8px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+}
+.kart h2 { margin: 0 0 16px; font-size: 1.15rem; }
+
+/* Form */
+#form-alanlari {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px 20px;
+}
+.alan { display: flex; flex-direction: column; gap: 4px; }
+.alan.genis { grid-column: 1 / -1; }
+.alan label { font-size: 0.875rem; font-weight: 600; }
+.alan .zorunlu-isareti { color: var(--hata); }
+.alan input,
+.alan select,
+.alan textarea {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--cizgi);
+  border-radius: 6px;
+  background: #fff;
+}
+.alan textarea { min-height: 70px; resize: vertical; }
+.alan.onay { flex-direction: row; align-items: center; gap: 8px; padding-top: 24px; }
+.alan input:focus,
+.alan select:focus,
+.alan textarea:focus { outline: 2px solid var(--ana); outline-offset: -1px; }
+
+/* Alan hatası: kutu kırmızı, altında mesaj */
+.alan.hatali input,
+.alan.hatali select,
+.alan.hatali textarea { border-color: var(--hata); background: var(--hata-zemin); }
+.alan-hatasi { color: var(--hata); font-size: 0.8rem; min-height: 0; }
+
+.form-butonlari { display: flex; gap: 10px; margin-top: 18px; }
+
+button {
+  font: inherit;
+  padding: 8px 18px;
+  border-radius: 6px;
+  border: 1px solid var(--ana);
+  background: var(--ana);
+  color: #fff;
+  cursor: pointer;
+}
+button:hover { background: var(--ana-koyu); }
+button:disabled { opacity: 0.6; cursor: wait; }
+button.ikincil { background: #fff; color: var(--ana); }
+button.ikincil:hover { background: var(--zemin); }
+button.kucuk { padding: 4px 10px; font-size: 0.85rem; }
+button.sil { background: #fff; color: var(--hata); border-color: var(--hata); }
+button.sil:hover { background: var(--hata-zemin); }
+
+/* Tablo */
+.tablo-kutusu { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.925rem; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--cizgi); }
+th { color: var(--soluk); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+tr.duzenleniyor td { background: #eef3fb; }
+td.islemler { white-space: nowrap; text-align: right; }
+td.islemler button + button { margin-left: 6px; }
+.bos { color: var(--soluk); margin: 8px 0 0; }
+
+/* Modal pencereler */
+.modal {
+  border: none;
+  border-radius: 10px;
+  padding: 24px 28px;
+  width: min(440px, 90vw);
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.25);
+}
+.modal::backdrop { background: rgba(15, 23, 42, 0.45); }
+.modal h3 { margin: 0 0 10px; font-size: 1.1rem; }
+.modal p { margin: 0 0 22px; color: var(--soluk); }
+#hata-modali h3 { color: var(--hata); }
+.modal-butonlari { display: flex; justify-content: flex-end; gap: 10px; }
+button.sil-dolu { background: var(--hata); border-color: var(--hata); }
+button.sil-dolu:hover { background: #8f1c13; }
+
+/* Mesajlar */
+.mesaj {
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin-bottom: 20px;
+  font-weight: 500;
+}
+.mesaj.basari { background: var(--basari-zemin); color: var(--basari); }
+.mesaj.hata { background: var(--hata-zemin); color: var(--hata); }
+.uyari {
+  background: var(--hata-zemin);
+  color: var(--hata);
+  padding: 10px 32px;
+  font-weight: 500;
+}

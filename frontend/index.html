@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staj ve Sektör Yetkinlik Haritası</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Staj ve Sektör Yetkinlik Haritası</h1>
+    <p class="alt-baslik">Yazılım Geliştirme · Proje 2 · Grup 5</p>
+  </header>
+
+  <!-- Backend'e ya da veritabanına ulaşılamazsa burada uyarı gösterilir -->
+  <div id="baglanti-uyarisi" class="uyari" hidden></div>
+
+  <!-- Sekmeler: her biri bir kaynağı (firmalar, stajlar, yetkinlikler) açar -->
+  <nav id="sekmeler">
+    <a href="#firmalar" data-kaynak="firmalar">Firmalar</a>
+    <a href="#stajlar" data-kaynak="stajlar">Stajlar</a>
+    <a href="#yetkinlikler" data-kaynak="yetkinlikler">Yetkinlikler</a>
+  </nav>
+
+  <main>
+    <!-- İşlem sonucu ve genel hata mesajları -->
+    <div id="mesaj" class="mesaj" role="status" hidden></div>
+
+    <section class="kart">
+      <h2 id="form-basligi">Yeni kayıt</h2>
+      <!-- novalidate: tarayıcının kendi uyarıları yerine bizim mesajlarımız görünsün -->
+      <form id="kayit-formu" novalidate>
+        <div id="form-alanlari"></div>
+        <div class="form-butonlari">
+          <button type="submit" id="kaydet-butonu">Ekle</button>
+          <button type="button" id="iptal-butonu" class="ikincil" hidden>Vazgeç</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="kart">
+      <h2 id="liste-basligi">Kayıtlar</h2>
+      <div class="tablo-kutusu">
+        <table id="kayit-tablosu">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="bos-liste" class="bos" hidden>Henüz kayıt yok.</p>
+    </section>
+  </main>
+
+  <!-- Hata modalı: bağlı kayıt, sunucu hatası, bağlantı sorunu -->
+  <dialog id="hata-modali" class="modal">
+    <form method="dialog">
+      <h3 id="hata-modali-baslik"></h3>
+      <p id="hata-modali-metin"></p>
+      <div class="modal-butonlari">
+        <button value="tamam">Tamam</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Onay modalı: silme işleminden önce sorulur -->
+  <dialog id="onay-modali" class="modal">
+    <form method="dialog">
+      <h3 id="onay-modali-baslik"></h3>
+      <p id="onay-modali-metin"></p>
+      <div class="modal-butonlari">
+        <button value="hayir" id="onay-modali-hayir" class="ikincil">Vazgeç</button>
+        <button value="evet" id="onay-modali-evet" class="sil-dolu">Sil</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
