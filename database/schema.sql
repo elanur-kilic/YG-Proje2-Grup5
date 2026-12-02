@@ -169,6 +169,9 @@ CREATE TABLE staj (
     CONSTRAINT fk_staj_firma          FOREIGN KEY (firma_id)
         REFERENCES firma (firma_id) ON DELETE RESTRICT,
     CONSTRAINT ck_staj_baslik         CHECK (btrim(baslik) <> ''),
+    -- sehir isteğe bağlıdır (uzaktan stajda NULL olabilir) ama doluysa
+    -- yalnızca boşluktan oluşamaz (docs/03 3.3, docs/04 2.2).
+    CONSTRAINT ck_staj_sehir          CHECK (sehir IS NULL OR btrim(sehir) <> ''),
     CONSTRAINT ck_staj_calisma_sekli  CHECK (calisma_sekli IN ('Yerinde', 'Uzaktan', 'Hibrit')),
     CONSTRAINT ck_staj_kontenjan      CHECK (kontenjan >= 1),
     -- AC-06.2: Bitiş, başlangıçtan önce olamaz.

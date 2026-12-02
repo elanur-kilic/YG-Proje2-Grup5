@@ -125,6 +125,22 @@ SELECT pg_temp.hata_bekle('TC-06.1a', 'B · Boş metin',
              VALUES (%s, '   ', 'Yerinde')$$, (SELECT firma_ornek FROM kimlik)),
     'ck_staj_baslik');
 
+-- staj.sehir isteğe bağlıdır; NULL serbesttir ama boş metin değildir.
+-- İsteğe bağlı alanlarda "NULL olabilir" ile "boş metin olabilir" ayrı
+-- kurallardır; ikisi de ayrı sınanır (TC-N01.15 ve TC-N01.16).
+SELECT pg_temp.hata_bekle('TC-N01.15', 'B · Boş metin',
+    'staj.sehir doluysa yalnızca boşluk olamaz',
+    format($$INSERT INTO staj (firma_id, baslik, calisma_sekli, sehir)
+             VALUES (%s, 'Sehir Testi Stajyeri', 'Yerinde', '   ')$$,
+           (SELECT firma_ornek FROM kimlik)),
+    'ck_staj_sehir');
+
+SELECT pg_temp.basari_bekle('TC-N01.16', 'B · Boş metin',
+    'staj.sehir NULL bırakılabilir (uzaktan staj)',
+    format($$INSERT INTO staj (firma_id, baslik, calisma_sekli, sehir)
+             VALUES (%s, 'Uzaktan Testi Stajyeri', 'Uzaktan', NULL)$$,
+           (SELECT firma_ornek FROM kimlik)));
+
 -- =====================================================================
 -- C · UNIQUE: Tekrarlanan kayıt  (AC-01.2, AC-03.2, AC-04.2, AC-05.1)
 -- =====================================================================
