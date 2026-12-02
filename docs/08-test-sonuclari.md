@@ -11,15 +11,16 @@ Test planı: [06-test-plani.md](06-test-plani.md) · Kontrol listesi: [07-veri-b
 
 | | Adet |
 | --- | --- |
-| Çalıştırılan test | **100** |
-| Geçen | **100** |
+| Çalıştırılan test | **102** |
+| Geçen | **102** |
 | Kalan | **0** |
-| Bulunan ve düzeltilen | 1 Yüksek, 1 Orta |
-| Açık bulgu | 3 Orta, 6 Düşük (hiçbiri veri tabanı katmanında değil) |
+| Bulunan ve kapatılan bulgu | 1 Yüksek, 1 Orta, 4 Düşük |
+| Açık bulgu | 3 Orta, 2 Düşük (hiçbiri veri tabanı katmanında değil) |
+| ER diyagramı bulgusu | 2 Orta, 3 Düşük, 1 bilgi (diyagramda düzeltilecek) |
 
 | Betik | Test | Geçen | Kalan |
 | --- | --- | --- | --- |
-| `database/tests/01-butunluk-testleri.sql` | 53 | 53 | 0 |
+| `database/tests/01-butunluk-testleri.sql` | 55 | 55 | 0 |
 | `database/tests/02-crud-ve-kabul-testleri.sql` | 47 | 47 | 0 |
 
 **Bulunan hata.** TC-01.2b, AC-01.2'deki "e-postada büyük/küçük harf farkı aynı
@@ -68,7 +69,7 @@ ile tek tek karşılaştırıldı. **Fark bulunmadı.**
 | --- | --- | --- |
 | Birincil anahtar | 8 | 8 |
 | Yabancı anahtar | 7 | 7 (silme davranışları da uygun) |
-| CHECK kısıtı | 19 | 19 |
+| CHECK kısıtı | 20 | 20 |
 | Benzersizlik (kısıt + indeks) | 6 | 6 |
 | Başarım indeksi (`ix_*`) | 5 | 5 |
 | Tetikleyici | 1 | 1 |
@@ -260,11 +261,33 @@ Bu yüzden düzeltme yalnızca `uq_ogrenci_eposta` ile sınırlı tutuldu ve
 | B-04 | Orta | Öğrenci ve ara tablolar için API uç noktası yok | Açık · API taslağı güncellenmeli |
 | B-05 | Orta | AC-09.6 varsayılan aktif filtresi backend'de yok | Açık · P2-09'a bağlı |
 | B-06 | Düşük | AC-01.2 ayrı hata mesajları üretilmiyor | Açık · P2-09'a bağlı |
-| B-07 | Düşük | AC-08.3 yuvarlama kuralı tanımsız | Karar bekliyor |
-| B-08 | Düşük | AC-11.1 "sahip öğrenci" tanımı belirsiz | Karar bekliyor |
-| B-09 | Düşük | AC-12.1 "toplam öğrenci" tanımı belirsiz | Karar bekliyor |
-| B-10 | Düşük | `staj.sehir` boş metin kısıtı yok | Karar bekliyor |
+| B-07 | Düşük | AC-08.3 yuvarlama kuralı tanımsızdı | **Çözüldü** · AC-08.3 netleştirildi (`f808602`) |
+| B-08 | Düşük | AC-11.1 "sahip öğrenci" tanımı belirsizdi | **Çözüldü** · AC-11.1 netleştirildi (`f808602`) |
+| B-09 | Düşük | AC-12.1 "toplam öğrenci" tanımı belirsizdi | **Çözüldü** · AC-12.1 netleştirildi (`f808602`) |
+| B-10 | Düşük | `staj.sehir` boş metin kısıtı yoktu | **Düzeltildi** · `ck_staj_sehir` + TC-N01.15, TC-N01.16 |
 | B-11 | Düşük | PR #9 `main`'den 2 commit geride | Açık · birleştirmeden önce |
+
+B-07, B-08 ve B-09'da verilen tanımlar test betiklerindeki varsayımlarla
+birebir aynı olduğu için testlerde değişiklik gerekmedi. B-10 için kısıt
+`docs/04-iliskisel-sema.md` 2.2'ye eklendikten sonra şemaya ve testlere işlendi.
+
+### 6.1 Kavramsal ER diyagramı bulguları
+
+Diyagram `a923ee9` ile depoya eklendi ve denetlendi. Altı bulgu
+[07-veri-butunlugu-kontrol-listesi.md](07-veri-butunlugu-kontrol-listesi.md)
+2.5'te ayrıntılı. Özet:
+
+| No | Önem | Bulgu |
+| --- | --- | --- |
+| ER-01 | Orta | `kategori` varlığı ve Kategori–Yetkinlik ilişkisi diyagramda yok |
+| ER-02 | Orta | `staj` zayıf varlık olarak çizilmiş; güçlü varlıktır |
+| ER-03 | Düşük | Adlandırma veri sözlüğüyle uyuşmuyor (`seviye`/`duzey` vb.) |
+| ER-04 | Düşük | Öznitelikler büyük ölçüde eksik |
+| ER-05 | Düşük | Anahtar gösterimi tutarsız |
+| ER-06 | Bilgi | `docs/.DS_Store` yanlışlıkla eklenmiş |
+
+Bu bulgular **diyagramda** düzeltilir; şemada değişiklik gerektirmezler.
+Diyagramdaki kardinaliteler ve ilişki yapısı şemayla uyumludur.
 
 ## 7. GitHub Issue kayıtları
 
@@ -320,18 +343,37 @@ yalnızca grupta paylaşılabilir. Son iki kayıt **açıktır**.
 > yayındaki ilanlar" filtresi `GET /api/stajlar` içinde uygulanmamış (B-05) ve
 > AC-01.2'nin istediği ayrı hata mesajları üretilmiyor (B-06).
 
-### Issue 4 · `[Karar] Kabul kriterlerinde netleşmesi gereken üç tanım`
+### Issue 4 · `[Karar · çözüldü] Kabul kriterlerinde netleşmesi gereken üç tanım`
 
-> **Önem:** Düşük · **İlgili:** AC-08.3, AC-11.1, AC-12.1 · **Refs #3**
+> **Önem:** Düşük · **Durum:** Çözüldü · **İlgili:** AC-08.3, AC-11.1, AC-12.1 · **Refs #3**
 >
-> 1. **AC-08.3** uyum oranının yuvarlama kuralı yazılı değil. Testlerde tam
->    sayıya yuvarlama varsayıldı (%33,33 → %33).
-> 2. **AC-11.1** "bu yetkinliğe sahip öğrenci sayısı" düzeyden bağımsız mı?
->    Testlerde düzeyden bağımsız sayıldı.
-> 3. **AC-12.1** "toplam öğrenci sayısı" sistemdeki tüm öğrenciler mi?
->    Testlerde tüm öğrenciler alındı.
+> Üç tanım `f808602` ile netleştirildi:
 >
-> Kararlar verildikten sonra ilgili kabul kriterleri ve testler güncellenecek.
+> 1. **AC-08.3** uyum oranı tam sayıya yuvarlanarak gösterilir.
+> 2. **AC-11.1** "sahip öğrenci" düzeyden bağımsızdır; ortalama minimum düzey
+>    iki ondalık basamağa yuvarlanır.
+> 3. **AC-12.1** "toplam öğrenci" sistemde kayıtlı tüm öğrencilerdir; eksik
+>    oranı bir ondalık basamağa yuvarlanır.
+>
+> Tanımlar test betiklerindeki varsayımlarla birebir aynı olduğu için testlerde
+> değişiklik gerekmedi.
+
+### Issue 5 · `[İnceleme] Kavramsal ER diyagramında altı bulgu`
+
+> **Önem:** 2 Orta, 3 Düşük, 1 bilgi · **İlgili:** P2-04 · **Refs #1**
+>
+> `docs/erdiagram.png` şema ve veri sözlüğüyle karşılaştırıldı. Kardinaliteler
+> ve ilişki yapısı doğru; aşağıdakiler diyagramda düzeltilmeli:
+>
+> - **ER-01 (Orta):** `kategori` varlığı ve Kategori–Yetkinlik (1:N) ilişkisi yok
+> - **ER-02 (Orta):** `staj` zayıf varlık, `açar` tanımlayıcı ilişki olarak
+>   çizilmiş; `staj` güçlü varlıktır
+> - **ER-03 (Düşük):** Adlandırma veri sözlüğüyle uyuşmuyor
+> - **ER-04 (Düşük):** Öznitelikler büyük ölçüde eksik
+> - **ER-05 (Düşük):** Anahtar gösterimi tutarsız
+> - **ER-06 (Bilgi):** `docs/.DS_Store` yanlışlıkla eklenmiş, silinmeli
+>
+> Ayrıntı ve gerekçeler: `docs/07-veri-butunlugu-kontrol-listesi.md`, 2.4 ve 2.5.
 
 ## 8. İzlenebilirlik matrisi
 
@@ -370,7 +412,7 @@ yalnızca grupta paylaşılabilir. Son iki kayıt **açıktır**.
 | FR-11 | AC-11.1–AC-11.3 | TC-11.1–TC-11.3 | Geçti (B-08) |
 | FR-12 | AC-12.1–AC-12.3 | TC-12.1–TC-12.3 | Geçti (B-09) |
 | FR-13 | AC-13.1, AC-13.2 | TC-13.1, TC-13.2 | Geçti |
-| NFR-01 | — | TC-N01.1–TC-N01.14 | Geçti |
+| NFR-01 | — | TC-N01.1–TC-N01.16 | Geçti |
 | NFR-02 | — | TC-01.4, TC-06.4, TC-03.3a–d, TC-04.3, TC-05.3 | Geçti |
 | NFR-03 | — | TC-N03.1–TC-N03.5 | Geçti |
 | NFR-06 | — | 3.2 bölümü | Geçti |
@@ -385,8 +427,8 @@ yalnızca grupta paylaşılabilir. Son iki kayıt **açıktır**.
 2. **Backend eksikleri kapatılsın:** öğrenci ve ara tablo uç noktaları (B-04),
    AC-09.6 varsayılan aktif filtresi (B-05), AC-01.2 / AC-03.3 / AC-04.3 için
    kısıt adına göre ayrıntılı hata mesajları (B-03, B-06).
-3. **Kabul kriteri tanımları netleşsin** (B-07, B-08, B-09); karar sonrası
-   ilgili testler güncellenecek.
+3. **ER diyagramı güncellensin** (ER-01 … ER-06). Özellikle `kategori`
+   varlığının eklenmesi ve `staj`ın güçlü varlık olarak çizilmesi.
 4. **API testleri eklensin.** Bu belgedeki kabul kriterleri SQL seviyesinde
    doğrulandı; aynı kriterler uç nokta seviyesinde de sınanmalı (NFR-04, NFR-05).
 5. **Form doğrulama testleri** ekranlar geldiğinde yazılsın; senaryolar

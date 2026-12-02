@@ -85,7 +85,7 @@ Her betik sonunda bir özet tablo basar. Test betikleri tüm işlerini tek bir
 işlem içinde yapıp `ROLLBACK` eder; **örnek veriyi değiştirmezler**, istenildiği
 kadar tekrar çalıştırılabilirler.
 
-100 testin tamamı geçmelidir (53 + 47). Özet tablosunda `BASARISIZ` satırı
+102 testin tamamı geçmelidir (55 + 47). Özet tablosunda `BASARISIZ` satırı
 görünüyorsa [08-test-sonuclari.md](docs/08-test-sonuclari.md) ile karşılaştır;
 farklı bir yerel ayar kullanıyor olabilirsin.
 
@@ -94,7 +94,7 @@ farklı bir yerel ayar kullanıyor olabilirsin.
 | `database/schema.sql` | Tablolar, kısıtlar, indeksler, tetikleyici |
 | `database/seed.sql` | Sentetik örnek veri (123 öğrenci, 32 firma, 62 staj) |
 | `database/tests/00-yardimcilar.sql` | Ortak test yardımcıları (tek başına çalıştırılmaz) |
-| `database/tests/01-butunluk-testleri.sql` | Bütünlük (negatif) testleri · 53 test |
+| `database/tests/01-butunluk-testleri.sql` | Bütünlük (negatif) testleri · 55 test |
 | `database/tests/02-crud-ve-kabul-testleri.sql` | CRUD ve kabul kriteri testleri · 47 test |
 
 ## Teknoloji

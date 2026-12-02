@@ -86,7 +86,7 @@ Testler iki SQL betiğindedir:
 
 | Betik | İçerik | Test adedi |
 | --- | --- | --- |
-| `database/tests/01-butunluk-testleri.sql` | Negatif testler: hatalı kayıt giremez (NFR-01, NFR-02) | 53 |
+| `database/tests/01-butunluk-testleri.sql` | Negatif testler: hatalı kayıt giremez (NFR-01, NFR-02) | 55 |
 | `database/tests/02-crud-ve-kabul-testleri.sql` | Pozitif testler: CRUD ve kabul kriterleri | 47 |
 | `database/tests/00-yardimcilar.sql` | Ortak yardımcı fonksiyonlar (tek başına çalıştırılmaz) | — |
 
@@ -110,10 +110,10 @@ kalır · Düşük = belirsiz, karar gerekir.
 | B-04 | Orta | FR-01, FR-02, FR-07 · API | [API taslağı](api-taslagi.md) yalnızca firma, staj ve yetkinlik uç noktalarını tanımlıyor. `ogrenci`, `ogrenci_yetkinlik` ve `staj_yetkinlik` için uç nokta yok; backend'de de yok. Bu üç FR'nin API tarafı test edilemiyor | API taslağına öğrenci ve ara tablo uç noktaları eklenmeli |
 | B-05 | Orta | AC-09.6 · varsayılan filtre | `GET /api/stajlar` tüm stajları döndürüyor; "varsayılan olarak yalnızca yayındaki ilanlar" kuralı backend'de uygulanmamış | Listeleme sorgusuna `aktif_mi` varsayılanı ve "pasifleri de göster" parametresi eklenmeli |
 | B-06 | Düşük | AC-01.2 · hata mesajı | Kriter "Bu öğrenci numarası zaten kayıtlı" ve "Bu e-posta zaten kayıtlı" ayrımını istiyor. Backend tüm `23505` hatalarını tek bir genel mesaja çeviriyor. Kısıt adı (`uq_ogrenci_no` / `uq_ogrenci_eposta`) hata nesnesinde mevcut, ayrım yapılabilir | Kısıt adı → mesaj eşlemesi eklenmeli |
-| B-07 | Düşük | AC-08.3 · yuvarlama | Uyum oranının yuvarlama kuralı yazılı değil. Örnekteki 1/3 = %33,33 için "%33" yazılmış; tam sayıya yuvarlama varsayıldı | Kriterde "tam sayıya yuvarlanır" ibaresi netleşmeli |
-| B-08 | Düşük | AC-11.1 · tanım | "Bu yetkinliğe sahip öğrenci sayısı" düzeyden bağımsız mı, yoksa ortalama minimum düzeyi karşılayanlar mı? Testlerde düzeyden bağımsız sayım varsayıldı | Tanım netleşmeli |
-| B-09 | Düşük | AC-12.1 · tanım | "Toplam öğrenci sayısı" sistemdeki tüm öğrenciler mi, yoksa bir bölüm/sınıf süzgecinden geçenler mi? Tüm öğrenciler varsayıldı | Tanım netleşmeli |
-| B-10 | Düşük | `staj.sehir` | `firma.sehir` için `ck_firma_sehir` boş metin kısıtı var, `staj.sehir` için yok. Alan isteğe bağlı olduğu için NULL doğru; ancak `'   '` değeri saklanabiliyor | İsteğe bağlı: `sehir IS NULL OR btrim(sehir) <> ''` kısıtı eklenebilir |
+| B-07 | Düşük | AC-08.3 · yuvarlama | Uyum oranının yuvarlama kuralı yazılı değildi. Örnekteki 1/3 = %33,33 için "%33" yazılmış; tam sayıya yuvarlama varsayıldı | **Çözüldü.** AC-08.3'e "tam sayıya yuvarlanarak gösterilir" eklendi; testteki varsayımla aynı |
+| B-08 | Düşük | AC-11.1 · tanım | "Bu yetkinliğe sahip öğrenci sayısı" düzeyden bağımsız mı, yoksa ortalama minimum düzeyi karşılayanlar mı? Testlerde düzeyden bağımsız sayım varsayıldı | **Çözüldü.** AC-11.1'de "düzeyinden bağımsız" ve "ortalama düzey iki ondalık" netleştirildi |
+| B-09 | Düşük | AC-12.1 · tanım | "Toplam öğrenci sayısı" sistemdeki tüm öğrenciler mi, yoksa bir bölüm/sınıf süzgecinden geçenler mi? Tüm öğrenciler varsayıldı | **Çözüldü.** AC-12.1'de "sistemde kayıtlı tüm öğrenciler", oran bir ondalık olarak netleştirildi |
+| B-10 | Düşük | `staj.sehir` | `firma.sehir` için `ck_firma_sehir` boş metin kısıtı var, `staj.sehir` için yoktu. Alan isteğe bağlı olduğu için NULL doğru; ancak `'   '` değeri saklanabiliyordu | **Düzeltildi.** `ck_staj_sehir` eklendi; TC-N01.15 (negatif) ve TC-N01.16 (NULL kabul edilir) ile sınandı |
 | B-11 | Düşük | Depo düzeni | `README.md` `backend/` ve `frontend/` klasörlerini anlatıyor ama `main` dalında bu klasörler yok; yalnızca `p2-09-typescript-backend` dalında. Ayrıca bu dal `main`'den 2 commit geride olduğu için `database/schema.sql` dosyasını görmüyor | PR #9 birleştirilmeden önce `main` üzerine güncellenmeli |
 
 **Olumlu bulunan noktalar** (incelemede doğrulandı):
@@ -139,7 +139,7 @@ bir **negatif** (geçersiz veri reddedilmeli) senaryo tanımlandı.
 | Grup | Senaryo | Test | Beklenen |
 | --- | --- | --- | --- |
 | A · NOT NULL | Zorunlu alan hiç gönderilmez | TC-N01.1–TC-N01.5 | `23502`, ilgili sütun |
-| B · Boş metin | Zorunlu alana `''` veya `'   '` yazılır | TC-N01.6–TC-N01.8, TC-05.1a/b, TC-01.3a, TC-06.1a | `ck_*_ad`, `ck_firma_sehir`, `ck_staj_baslik` |
+| B · Boş metin | Zorunlu alana `''` veya `'   '` yazılır; isteğe bağlı alanda NULL ile boş metin ayrımı | TC-N01.6–TC-N01.8, TC-N01.15, TC-N01.16, TC-05.1a/b, TC-01.3a, TC-06.1a | `ck_*_ad`, `ck_firma_sehir`, `ck_staj_baslik`, `ck_staj_sehir` |
 | C · UNIQUE | Aynı değer ikinci kez, büyük/küçük harf farkıyla | TC-01.2a/b, TC-03.2a/b, TC-04.2, TC-05.1c/d | `uq_*` |
 | D · CHECK | Aralık dışı düzey, geçersiz çalışma şekli, tutarsız tarih, `@`'siz e-posta, harf içeren öğrenci no | TC-01.3b–e, TC-02.3a/b, TC-06.2a–c, TC-06.3, TC-07.3, TC-05.1e | `ck_*` |
 | E · FK | Var olmayan ebeveyn kimliğine bağlanma | TC-05.2, TC-N01.9–TC-N01.14 | `fk_*` |
@@ -228,11 +228,12 @@ sonra 2. adım mutlaka tekrar çalıştırılmalıdır.
 - Kalan bulgular GitHub Issues'ta kayıtlıdır ve önem derecesi verilmiştir
 - Sonuç raporu depoya eklenmiştir
 
-> **Mevcut durum:** Çıkış ölçütleri sağlanmıştır. 100 testin tamamı geçiyor.
+> **Mevcut durum:** Çıkış ölçütleri sağlanmıştır. 102 testin tamamı geçiyor.
 > Tek Yüksek bulgu (B-01) bulundu, düzeltildi ve yeniden çalıştırılarak
-> doğrulandı. Kalan bulguların hiçbiri veri tabanı katmanında değildir;
-> backend, API taslağı ve kabul kriteri tanımlarıyla ilgilidir ve GitHub
-> Issues'ta kayıtlıdır. Ayrıntı: [08-test-sonuclari.md](08-test-sonuclari.md).
+> doğrulandı. B-02, B-07, B-08, B-09 ve B-10 da kapatıldı. Kalan bulguların
+> hiçbiri veri tabanı katmanında değildir; backend ve API taslağıyla ilgilidir
+> ve GitHub Issues'ta kayıtlıdır.
+> Ayrıntı: [08-test-sonuclari.md](08-test-sonuclari.md).
 
 ## 8. Hata bildirim süreci
 

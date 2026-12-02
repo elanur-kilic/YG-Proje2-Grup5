@@ -30,14 +30,21 @@ Kontrol üç kaynağın karşılaştırılmasıyla yapıldı:
 ### 2.1 Denetimin durumu
 
 [Issue #1](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/1) (P2-04,
-Murat Can Akyol) kapsamındaki **kavramsal ER diyagramı dosyası depoda
-bulunmuyor**. `docs/` altında diyagram dosyası ya da görsel yok. Bu yüzden
-diyagramın kendisi görsel olarak denetlenemedi.
+Murat Can Akyol) kapsamındaki kavramsal ER diyagramı `a923ee9` ile depoya
+eklendi: `docs/erdiagram.png` ve `docs/er.drawio`. Diyagram incelendi.
 
-Denetim, diyagramın dayanacağı kaynakların üzerinden yapıldı: veri sözlüğünün
-ilişki tablosu, şema belgesinin ilişki matrisi ve kurulan veri tabanındaki
-yabancı anahtarlar. **Bu üçü arasında tutarsızlık bulunmadı.** Diyagram
-çizildiğinde 2.4'teki kontrol listesiyle karşılaştırılmalıdır.
+Denetim iki aşamalı yapıldı:
+
+1. **Kaynaklar arası tutarlılık:** Veri sözlüğünün ilişki tablosu, şema
+   belgesinin ilişki matrisi ve kurulan veri tabanındaki yabancı anahtarlar
+   karşılaştırıldı. Tutarsızlık bulunmadı (2.2).
+2. **Diyagram ile şema karşılaştırması:** `erdiagram.png` 2.4'teki kontrol
+   listesine göre denetlendi. İki orta, üç düşük önemli sapma bulundu (2.5).
+
+**Sonuç:** Diyagramdaki kardinaliteler ve ilişki yapısı şemayla uyumludur;
+sapmalar varlık eksikliği, notasyon ve adlandırma düzeyindedir. **Bulgular
+şemada değişiklik gerektirmez** — kavramsal diyagram şemadan türetilen bir
+belgedir, sapmalarda düzeltilecek olan diyagramdır.
 
 ### 2.2 Kardinalite ve katılım kontrolü
 
@@ -75,8 +82,9 @@ yabancı anahtarlar. **Bu üçü arasında tutarsızlık bulunmadı.** Diyagram
 
 Aşağıdaki diyagram, çalıştırılan `schema.sql` sonrası veri tabanındaki
 yabancı anahtarlardan üretilmiştir. **Kavramsal ER diyagramının yerine geçmez**
-(P2-04 hâlâ Murat'ın görevidir); diyagram çizilirken karşılaştırma için
-referanstır.
+(o, `docs/erdiagram.png`); 2.5'teki bulguların düzeltilmesinde karşılaştırma
+için referanstır. İkisi arasındaki fark şudur: Kavramsal diyagram tasarımı
+anlatır, buradaki diyagram kurulan veri tabanının gerçekte ne olduğunu gösterir.
 
 ```mermaid
 erDiagram
@@ -146,18 +154,35 @@ erDiagram
     }
 ```
 
-### 2.4 ER diyagramı çizildiğinde kontrol edilecekler
+### 2.4 Diyagram kontrol listesi ve sonuçları
 
-| # | Kontrol | Neden |
-| --- | --- | --- |
-| 1 | 8 varlık var mı? | `sektor`, `kategori`, `yetkinlik`, `firma`, `staj`, `ogrenci` + 2 ara tablo |
-| 2 | İki M:N ilişki ara tabloyla mı gösterilmiş? | Kavramsal diyagramda eşkenar dörtgen, mantıksalda tablo |
-| 3 | Ara tabloların öznitelikleri var mı? | `duzey`, `guncelleme_tarihi` / `min_duzey`, `zorunlu_mu` — ilişki öznitelikleridir |
-| 4 | `staj` kutusunda `sektor_id` **yok** mu? | Olursa geçişli bağımlılık geri gelir (05, 5. bölüm) |
-| 5 | Öğrenci ile staj arasında doğrudan çizgi **yok** mu? | Başvuru kapsam dışı |
-| 6 | Kardinalite yönleri 2.2'deki tabloyla uyuşuyor mu? | 1:N'in "N" ucu çocuk tabloda olmalı |
-| 7 | Zorunlu katılım (çift çizgi / `||`) üç 1:N ilişkide gösterilmiş mi? | NOT NULL'un diyagramdaki karşılığı |
-| 8 | Aday anahtarlar (`ogrenci_no`, `eposta`, adlar) işaretli mi? | UNIQUE kısıtların karşılığı |
+`docs/erdiagram.png` üzerinde yapılan denetim:
+
+| # | Kontrol | Neden | Sonuç |
+| --- | --- | --- | --- |
+| 1 | Altı varlık var mı? | `sektor`, `kategori`, `yetkinlik`, `firma`, `staj`, `ogrenci` | **Hayır** · `kategori` yok (ER-01) |
+| 2 | İki M:N ilişki eşkenar dörtgenle gösterilmiş mi? | Kavramsal diyagramda ilişki, mantıksalda ara tablo | Evet · `sahiptir`, `gerektirir` |
+| 3 | M:N ilişkilerinin öznitelikleri var mı? | `duzey` / `min_duzey`, `zorunlu_mu` ilişki öznitelikleridir | Evet · `seviye` / `min_seviye`, `zorunlu` |
+| 4 | `staj` kutusunda `sektor_id` **yok** mu? | Olursa geçişli bağımlılık geri gelir ([05](05-normalizasyon.md), 5. bölüm) | Evet · sektöre doğrudan bağ yok |
+| 5 | Öğrenci ile staj arasında doğrudan çizgi **yok** mu? | Başvuru kapsam dışı | Evet |
+| 6 | Kardinalite yönleri 2.2'deki tabloyla uyuşuyor mu? | 1:N'in "N" ucu çocuk varlıkta olmalı | Evet · dördü de doğru |
+| 7 | Varlık türleri doğru mu? | `staj` güçlü varlıktır, kendi anahtarı vardır | **Hayır** · zayıf varlık çizilmiş (ER-02) |
+| 8 | Adlandırma veri sözlüğüyle aynı mı? | [03](03-varliklar-ve-veri-sozlugu.md) 1. bölüm adlandırma kuralları | **Hayır** (ER-03) |
+| 9 | Öznitelikler gösterilmiş mi? | Veri sözlüğündeki alanlar | Kısmen (ER-04) |
+| 10 | Anahtar gösterimi tutarlı mı? | Altı çizgi = birincil anahtar | Kısmen (ER-05) |
+
+### 2.5 Diyagram bulguları
+
+Aşağıdakiler **diyagramda** düzeltilmelidir; şemada değişiklik gerektirmezler.
+
+| No | Önem | Bulgu | Önerilen işlem |
+| --- | --- | --- | --- |
+| ER-01 | Orta | `kategori` varlığı ve Kategori–Yetkinlik (1:N) ilişkisi diyagramda yok. FR-03 kategori yönetimi istiyor, `fk_yetkinlik_kategori` şemada var, FR-09'daki "alan" filtresi buna dayanıyor | `kategori` varlığı ve 1:N ilişkisi eklenmeli |
+| ER-02 | Orta | `pozisyon` çift çerçeveyle (zayıf varlık), `açar` çift eşkenar dörtgenle (tanımlayıcı ilişki) çizilmiş. `staj` güçlü varlıktır ([03](03-varliklar-ve-veri-sozlugu.md), 2. bölüm): kendi `staj_id` anahtarı vardır, kimliği firmaya bağlı değildir | Tek çerçeve ve tek eşkenar dörtgen kullanılmalı. Zorunlu katılım isteniyorsa çift **çizgi** ile gösterilmeli |
+| ER-03 | Düşük | Adlandırma veri sözlüğüyle uyuşmuyor: `pozisyon` → `staj`, `pozisyon_no` → `staj_id`, `ogr_id` → `ogrenci_id`, `seviye` → `duzey`, `min_seviye` → `min_duzey`, `zorunlu` → `zorunlu_mu`, `sektor_ad` → `ad` | Veri sözlüğündeki adlar kullanılmalı |
+| ER-04 | Düşük | Öznitelikler büyük ölçüde eksik: `firma`, `ogrenci` ve `pozisyon` kutularında yalnızca kimlik var; `ad`, `sehir`, `kontenjan`, tarihler ve `aktif_mi` gösterilmemiş | En azından zorunlu alanlar eklenmeli |
+| ER-05 | Düşük | `sektor_ad` ve `yetkinlik_ad` da altı çizili. Chen notasyonunda altı çizgi birincil anahtar demektir; bu alanlar aday anahtardır. `pozisyon_no` ise hiç altı çizili değil | Birincil anahtarlar düz, aday anahtarlar kesikli altı çizgiyle ayrılmalı |
+| ER-06 | Bilgi | `docs/.DS_Store` (macOS klasör artığı) yanlışlıkla depoya eklenmiş | Silinmeli, `.gitignore`'a eklenmeli |
 
 ## 3. Kontrol listesi · Birincil ve benzersiz anahtarlar
 
@@ -215,7 +240,8 @@ Bu, NFR-02'yi karşılar.
 | 35 | `bitis_tarihi` ≥ `baslangic_tarihi` | `ck_staj_tarih` | TC-06.2b | Tamam |
 | 36 | `son_basvuru_tarihi` ≤ `baslangic_tarihi` | `ck_staj_basvuru` | TC-06.2c | Tamam |
 | 37 | Tarihlerden biri NULL ise kısıt tetiklenmez | kayıt kabul edilir | TC-06.2d | Tamam |
-| 38 | `staj.sehir` boş metin denetimi | — | — | **Kısıt yok** (B-10) |
+| 38 | `staj.sehir` doluysa boş metin olamaz | `ck_staj_sehir` | TC-N01.15 | Tamam (B-10 düzeltmesinden sonra) |
+| 38b | `staj.sehir` NULL bırakılabilir | kayıt kabul edilir | TC-N01.16 | Tamam |
 
 **Neden ayrıca boş metin kısıtı var?** `NOT NULL` yalnızca değerin hiç
 girilmemesini engeller. `''` ya da `'   '` değerini engellemez. Zorunlu metin
@@ -249,7 +275,15 @@ AC-05.1'de açıkça isteniyor ("yalnızca boşluk içeriyorsa da kayıt oluşma
 - **Testlerin çalıştırılması:** [06-test-plani.md](06-test-plani.md) 6. bölümdeki
   komutlar. Betikler örnek veriyi değiştirmez, istenildiği kadar tekrarlanabilir.
 
-**Özet:** 50 kontrol maddesinden 49'u karşılanıyor. 5 numaralı madde ilk
-çalıştırmada hatalıydı (B-01, Yüksek); düzeltildi ve yeniden doğrulandı.
-38 numaralı madde için kısıt bulunmuyor (B-10, Düşük) — karar bekliyor.
+**Özet:** 51 kontrol maddesinin tamamı karşılanıyor. İki madde ilk
+çalıştırmada açıktı ve düzeltildi:
+
+- 5 numaralı madde hatalıydı (B-01, Yüksek) — `uq_ogrenci_eposta` ASCII
+  karşılaştırmaya alındı, yeniden doğrulandı.
+- 38 numaralı madde için kısıt yoktu (B-10, Düşük) — `ck_staj_sehir` eklendi,
+  TC-N01.15 ve TC-N01.16 ile sınandı.
+
+Ayrıca kavramsal ER diyagramı denetlendi; 2.5'te altı bulgu kayıtlıdır.
+Bunlar diyagramda düzeltilecektir, şemayı etkilemezler.
+
 Ayrıntı: [08-test-sonuclari.md](08-test-sonuclari.md).
