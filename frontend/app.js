@@ -508,32 +508,40 @@ function tabloyuCiz() {
 // ---------------------------------------------------------------------
 // Açık sekmenin ihtiyaç duyduğu seçim listelerini ve kayıtları API'den çeker,
 // sonra formu ve tabloyu yeniden çizer.
-async function sekmeyiYukle() {
-  const kaynak = KAYNAKLAR[durum.kaynakAdi];
+let listeIstegi = 0;
+async function sekmeyiYukle({ formuYenile = true } = {}) {
+  const istek = ++listeIstegi;
+  const kaynakAdi = durum.kaynakAdi;
+  const kaynak = KAYNAKLAR[kaynakAdi];
+  const pasifler = kaynakAdi === 'stajlar' && $('#pasif-stajlari-goster').checked;
+  const adres = `/api/${kaynakAdi}${pasifler ? '?pasifleri_goster=true' : ''}`;
   const gerekenSecimler = new Set(
     [...kaynak.alanlar, ...kaynak.sutunlar].map((a) => a.kaynak).filter(Boolean),
   );
 
   try {
     const [kayitlar, ...secimListeleri] = await Promise.all([
-      api(`/api/${durum.kaynakAdi}`),
+      api(adres),
       ...[...gerekenSecimler].map((ad) => api(SECIM_KAYNAKLARI[ad].adres)),
     ]);
+    if (istek !== listeIstegi) return;
     durum.kayitlar = kayitlar;
     [...gerekenSecimler].forEach((ad, i) => { durum.secimler[ad] = secimListeleri[i]; });
   } catch (hata) {
+    if (istek !== listeIstegi) return;
     if (!(hata instanceof ApiHatasi)) throw hata;
     durum.kayitlar = [];
     hataModali('Kayıtlar yüklenemedi', hataMesaji(hata));
   }
 
-  formuCiz();
+  if (formuYenile) formuCiz();
   tabloyuCiz();
 }
 
 function sekmeyiAc() {
   const istenen = location.hash.slice(1);
   durum.kaynakAdi = KAYNAKLAR[istenen] ? istenen : 'firmalar';
+  $('#staj-filtre-secimi').hidden = durum.kaynakAdi !== 'stajlar';
   for (const baglanti of document.querySelectorAll('#sekmeler a')) {
     baglanti.classList.toggle('aktif', baglanti.dataset.kaynak === durum.kaynakAdi);
   }
@@ -561,6 +569,7 @@ async function baglantiyiKontrolEt() {
 // ---------------------------------------------------------------------
 $('#kayit-formu').addEventListener('submit', formuGonder);
 $('#iptal-butonu').addEventListener('click', () => { mesajGizle(); formuDoldur(null); });
+$('#pasif-stajlari-goster').addEventListener('change', () => { sekmeyiYukle({ formuYenile: false }); });
 window.addEventListener('hashchange', sekmeyiAc);
 
 baglantiyiKontrolEt();

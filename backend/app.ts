@@ -42,8 +42,12 @@ const resources: Resource[] = [
 const constraintFields: Record<string, string> = {
   fk_firma_sektor: 'sektor_id', fk_staj_firma: 'firma_id', fk_yetkinlik_kategori: 'kategori_id',
   ck_firma_eposta: 'eposta', ck_staj_calisma_sekli: 'calisma_sekli', ck_staj_kontenjan: 'kontenjan',
-  ck_staj_tarih: 'bitis_tarihi', ck_staj_basvuru: 'son_basvuru_tarihi', ck_yetkinlik_ad: 'ad',
+  ck_staj_sehir: 'sehir', ck_staj_tarih: 'bitis_tarihi', ck_staj_basvuru: 'son_basvuru_tarihi', ck_yetkinlik_ad: 'ad',
 };
+
+function isDeleteRestriction(code?: string) {
+  return code === '23503' || code === '23001';
+}
 
 function validatePayload(body: unknown, resource: Resource, create: boolean): {
   values: [string, unknown][]; errors: Record<string, string>;
@@ -76,8 +80,10 @@ function crudRouter(db: Database, resource: Resource) {
     next();
   });
 
-  router.get('/', async (_req, res) => {
-    const { rows } = await db.query(`SELECT * FROM ${table} ORDER BY ${id}`);
+  router.get('/', async (req, res) => {
+    const onlyActive = table === 'staj' && req.query.pasifleri_goster !== 'true';
+    const filter = onlyActive ? ' WHERE aktif_mi = TRUE' : '';
+    const { rows } = await db.query(`SELECT * FROM ${table}${filter} ORDER BY ${id}`);
     res.json(rows);
   });
   router.get('/:id', async (req, res) => {
@@ -111,9 +117,18 @@ function crudRouter(db: Database, resource: Resource) {
       res.status(204).end();
     } catch (error) {
       const { code, constraint } = errorDetails(error);
-      if (table !== 'firma' || code !== '23503' || constraint !== 'fk_staj_firma') throw error;
-      const { rows } = await db.query<{ adet: string }>('SELECT count(*) AS adet FROM staj WHERE firma_id = $1', [recordId]);
-      res.status(409).json({ hata: `Bu firmaya bağlı ${rows[0].adet} staj var.` });
+      if (!isDeleteRestriction(code)) throw error;
+      if (table === 'firma' && constraint === 'fk_staj_firma') {
+        const { rows } = await db.query<{ adet: string }>('SELECT count(*) AS adet FROM staj WHERE firma_id = $1', [recordId]);
+        return res.status(409).json({ hata: `Bu firmaya bağlı ${rows[0].adet} staj var.` });
+      }
+      if (table === 'yetkinlik' && (constraint === 'fk_oy_yetkinlik' || constraint === 'fk_sy_yetkinlik')) {
+        const { rows } = await db.query<{ adet: string }>(`SELECT
+          (SELECT count(*) FROM ogrenci_yetkinlik WHERE yetkinlik_id = $1) +
+          (SELECT count(*) FROM staj_yetkinlik WHERE yetkinlik_id = $1) AS adet`, [recordId]);
+        return res.status(409).json({ hata: `Bu yetkinlik ${rows[0].adet} kayıtta kullanılıyor.` });
+      }
+      throw error;
     }
   });
   return router;
@@ -158,7 +173,7 @@ export function createApp(db: Database, frontendDirectory: string, frontendOrigi
     if (error.type === 'entity.parse.failed') return res.status(400).json({ hata: 'Geçersiz JSON.' });
     if (error.type === 'entity.too.large') return res.status(413).json({ hata: 'İstek boyutu sınırı aşıldı.' });
     if (error.code === '23505') return res.status(409).json({ hata: 'Bu değerle bir kayıt zaten var.' });
-    if (error.code === '23503' && req.method === 'DELETE') {
+    if (isDeleteRestriction(error.code) && req.method === 'DELETE') {
       return res.status(409).json({ hata: 'Bağlı kayıtlar bulunduğu için bu kayıt silinemez.' });
     }
     if (error.code && ['23503', '23514', '23502', '22001', '22007', '22008', '22P02'].includes(error.code)) {
