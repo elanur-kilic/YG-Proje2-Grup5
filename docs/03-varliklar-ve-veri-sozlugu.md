@@ -2,7 +2,7 @@
 
 **Görev:** P2-03 · [Issue #3](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/3) · v2 güncellemesi: [Issue #4](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/4)
 **Hazırlayan:** Muhammet Cihan Bayram (Analist)
-**Sürüm:** v2.1 · 2. hafta
+**Sürüm:** v2.2 · 2. hafta
 
 Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kısıtlarını tanımlar. Kavramsal ER diyagramı (P2-04) ve `schema.sql` (P2-08) bu belgeye dayanır. Kısıt adları, indeksler ve ilişki matrisi [ilişkisel şema](04-iliskisel-sema.md) belgesinde, tabloların neden bu şekilde ayrıldığı [normalizasyon analizinde](05-normalizasyon.md) yer alır.
 
@@ -11,6 +11,7 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | v1 | 1. hafta | İlk varlık listesi ve veri sözlüğü |
 | v2 | 2. hafta | `staj.son_basvuru_tarihi` için tarih kısıtı eklendi. Firma e-postasının yalnızca doluysa denetleneceği netleştirildi. Şema ve normalizasyon belgelerine bağlantı verildi. Normalizasyon sonrası tablo yapısında değişiklik gerekmedi |
 | v2.1 | 2. hafta | Bağımsız inceleme sonrası: Zorunlu metin alanlarına "boş olamaz" kısıtı, sektör/firma adı ve öğrenci e-postasında büyük/küçük harf duyarsız benzersizlik, `guncelleme_tarihi` için güncelleme tetikleyicisi eklendi. PostgreSQL karşılıkları yazıldı |
+| v2.2 | 2. hafta | Test/Kalite incelemesi (docs/06, B-01 ve B-10) sonrası: Öğrenci e-postası benzersizliği ASCII karşılaştırmaya (`COLLATE "C"`) alındı, `staj.sehir` için boş metin kısıtı eklendi |
 
 ## 1. Adlandırma kuralları
 
@@ -65,7 +66,7 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | `firma_id` | INTEGER | FK → `firma` | Evet | ON DELETE RESTRICT | Stajı açan firma | 1 |
 | `baslik` | VARCHAR(120) | | Evet | Boş olamaz | Pozisyon başlığı | Backend Stajyeri |
 | `aciklama` | TEXT | | Hayır | | Pozisyon açıklaması | Java ile REST API geliştirme |
-| `sehir` | VARCHAR(60) | | Hayır | Uzaktan stajda boş olabilir | Stajın yapılacağı şehir | Trabzon |
+| `sehir` | VARCHAR(60) | | Hayır | Uzaktan stajda boş bırakılabilir (NULL), doluysa yalnızca boşluktan oluşamaz | Stajın yapılacağı şehir | Trabzon |
 | `calisma_sekli` | VARCHAR(10) | | Evet | `Yerinde`, `Uzaktan`, `Hibrit` | Çalışma biçimi | Hibrit |
 | `kontenjan` | INTEGER | | Evet | ≥ 1, varsayılan 1 | Alınacak stajyer sayısı | 2 |
 | `baslangic_tarihi` | DATE | | Hayır | | Staj başlangıcı | 2027-07-01 |
@@ -100,7 +101,7 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | `ogrenci_no` | VARCHAR(12) | UQ | Evet | Yalnızca rakam | Okul numarası (sentetik) | 900001 |
 | `ad` | VARCHAR(50) | | Evet | Boş olamaz | Ad | Zeynep |
 | `soyad` | VARCHAR(50) | | Evet | Boş olamaz | Soyad | Arslan |
-| `eposta` | VARCHAR(120) | UQ | Evet | `x@y` biçiminde, büyük/küçük harf duyarsız benzersiz | E-posta (sentetik) | zeynep.arslan@ogrenci.example |
+| `eposta` | VARCHAR(120) | UQ | Evet | `x@y` biçiminde, büyük/küçük harf duyarsız benzersiz (ASCII karşılaştırma) | E-posta (sentetik) | zeynep.arslan@ogrenci.example |
 | `bolum` | VARCHAR(80) | | Evet | Boş olamaz | Bölüm adı | Bilgisayar Mühendisliği |
 | `sinif` | SMALLINT | | Evet | 1–4 arası | Sınıf | 3 |
 | `olusturma_tarihi` | TIMESTAMP | | Evet | Varsayılan: şimdiki zaman | Kaydın oluşturulma anı | 2026-12-01 09:30 |

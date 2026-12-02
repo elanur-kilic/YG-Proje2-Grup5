@@ -106,7 +106,7 @@ Bir öğrenci ve bir staj seçildiğinde sistem, stajın beklediği her yetkinli
 Kabul kriterleri:
 - **AC-08.1** Örnek veride "Java min 3, SQL min 3, Git min 2" isteyen staj ile "Java 4, SQL 2" düzeyindeki öğrenci karşılaştırıldığında Java *karşılanan*, SQL *düzeyi yetersiz*, Git *eksik* olarak listelenir.
 - **AC-08.2** En az iki yetkinlik eksikse bunların her biri ayrı satırda listelenir.
-- **AC-08.3** Uyum oranı `karşılanan yetkinlik sayısı / stajın beklediği yetkinlik sayısı × 100` olarak gösterilir (yukarıdaki örnekte %33).
+- **AC-08.3** Uyum oranı `karşılanan yetkinlik sayısı / stajın beklediği yetkinlik sayısı × 100` olarak hesaplanır ve **tam sayıya yuvarlanarak** gösterilir (yukarıdaki örnekte 1/3 = %33,3 → %33). Zorunlu ve tercih edilen yetkinlikler aynı ağırlıkta sayılır.
 - **AC-08.4** Zorunlu yetkinliklerden en az biri karşılanmıyorsa sonuçta "Zorunlu yetkinlik eksik" uyarısı gösterilir.
 
 ### FR-09 · Staj filtreleme
@@ -128,7 +128,7 @@ Koordinatör, bir yetkinlik ve minimum düzey seçerek bu koşulu sağlayan öğ
 ### FR-11 · Rapor: En çok talep edilen yetkinlikler
 Sistem, staj pozisyonlarında en çok beklenen yetkinlikleri talep sayısına göre sıralayan bir rapor sunmalıdır. Yalnızca yayındaki (`aktif_mi = doğru`) stajlar sayılır.
 
-- **AC-11.1** Rapor her yetkinlik için talep eden staj sayısını, ortalama minimum düzeyi ve bu yetkinliğe sahip öğrenci sayısını gösterir.
+- **AC-11.1** Rapor her yetkinlik için şunları gösterir: talep eden staj sayısı, bu stajların istediği ortalama minimum düzey (**iki ondalık basamağa yuvarlanmış**) ve bu yetkinliğe sahip öğrenci sayısı. "Sahip öğrenci", düzeyinden **bağımsız olarak** profilinde bu yetkinlik kayıtlı olan öğrencidir. Düzeye göre karşılayıp karşılamama FR-12'nin konusudur.
 - **AC-11.2** Rapor sektöre göre daraltılabilir. Sektör seçildiğinde yalnızca o sektördeki stajlar sayılır.
 - **AC-11.3** Rapordaki sayılar, aynı veriyle elle çalıştırılan SQL sorgusunun sonucuyla birebir aynıdır.
 
@@ -137,14 +137,14 @@ Koordinatör bir sektör seçtiğinde sistem, o sektörün yayındaki stajların
 
 Bir öğrenci, bir yetkinlikte **eksik** sayılır: Yetkinliğe hiç sahip değilse veya düzeyi o sektördeki ilanların bu yetkinlik için istediği en düşük minimum düzeyin altındaysa.
 
-- **AC-12.1** Rapor her yetkinlik için toplam öğrenci sayısını, eksik öğrenci sayısını ve eksik oranını (%) gösterir.
+- **AC-12.1** Rapor her yetkinlik için toplam öğrenci sayısını, eksik öğrenci sayısını ve eksik oranını (%) gösterir. "Toplam öğrenci", **sistemde kayıtlı tüm öğrencilerdir** (bölüm veya sınıf süzgeci uygulanmaz). Eksik oranı `eksik öğrenci / toplam öğrenci × 100` ile hesaplanır ve **bir ondalık basamağa** yuvarlanır.
 - **AC-12.2** Satırlar eksik oranına göre büyükten küçüğe sıralanır.
 - **AC-12.3** Bir satır seçildiğinde o yetkinlikte eksik olan öğrencilerin listesi görülebilir.
 
 ### FR-13 · Öğrenci yetkinlik profili özeti
 Öğrenci profil ekranında yetkinlikler kategori bazında özetlenmelidir.
 
-- **AC-13.1** Her kategori için öğrencinin o kategorideki yetkinlik sayısı ve ortalama düzeyi gösterilir.
+- **AC-13.1** Her kategori için öğrencinin o kategorideki yetkinlik sayısı ve ortalama düzeyi (iki ondalık basamağa yuvarlanmış) gösterilir.
 - **AC-13.2** Öğrencinin hiç yetkinliği yoksa "Henüz yetkinlik eklenmedi" mesajı gösterilir.
 
 ## 3. İşlevsel olmayan gereksinimler
