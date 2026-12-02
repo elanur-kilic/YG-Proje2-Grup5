@@ -42,6 +42,7 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 | [02-gereksinimler.md](docs/02-gereksinimler.md) | 13 işlevsel gereksinim, kabul kriterleri, 7 işlevsel olmayan gereksinim |
 | [03-varliklar-ve-veri-sozlugu.md](docs/03-varliklar-ve-veri-sozlugu.md) | Varlıklar, alanlar, veri türleri, ilişkiler |
 | [04-iliskisel-sema.md](docs/04-iliskisel-sema.md) | Anahtarlar, kısıtlar, indeksler, ilişki matrisi |
+| [Güncel ER diyagramı](docs/er-sema.md) | Sekiz tablo, ilişkiler ve anahtarlar |
 | [05-normalizasyon.md](docs/05-normalizasyon.md) | 1NF → 3NF analizi ve işlevsel bağımlılıklar |
 | [06-test-plani.md](docs/06-test-plani.md) | Test planı, pozitif/negatif senaryolar, gereksinim incelemesi |
 | [07-veri-butunlugu-kontrol-listesi.md](docs/07-veri-butunlugu-kontrol-listesi.md) | 50 maddelik bütünlük kontrol listesi, ilişki denetimi |

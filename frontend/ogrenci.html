@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Öğrenci profili · Staj ve Sektör Yetkinlik Haritası</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/ogrenci.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Staj ve Sektör Yetkinlik Haritası</h1>
+  </header>
+  <nav aria-label="Ana menü">
+    <a href="/#firmalar">Firmalar</a>
+    <a href="/#stajlar">Stajlar</a>
+    <a href="/#yetkinlikler">Yetkinlikler</a>
+    <a class="aktif" href="/ogrenci.html" aria-current="page">Öğrenci profili</a>
+  </nav>
+  <main>
+    <section class="kart" aria-labelledby="arama-basligi">
+      <h2 id="arama-basligi">Öğrenci profili</h2>
+      <form id="ogrenci-ara">
+        <div class="alan">
+          <label for="ogrenci-no">Öğrenci numarası</label>
+          <input id="ogrenci-no" name="ogrenci_no" type="text" required inputmode="numeric"
+            pattern="[0-9]{1,12}" maxlength="12" aria-describedby="ornek-numara">
+          <small id="ornek-numara">Sentetik örnek öğrenci numarası: 900001.</small>
+        </div>
+        <div class="form-butonlari"><button type="submit">Profili getir</button></div>
+      </form>
+      <p id="profil-hatasi" class="mesaj hata" role="alert" hidden></p>
+    </section>
+    <section id="profil" class="kart" aria-labelledby="ogrenci-adi" hidden>
+      <h2 id="ogrenci-adi"></h2>
+      <p id="ogrenci-detay"></p>
+      <h3>Yetkinlikler</h3>
+      <p id="bos-yetkinlik" class="bos" hidden>Bu öğrencinin kayıtlı yetkinliği yok.</p>
+      <div class="tablo-kutusu" id="yetkinlik-listesi" hidden>
+        <table aria-label="Öğrenci yetkinlikleri">
+          <thead><tr><th scope="col">Yetkinlik</th><th scope="col">Düzey</th></tr></thead>
+          <tbody id="yetkinlik-satirlari"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
