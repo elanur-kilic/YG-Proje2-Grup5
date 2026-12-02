@@ -16,6 +16,8 @@ Express `frontend/` klasöründeki sayfaları ve API’yi aynı adresten sunar. 
 
 ## Formlar ve seçim listeleri
 
+- `GET /api/ogrenciler/{ogrenciNo}`, yerel demoda öğrenci profilini ve kayıtlı yetkinlik düzeylerini görüntüler. Yanıt e-posta içermez. Geçersiz numara `400`, bulunmayan numara `404` döndürür.
+
 - Firma oluşturmak için `sektor_id`, `ad` ve `sehir` gönder. `GET /api/sektorler`, sektör seçeneklerini döndürür.
 - Staj oluşturmak için `firma_id`, `baslik` ve `calisma_sekli` gönder. Çalışma şekli `Yerinde`, `Uzaktan` veya `Hibrit` olabilir. Kontenjanın ve aktif durumunun varsayılanları şemadan gelir.
 - `GET /api/stajlar` yayındaki ilanları listeler. `?pasifleri_goster=true` ile pasif ilanlar da listelenir.

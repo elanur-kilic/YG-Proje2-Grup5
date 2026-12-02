@@ -163,6 +163,22 @@ export function createApp(db: Database, frontendDirectory: string, frontendOrigi
   app.get('/api/kategoriler', async (_req, res) => {
     res.json((await db.query('SELECT kategori_id, ad FROM kategori ORDER BY ad')).rows);
   });
+  app.get('/api/ogrenciler/:ogrenciNo', async (req, res) => {
+    const { ogrenciNo } = req.params;
+    if (!/^[0-9]{1,12}$/.test(ogrenciNo)) {
+      return res.status(400).json({ hata: 'Öğrenci numarası 1–12 rakamdan oluşmalıdır.' });
+    }
+    const { rows } = await db.query(`SELECT o.ogrenci_no, o.ad, o.soyad, o.bolum, o.sinif,
+      COALESCE(json_agg(json_build_object('ad', y.ad, 'duzey', oy.duzey) ORDER BY y.ad)
+        FILTER (WHERE y.yetkinlik_id IS NOT NULL), '[]'::json) AS yetkinlikler
+      FROM ogrenci o
+      LEFT JOIN ogrenci_yetkinlik oy ON oy.ogrenci_id = o.ogrenci_id
+      LEFT JOIN yetkinlik y ON y.yetkinlik_id = oy.yetkinlik_id
+      WHERE o.ogrenci_no = $1
+      GROUP BY o.ogrenci_id`, [ogrenciNo]);
+    if (!rows.length) return res.status(404).json({ hata: 'Öğrenci bulunamadı.' });
+    res.json(rows[0]);
+  });
   for (const resource of resources) app.use(`/api/${resource.path}`, crudRouter(db, resource));
   app.use('/api', (_req, res) => res.status(404).json({ hata: 'Uç nokta bulunamadı.' }));
   app.use(express.static(frontendDirectory, { index: 'index.html' }));

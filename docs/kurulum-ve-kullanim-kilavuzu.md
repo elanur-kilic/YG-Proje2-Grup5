@@ -128,10 +128,12 @@ psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/tests/02-crud-ve-kabul-tes
 
 ### 4.1 Ekran düzeni
 
-Üst kısımdaki sekmelerle üç ekran arasında geçilir: **Firmalar**, **Stajlar**, **Yetkinlikler**. Her ekranda:
+Üst menüde **Firmalar**, **Stajlar**, **Yetkinlikler** ve **Öğrenci profili** yer alır. İlk üç yönetim ekranında:
 
 - üstte **kayıt formu** (yeni kayıt ekleme veya seçili kaydı düzenleme),
 - altta **kayıt tablosu** (tüm kayıtlar, her satırda **Düzenle** ve **Sil** düğmeleri) bulunur.
+
+**Öğrenci profili** ekranında sentetik örnek öğrenci numarası `900001` girilip **Profili getir** seçildiğinde bölüm, sınıf ve kayıtlı yetkinlik düzeyleri görünür. Bu yerel demo ekranında profil görüntülenir.
 
 Kırmızı yıldızla (`*`) işaretli alanlar zorunludur. Sayfanın adresi açık sekmeyi gösterir (`/#firmalar`, `/#stajlar`, `/#yetkinlikler`); sayfa yenilendiğinde aynı sekme açılır.
 
