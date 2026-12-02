@@ -30,6 +30,8 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 - [Issue #4](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/4) · İlişkisel şema ve normalizasyon (2. hafta)
 - [Issue #5](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/5) · Ön test planı ve veri bütünlüğü kontrol listesi (1. hafta)
 - [Issue #6](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/6) · SQL şeması, örnek veri ve bütünlük testleri (2. hafta)
+- [Issue #7](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/7) · Proje kurulumu ve ekip koordinasyonu (1. hafta)
+- [Issue #8](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/8) · PostgreSQL erişimi ve temel CRUD (2. hafta)
 - [API taslağı](docs/api-taslagi.md) · Backend ile web ekranlarının bağlantısı (2. hafta)
 
 ## Belgeler
@@ -44,6 +46,7 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 | [06-test-plani.md](docs/06-test-plani.md) | Test planı, pozitif/negatif senaryolar, gereksinim incelemesi |
 | [07-veri-butunlugu-kontrol-listesi.md](docs/07-veri-butunlugu-kontrol-listesi.md) | 50 maddelik bütünlük kontrol listesi, ilişki denetimi |
 | [08-test-sonuclari.md](docs/08-test-sonuclari.md) | Çalıştırma sonuçları ve açık bulgular |
+| [Kurulum ve kullanım kılavuzu](docs/kurulum-ve-kullanim-kilavuzu.md) | Web ekranlarını çalıştırma ve kullanma |
 
 ## Veri tabanını kurma ve testleri çalıştırma
 
@@ -62,9 +65,7 @@ createdb -E UTF8 staj_yetkinlik
 > hale gelir. Veri tabanı UTF8 ve Türkçe/Unicode farkındalığı olan bir yerel
 > ayarla oluşturulmalıdır. Ayrıntı: [06-test-plani.md](docs/06-test-plani.md), 2. bölüm.
 
-**2. Şemayı ve örnek veriyi kur.** Sıra önemlidir; `schema.sql` tabloları silip
-yeniden oluşturur, bu yüzden her çalıştırmasından sonra `seed.sql` tekrar
-çalıştırılmalıdır.
+**2. Şemayı ve örnek veriyi kur.** Bu komutları yalnızca yeni veya içeriği silinebilen yerel geliştirme veritabanında çalıştır. `schema.sql` tabloları silip yeniden oluşturur. Ardından `seed.sql` örnek kayıtları ekler.
 
 ```bash
 psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/schema.sql
@@ -104,13 +105,16 @@ Ekip kararı ([02-gereksinimler.md](docs/02-gereksinimler.md), 5. bölüm):
 | Katman | Seçim |
 | --- | --- |
 | Veri tabanı | PostgreSQL |
-| Backend | TypeScript + Node.js + Express |
+| Backend | TypeScript + Node.js 22 veya üzeri + Express 5 |
 | Frontend | Düz HTML / CSS / JavaScript |
 
-Backend ve frontend tek sunucudan hizmet verir: Express hem `/api` uç noktalarını
-sunar hem de `frontend/` klasöründeki sayfaları. Uygulamanın bağımlılıkları ve
-çalıştırma adımları [PR #9](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/9)
-birleştirildiğinde eklenecektir. Veri tabanı tarafı yukarıdaki bölümde
-anlatılmıştır ve tek başına kurulabilir.
+## Uygulamayı çalıştırma
+
+1. Yukarıdaki PostgreSQL kurulumunu tamamla.
+2. Proje kökünden `cd backend` ile backend klasörüne geç ve `npm install` çalıştır.
+3. `cp .env.example .env` ile yerel ayar dosyasını oluştur. `DATABASE_URL` değerini kendi geliştirme veritabanına göre düzenle. `.env` Git tarafından yok sayılır.
+4. `npm start` ile TypeScript kodunu derle ve uygulamayı başlat. Ana sayfayı `http://127.0.0.1:3000/`, bağlantı kontrolünü `http://127.0.0.1:3000/api/saglik` adresinden aç. Yalnızca tipleri denetlemek için `npm run typecheck` kullan.
+
+Express, `frontend/` içindeki sayfaları ve `/api/` uç noktalarını aynı adresten sunar. Frontend’i ayrı bir geliştirme sunucusunda çalıştırırsan `FRONTEND_ORIGIN` değerine o sunucunun tam adresini yaz.
 
 Geliştirme ve test için yalnızca sentetik örnek veriler kullanılır (NFR-06).

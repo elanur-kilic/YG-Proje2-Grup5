@@ -2,6 +2,10 @@
 
 P2-09 için firma, staj ve yetkinlik kayıtlarının backend ile web ekranları arasında nasıl paylaşılacağını tanımlar. Alan adları ve zorunlu alanlar, veri sözlüğü ve ilişkisel şema kesinleşince gözden geçirilecek.
 
+## Frontend bağlantısı
+
+Express `frontend/` klasöründeki sayfaları ve API’yi aynı adresten sunar. Sayfaları `npm start` ile açılan adresten çalıştır ve JavaScript içinde `fetch('/api/firmalar')` gibi göreli yollar kullan. Form gönderirken `Content-Type: application/json` başlığını ekle. Silme işlemi `204` döndürdüğünde yanıt gövdesi okunmaz.
+
 ## Uç noktalar
 
 | Kaynak | Listele | Oluştur | Getir | Güncelle | Sil |
@@ -10,11 +14,18 @@ P2-09 için firma, staj ve yetkinlik kayıtlarının backend ile web ekranları 
 | Staj | `GET /api/stajlar` | `POST /api/stajlar` | `GET /api/stajlar/{id}` | `PATCH /api/stajlar/{id}` | `DELETE /api/stajlar/{id}` |
 | Yetkinlik | `GET /api/yetkinlikler` | `POST /api/yetkinlikler` | `GET /api/yetkinlikler/{id}` | `PATCH /api/yetkinlikler/{id}` | `DELETE /api/yetkinlikler/{id}` |
 
+## Formlar ve seçim listeleri
+
+- Firma oluşturmak için `sektor_id`, `ad` ve `sehir` gönder. `GET /api/sektorler`, sektör seçeneklerini döndürür.
+- Staj oluşturmak için `firma_id`, `baslik` ve `calisma_sekli` gönder. Çalışma şekli `Yerinde`, `Uzaktan` veya `Hibrit` olabilir. Kontenjanın ve aktif durumunun varsayılanları şemadan gelir.
+- Yetkinlik oluşturmak için `kategori_id` ve `ad` gönder. `GET /api/kategoriler`, kategori seçeneklerini döndürür.
+- `PATCH` isteğinde değişen alanları gönder. Kimlik ve oluşturma tarihi güncellenemez.
+
 ## Yanıtlar ve doğrulama
 
 - Listeleme, getirme ve güncelleme `200`, oluşturma `201`, başarılı silme `204` döndürür. Kayıt yoksa `404` döner.
 - Geçersiz form verileri için `400` ve ilgili alanın mesajı döner. Örnek: `{"hata":"Gecersiz veri","alanlar":{"ad":"Firma adı zorunludur."}}`.
-- Bir firma silinmek istendiğinde ona bağlı staj varsa taslak davranış `409` döndürmek ve bağımlı kayıtları korumaktır. Bu kural, şema kesinleşirken ekiple teyit edilecek.
+- Bağlı stajı olan bir firma veya kullanılan bir yetkinlik silinmek istendiğinde API `409` döndürür. Firma yanıtı bağlı staj sayısını da belirtir.
 - Veri erişimi parametreli sorgular veya ORM ile çalışır. İlişkiler ve benzersizlik kuralları veritabanı kısıtlarıyla da korunur.
 
 ## İlk uçtan uca kontrol
