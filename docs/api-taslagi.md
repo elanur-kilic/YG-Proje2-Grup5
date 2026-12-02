@@ -18,6 +18,7 @@ Express `frontend/` klasöründeki sayfaları ve API’yi aynı adresten sunar. 
 
 - Firma oluşturmak için `sektor_id`, `ad` ve `sehir` gönder. `GET /api/sektorler`, sektör seçeneklerini döndürür.
 - Staj oluşturmak için `firma_id`, `baslik` ve `calisma_sekli` gönder. Çalışma şekli `Yerinde`, `Uzaktan` veya `Hibrit` olabilir. Kontenjanın ve aktif durumunun varsayılanları şemadan gelir.
+- `GET /api/stajlar` yayındaki ilanları listeler. `?pasifleri_goster=true` ile pasif ilanlar da listelenir.
 - Yetkinlik oluşturmak için `kategori_id` ve `ad` gönder. `GET /api/kategoriler`, kategori seçeneklerini döndürür.
 - `PATCH` isteğinde değişen alanları gönder. Kimlik ve oluşturma tarihi güncellenemez.
 
@@ -25,7 +26,7 @@ Express `frontend/` klasöründeki sayfaları ve API’yi aynı adresten sunar. 
 
 - Listeleme, getirme ve güncelleme `200`, oluşturma `201`, başarılı silme `204` döndürür. Kayıt yoksa `404` döner.
 - Geçersiz form verileri için `400` ve ilgili alanın mesajı döner. Örnek: `{"hata":"Gecersiz veri","alanlar":{"ad":"Firma adı zorunludur."}}`.
-- Bağlı stajı olan bir firma veya kullanılan bir yetkinlik silinmek istendiğinde API `409` döndürür. Firma yanıtı bağlı staj sayısını da belirtir.
+- Bağlı stajı olan bir firma veya kullanılan bir yetkinlik silinmek istendiğinde API `409` döndürür. Yanıtta firmaya bağlı staj sayısı veya yetkinliğin kullanıldığı öğrenci ve staj kayıtlarının toplamı belirtilir.
 - Veri erişimi parametreli sorgular veya ORM ile çalışır. İlişkiler ve benzersizlik kuralları veritabanı kısıtlarıyla da korunur.
 
 ## İlk uçtan uca kontrol

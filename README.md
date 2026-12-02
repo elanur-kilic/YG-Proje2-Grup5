@@ -28,23 +28,93 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 
 - [Issue #3](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/3) · Gereksinimler ve veri sözlüğü (1. hafta)
 - [Issue #4](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/4) · İlişkisel şema ve normalizasyon (2. hafta)
-- [Issue #5](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/5) · Ön test planı (1. hafta)
+- [Issue #5](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/5) · Ön test planı ve veri bütünlüğü kontrol listesi (1. hafta)
+- [Issue #6](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/6) · SQL şeması, örnek veri ve bütünlük testleri (2. hafta)
 - [Issue #7](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/7) · Proje kurulumu ve ekip koordinasyonu (1. hafta)
 - [Issue #8](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/8) · PostgreSQL erişimi ve temel CRUD (2. hafta)
 - [API taslağı](docs/api-taslagi.md) · Backend ile web ekranlarının bağlantısı (2. hafta)
 
-## Teknoloji ve kurulum
+## Belgeler
 
-Veri tabanı olarak PostgreSQL kullanılacak. [P2-08](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/6) kapsamında `schema.sql` ve `seed.sql` PostgreSQL için hazırlanacak ve boş bir PostgreSQL veri tabanında sırasıyla çalıştırılarak doğrulanacak.
+| Belge | İçerik |
+| --- | --- |
+| [01-paydaslar-ve-kullanici-hikayeleri.md](docs/01-paydaslar-ve-kullanici-hikayeleri.md) | Paydaşlar, personalar, kullanıcı hikâyeleri |
+| [02-gereksinimler.md](docs/02-gereksinimler.md) | 13 işlevsel gereksinim, kabul kriterleri, 7 işlevsel olmayan gereksinim |
+| [03-varliklar-ve-veri-sozlugu.md](docs/03-varliklar-ve-veri-sozlugu.md) | Varlıklar, alanlar, veri türleri, ilişkiler |
+| [04-iliskisel-sema.md](docs/04-iliskisel-sema.md) | Anahtarlar, kısıtlar, indeksler, ilişki matrisi |
+| [05-normalizasyon.md](docs/05-normalizasyon.md) | 1NF → 3NF analizi ve işlevsel bağımlılıklar |
+| [06-test-plani.md](docs/06-test-plani.md) | Test planı, pozitif/negatif senaryolar, gereksinim incelemesi |
+| [07-veri-butunlugu-kontrol-listesi.md](docs/07-veri-butunlugu-kontrol-listesi.md) | 50 maddelik bütünlük kontrol listesi, ilişki denetimi |
+| [08-test-sonuclari.md](docs/08-test-sonuclari.md) | Çalıştırma sonuçları ve açık bulgular |
+| [Kurulum ve kullanım kılavuzu](docs/kurulum-ve-kullanim-kilavuzu.md) | Web ekranlarını çalıştırma ve kullanma |
 
-Backend dili TypeScript, framework Express 5 ve çalışma ortamı Node.js 22 veya üzeridir. Frontend düz HTML, CSS ve JavaScript kullanır. Express, `frontend/` klasöründeki sayfaları ve `/api/` uç noktalarını aynı adresten sunar.
+## Veri tabanını kurma ve testleri çalıştırma
 
-1. Yerel PostgreSQL’de bir geliştirme veritabanı oluştur. Ekip betikleri hazır olduğunda önce `schema.sql`, sonra `seed.sql` dosyasını bu veritabanında çalıştır.
-2. Proje kökünden `cd backend` ile backend klasörüne geç. `npm install` ile bağımlılıkları yükle.
-3. `cp .env.example .env` ile ayar dosyasını oluştur. `.env` içindeki `DATABASE_URL` değerini yerel bağlantı bilgilerine göre düzenle. `.env` Git tarafından yok sayılır.
-4. `npm start` ile TypeScript kodunu derle ve yerel uygulamayı çalıştır. `http://127.0.0.1:3000/api/saglik` adresinden veritabanı bağlantısını kontrol et. Kayıt işlemleri için şemanın da yüklenmiş olması gerekir. Yalnızca tipleri kontrol etmek için `npm run typecheck` kullan.
-5. `frontend/index.html` eklendiğinde ana sayfayı `http://127.0.0.1:3000/` adresinden aç. Diğer dosyalar da kendi yollarında açılır. Örneğin `frontend/firmalar.html` dosyasının adresi `/firmalar.html` olur.
+Gereken: PostgreSQL 14 veya üstü (17.6 ile test edildi) ve `psql`.
 
-Frontend kodu API’yi `fetch('/api/firmalar')` gibi göreli adreslerle çağırır. Aynı sunucu kullanıldığında `FRONTEND_ORIGIN` ayarı gerekmez. Yalnızca frontend’i geliştirme sırasında ayrı bir sunucuda açarsan bu değişkeni o sunucunun tam adresine ayarla.
+**1. Veri tabanını oluştur.**
 
-Geliştirme ve test için sentetik örnek veriler kullanılır.
+```bash
+createdb -E UTF8 staj_yetkinlik
+```
+
+> **Önemli — yerel ayar (locale).** Sektör, firma, kategori ve yetkinlik
+> adlarının büyük/küçük harf duyarsız benzersizliği `lower(ad)` üzerine kurulu
+> benzersiz indekslerle sağlanır. Veri tabanı `C` yerel ayarıyla oluşturulursa
+> `lower()` Türkçe harfleri küçültmez ve bu kural **hata vermeden** çalışmaz
+> hale gelir. Veri tabanı UTF8 ve Türkçe/Unicode farkındalığı olan bir yerel
+> ayarla oluşturulmalıdır. Ayrıntı: [06-test-plani.md](docs/06-test-plani.md), 2. bölüm.
+
+**2. Şemayı ve örnek veriyi kur.** Bu komutları yalnızca yeni veya içeriği silinebilen yerel geliştirme veritabanında çalıştır. `schema.sql` tabloları silip yeniden oluşturur. Ardından `seed.sql` örnek kayıtları ekler.
+
+```bash
+psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/schema.sql
+psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/seed.sql
+```
+
+`seed.sql` sonunda veri hacmi özeti yazdırır; `durum` sütununun tamamı `TAMAM`
+olmalıdır.
+
+**3. Testleri çalıştır.**
+
+```bash
+psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/tests/01-butunluk-testleri.sql
+psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/tests/02-crud-ve-kabul-testleri.sql
+```
+
+Her betik sonunda bir özet tablo basar. Test betikleri tüm işlerini tek bir
+işlem içinde yapıp `ROLLBACK` eder; **örnek veriyi değiştirmezler**, istenildiği
+kadar tekrar çalıştırılabilirler.
+
+102 testin tamamı geçmelidir (55 + 47). Özet tablosunda `BASARISIZ` satırı
+görünüyorsa [08-test-sonuclari.md](docs/08-test-sonuclari.md) ile karşılaştır;
+farklı bir yerel ayar kullanıyor olabilirsin.
+
+| Dosya | İçerik |
+| --- | --- |
+| `database/schema.sql` | Tablolar, kısıtlar, indeksler, tetikleyici |
+| `database/seed.sql` | Sentetik örnek veri (123 öğrenci, 32 firma, 62 staj) |
+| `database/tests/00-yardimcilar.sql` | Ortak test yardımcıları (tek başına çalıştırılmaz) |
+| `database/tests/01-butunluk-testleri.sql` | Bütünlük (negatif) testleri · 55 test |
+| `database/tests/02-crud-ve-kabul-testleri.sql` | CRUD ve kabul kriteri testleri · 47 test |
+
+## Teknoloji
+
+Ekip kararı ([02-gereksinimler.md](docs/02-gereksinimler.md), 5. bölüm):
+
+| Katman | Seçim |
+| --- | --- |
+| Veri tabanı | PostgreSQL |
+| Backend | TypeScript + Node.js 22 veya üzeri + Express 5 |
+| Frontend | Düz HTML / CSS / JavaScript |
+
+## Uygulamayı çalıştırma
+
+1. Yukarıdaki PostgreSQL kurulumunu tamamla.
+2. Proje kökünden `cd backend` ile backend klasörüne geç ve `npm install` çalıştır.
+3. `cp .env.example .env` ile yerel ayar dosyasını oluştur. `DATABASE_URL` değerini kendi geliştirme veritabanına göre düzenle. `.env` Git tarafından yok sayılır.
+4. `npm start` ile TypeScript kodunu derle ve uygulamayı başlat. Ana sayfayı `http://127.0.0.1:3000/`, bağlantı kontrolünü `http://127.0.0.1:3000/api/saglik` adresinden aç. Yalnızca tipleri denetlemek için `npm run typecheck` kullan.
+
+Express, `frontend/` içindeki sayfaları ve `/api/` uç noktalarını aynı adresten sunar. Frontend’i ayrı bir geliştirme sunucusunda çalıştırırsan `FRONTEND_ORIGIN` değerine o sunucunun tam adresini yaz.
+
+Geliştirme ve test için yalnızca sentetik örnek veriler kullanılır (NFR-06).
