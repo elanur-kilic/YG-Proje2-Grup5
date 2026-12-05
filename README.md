@@ -47,6 +47,7 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 | [06-test-plani.md](docs/06-test-plani.md) | Test planı, pozitif/negatif senaryolar, gereksinim incelemesi |
 | [07-veri-butunlugu-kontrol-listesi.md](docs/07-veri-butunlugu-kontrol-listesi.md) | 50 maddelik bütünlük kontrol listesi, ilişki denetimi |
 | [08-test-sonuclari.md](docs/08-test-sonuclari.md) | Çalıştırma sonuçları ve açık bulgular |
+| [09-sorgular.md](docs/09-sorgular.md) | JOIN sorguları, filtre senaryoları, karşılaştırma ve rapor sorguları (3. hafta) |
 | [Kurulum ve kullanım kılavuzu](docs/kurulum-ve-kullanim-kilavuzu.md) | Web ekranlarını çalıştırma ve kullanma |
 
 ## Veri tabanını kurma ve testleri çalıştırma
