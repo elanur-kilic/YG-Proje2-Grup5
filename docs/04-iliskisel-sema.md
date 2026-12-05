@@ -132,7 +132,7 @@ Satırdaki tablo ile sütundaki tablo arasındaki ilişkiyi gösterir. Hücredek
 
 ## 4. Şemanın ana işlevi karşıladığının kontrolü
 
-FR-08'deki karşılaştırma, iki ara tablonun aynı `yetkinlik_id` üzerinden birleştirilmesiyle yapılabilir. Aşağıdaki sorgu yalnızca şemanın bu işlevi desteklediğini göstermek içindir. Asıl sorgular 3. haftada (P2-11, P2-12) yazılacaktır.
+FR-08'deki karşılaştırma, iki ara tablonun aynı `yetkinlik_id` üzerinden birleştirilmesiyle yapılabilir. Aşağıdaki sorgu yalnızca şemanın bu işlevi desteklediğini göstermek içindir. Asıl sorgular 3. haftada yazıldı: [`database/sorgular.sql`](../database/sorgular.sql), açıklamaları [sorgu belgesinde](09-sorgular.md).
 
 ```sql
 -- Seçilen stajın her beklenen yetkinliği için öğrencinin durumu

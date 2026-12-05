@@ -2,7 +2,7 @@
 
 **Görev:** P2-02 · [Issue #3](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/3)
 **Hazırlayan:** Muhammet Cihan Bayram (Analist)
-**Sürüm:** v1 · 1. hafta
+**Sürüm:** v1.1 · 3. hafta (AC-08.5 eklendi, AC-08.3 netleştirildi · P2-12, [Issue #13](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/13))
 
 Bu belge sistemin ne yapması gerektiğini (FR) ve bunu hangi nitelikle yapması gerektiğini (NFR) tanımlar. Her FR'nin altında gözlenebilir kabul kriterleri (AC) vardır. Kimlikler test aşamasında izlenebilirlik için kullanılır:
 
@@ -106,8 +106,9 @@ Bir öğrenci ve bir staj seçildiğinde sistem, stajın beklediği her yetkinli
 Kabul kriterleri:
 - **AC-08.1** Örnek veride "Java min 3, SQL min 3, Git min 2" isteyen staj ile "Java 4, SQL 2" düzeyindeki öğrenci karşılaştırıldığında Java *karşılanan*, SQL *düzeyi yetersiz*, Git *eksik* olarak listelenir.
 - **AC-08.2** En az iki yetkinlik eksikse bunların her biri ayrı satırda listelenir.
-- **AC-08.3** Uyum oranı `karşılanan yetkinlik sayısı / stajın beklediği yetkinlik sayısı × 100` olarak hesaplanır ve **tam sayıya yuvarlanarak** gösterilir (yukarıdaki örnekte 1/3 = %33,3 → %33). Zorunlu ve tercih edilen yetkinlikler aynı ağırlıkta sayılır.
+- **AC-08.3** Uyum oranı `karşılanan yetkinlik sayısı / stajın beklediği yetkinlik sayısı × 100` olarak hesaplanır ve **tam sayıya yuvarlanarak** gösterilir (yukarıdaki örnekte 1/3 = %33,3 → %33). Zorunlu ve tercih edilen yetkinlikler aynı ağırlıkta sayılır. Stajın hiç beklenen yetkinliği tanımlanmamışsa oran hesaplanmaz, "Bu staj için beklenen yetkinlik tanımlanmamış" mesajı gösterilir.
 - **AC-08.4** Zorunlu yetkinliklerden en az biri karşılanmıyorsa sonuçta "Zorunlu yetkinlik eksik" uyarısı gösterilir.
+- **AC-08.5** Öğrenci staj yerine bir **sektör** seçtiğinde, o sektörün yayındaki stajlarında beklenen her yetkinlik aynı üç gruba ayrılır. Sektörün beklentisi, bu yetkinlik için o sektördeki ilanların istediği en düşük minimum düzeydir (FR-12 ile aynı tanım, 5. bölüm 4. karar). Her satırda yetkinliği isteyen staj sayısı da gösterilir. Örnek veride 900136 numaralı öğrenci Finans sektörüyle karşılaştırıldığında 24 yetkinlikten 8'i *karşılanan*, 2'si *düzeyi yetersiz*, 14'ü *eksik* çıkar.
 
 ### FR-09 · Staj filtreleme
 Stajlar sektör, firma, şehir, çalışma şekli, istenen yetkinlik (teknoloji), yetkinlik kategorisi (alan) ve beklenen düzeye göre tek başına veya birlikte filtrelenebilmelidir.
@@ -168,7 +169,7 @@ Bir öğrenci, bir yetkinlikte **eksik** sayılır: Yetkinliğe hiç sahip deği
 | Firma veya sektör profili tutulmalıdır | FR-04, FR-05 |
 | Staj fırsatı/pozisyonu tanımlanabilmelidir | FR-06 |
 | Pozisyon için gerekli yetkinlikler ve beklenen düzeyler kaydedilmelidir | FR-07 |
-| Öğrenci yetkinlikleri ile sektör beklentileri karşılaştırılabilmelidir | FR-08 (tek staj), FR-12 (sektör geneli) |
+| Öğrenci yetkinlikleri ile sektör beklentileri karşılaştırılabilmelidir | FR-08 (tek staj: AC-08.1–08.4, tek öğrenci–sektör: AC-08.5), FR-12 (tüm öğrenciler–sektör) |
 | Teknoloji, alan, firma, yetkinlik ve düzeye göre filtreleme | FR-09 (teknoloji/yetkinlik = `yetkinlik`, alan = `kategori`, firma, düzey: AC-09.5), FR-10 (öğrencileri düzeye göre) |
 | En az iki anlamlı rapor | FR-11 (en çok talep edilen yetkinlikler), FR-12 (yetkinlik boşluğu) |
 | CRUD işlemleri veri tabanı üzerinde yapılmalıdır | FR-01–FR-07 |
@@ -187,4 +188,4 @@ Bir öğrenci, bir yetkinlikte **eksik** sayılır: Yetkinliğe hiç sahip deği
 1. **Hedef yetkinlik takibi:** Hoca belgesinde öğrencinin "geliştirmek istediği alanları takip etmesi" bekleniyor. Şu an bunu FR-08'deki eksik yetkinlik listesi karşılıyor. İstenirse 3. haftada `ogrenci_yetkinlik` tablosuna "hedef düzey" alanı ya da hocanın önerdiği isteğe bağlı "düzey geçmişi" tablosu eklenebilir.
 2. **Kimlik doğrulama:** Giriş/rol sistemi bu sürümde kapsam dışı kabul edildi. Ekip eklemek isterse yeni FR yazılmalıdır.
 3. **Firma–sektör ilişkisi:** Her firma tek bir sektöre bağlı kabul edildi. Bir firma birden çok sektörde olabilirse ara tablo gerekir.
-4. **FR-12'deki "eksik" tanımı:** Sektördeki ilanların istediği en düşük minimum düzey esas alındı. Ekip en yüksek veya ortalama düzeyi tercih ederse kabul kriteri güncellenmelidir.
+4. **FR-12'deki "eksik" tanımı:** Sektördeki ilanların istediği en düşük minimum düzey esas alındı. Aynı tanım AC-08.5'te de kullanılır. Ekip en yüksek veya ortalama düzeyi tercih ederse iki kabul kriteri birlikte güncellenmelidir.
