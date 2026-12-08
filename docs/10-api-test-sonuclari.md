@@ -1,0 +1,197 @@
+# API Veri Doğrulama Testleri ve Entegrasyon Turu
+
+**Görev:** P2-13 · [Issue #14](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/14) ve P2-15 · [Issue #16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16)
+**Hazırlayan:** Yunus Emre Demirci (Test/Kalite)
+**Sürüm:** v1 · 3. hafta
+
+[2. hafta testleri](08-test-sonuclari.md) kuralların **veri tabanı** seviyesinde
+çalıştığını gösterdi. Bu belge aynı kuralların **uygulama (REST API)**
+seviyesinde de uygulandığını ve kullanıcıya doğru HTTP durum kodu ile Türkçe
+mesaj döndüğünü kayda geçirir.
+
+Test planı: [06-test-plani.md](06-test-plani.md) · İzlenebilirlik: [12-izlenebilirlik-matrisi.md](12-izlenebilirlik-matrisi.md)
+
+## 1. Özet
+
+| | Sonuç |
+| --- | --- |
+| API testi | **53 / 53 geçti** |
+| Entegrasyon senaryosu | 9 senaryo · **3 tamam, 6 engellendi, 0 hatalı** |
+| Bulunan hata | **0** |
+| Engel | 6 senaryo, eksik API uç noktası nedeniyle tamamlanamadı |
+
+**Sonuç.** Uygulamada yazılmış olan her şey doğru çalışıyor: Veri doğrulama,
+referans bütünlüğü, silme kuralları, tekrarlı kayıt engeli ve yayın durumu
+filtresi API üzerinden de beklendiği gibi davranıyor. Hiçbir senaryoda hatalı
+davranış görülmedi.
+
+Tamamlanamayan altı senaryonun ortak nedeni aynıdır: **3. haftada yazılan
+sorgular ([`sorgular.sql`](../database/sorgular.sql)) henüz API uç noktalarına
+bağlanmamıştır.** Sorgular SQL seviyesinde çalışıyor ve doğrulandı
+([09-sorgular.md](09-sorgular.md)), ama uygulamadan erişilemiyor.
+
+## 2. Test ortamı ve çalıştırma
+
+| Öğe | Değer |
+| --- | --- |
+| Veri tabanı | PostgreSQL 17.6, UTF8, ICU `tr-TR` |
+| Backend | TypeScript + Express 5, Node 24 |
+| Örnek veri | `seed.sql` · 123 öğrenci, 32 firma, 62 staj |
+| Adres | `http://127.0.0.1:3000` |
+
+```bash
+# 1) Veri tabanı
+psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/schema.sql
+psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/seed.sql
+
+# 2) Uygulama (ayrı bir terminalde)
+cd backend && npm start
+
+# 3) Testler
+node backend/tests/api-testleri.mjs
+node backend/tests/entegrasyon-senaryolari.mjs
+```
+
+Her iki betik de bağımlılık istemez; Node 22+ içindeki `fetch` yeterlidir.
+Oluşturdukları kayıtları sonunda silerler, örnek veriyi bozmazlar
+(`TC-API-99` bunu doğrular). Başarısız test varsa çıkış kodu 1 olur.
+
+> Adres farklıysa: `API_ADRES=http://127.0.0.1:4000 node backend/tests/api-testleri.mjs`
+
+## 3. API testleri · 53 test (Issue #14)
+
+| Grup | Kapsam | Test | Sonuç |
+| --- | --- | --- | --- |
+| 0 · Ön koşul | Uygulama ayakta, örnek veri yüklü | 3 | Geçti |
+| A · Geçerli kayıt | Oluştur → oku → güncelle, `Location` başlığı (AC-05.1) | 4 | Geçti |
+| B · Zorunlu alan | Boş, yalnızca boşluk ve eksik alanlar; hatalı alanın bildirilmesi | 5 | Geçti |
+| C · Geçersiz FK | Var olmayan sektör, firma, kategori (AC-05.2, AC-03.1) | 3 | Geçti |
+| D · Tekrarlı kayıt | Aynı ad, büyük/küçük harf farkıyla (AC-05.1, AC-03.2) | 3 | Geçti |
+| E · Silme kısıtı | RESTRICT ve sayı içeren mesaj (AC-05.3, AC-03.3) | 5 | Geçti |
+| F · Alan kuralı | Aralık, liste, tarih, biçim, izinsiz alan (AC-06.2, AC-06.3) | 6 | Geçti |
+| G · Liste filtresi | Varsayılan yalnızca yayındaki ilanlar (AC-09.6) | 3 | Geçti |
+| H · Öğrenci profili | Var olan, boş ve bulunmayan öğrenci (AC-02.1, AC-13.2) | 5 | Geçti |
+| I · İstek biçimi | 404, 400, bozuk JSON, boş gövde (NFR-04) | 5 | Geçti |
+| J · NFR-05 | SQL enjeksiyonu denemeleri | 5 | Geçti |
+| K · NFR-06 | Veri minimizasyonu ve sentetik veri | 5 | Geçti |
+| Z · Temizlik | Test kayıtlarının silindiği doğrulanır | 1 | Geçti |
+
+### 3.1 Issue #14'ün istediği senaryolar
+
+| İstenen | Karşılayan test | Sonuç |
+| --- | --- | --- |
+| Geçersiz yabancı anahtar | TC-API-03a/b/c | 400, hatalı alan adıyla |
+| Boş zorunlu alan | TC-API-02a/b/c/d/e | 400, hatalı alan adıyla |
+| Tekrarlı kayıt | TC-API-04a/b/c | 409 |
+| **En az bir geçerli kayıt senaryosu** | TC-API-01a–d | 201 → 200 → 200 |
+| Veri tabanı üzerinden sınama | `01-butunluk-testleri.sql` · 55 test | Geçti |
+
+### 3.2 Dikkate değer doğrulamalar
+
+**Kısıt adı → alan eşlemesi çalışıyor.** `TC-API-02e`, staj şehrine boş metin
+gönderildiğinde hatanın `sehir` alanına eşlendiğini gösteriyor. Bu, 2. haftada
+eklenen `ck_staj_sehir` kısıtının (B-10) `backend/app.ts` içindeki
+`constraintFields` tablosuna doğru işlendiğini kanıtlar. Veri tabanı kısıtı ile
+kullanıcıya gösterilen form hatası arasındaki zincir tam.
+
+**Silme mesajları sayı içeriyor.** AC-03.3 ve AC-05.3 "kaç kayıtta kullanıldığı"
+bilgisini istiyordu; 2. hafta raporunda bu bir Orta bulguydu (B-03). Artık hem
+firma → staj hem de yetkinlik → (öğrenci + staj) için sayı üretiliyor
+(TC-API-05c, TC-API-05e). **B-03 kapandı.**
+
+**Varsayılan liste filtresi API'de de doğru.** AC-09.6 artık hem veri tabanı
+(TC-09.6a) hem de uç nokta (TC-API-07a/b/c) seviyesinde sınanıyor.
+**B-05 kapandı.**
+
+## 4. Entegrasyon turu · 9 senaryo (Issue #16)
+
+Issue #16 "en az beş işlevsel senaryo" istiyor. Dokuz kullanıcı akışı
+çalıştırıldı. Her senaryo birden çok adımdan oluşur ve adımlar birbirinin
+çıktısını kullanır.
+
+| # | Senaryo | Gereksinim | Sonuç |
+| --- | --- | --- | --- |
+| S1 | Firma temsilcisi yeni staj pozisyonu açar | FR-05, FR-06, FR-07 | **Engellendi** · FR-07 |
+| S2 | Hatalı form girişleri engellenir | NFR-01, NFR-04 | **Tamam** |
+| S3 | Silme kuralları bağlı veriyi korur | NFR-02 | **Tamam** |
+| S4 | Öğrenci yetkinlik profilini görüntüler | FR-01, FR-02, FR-13 | **Engellendi** · AC-13.1 |
+| S5 | Yayındaki ve pasif ilanlar ayrı listelenir | FR-09 · AC-09.6 | **Tamam** |
+| S6 | Yetkinlik sözlüğü yönetilir | FR-03 | **Engellendi** · kategori |
+| S7 | Öğrenci yetkinliklerini bir ilanla karşılaştırır | FR-08 | **Engellendi** |
+| S8 | Öğrenci ilanları sektör ve yetkinliğe göre filtreler | FR-09 | **Engellendi** |
+| S9 | Koordinatör yetkinlik raporlarını görüntüler | FR-11, FR-12 | **Engellendi** |
+
+**Üç senaryo baştan sona tamamlandı.** S2, S3 ve S5 kullanıcı akışı olarak
+uygulamadan yürütülebiliyor ve her adımı doğru sonuç veriyor.
+
+**Hiçbir senaryoda hatalı davranış görülmedi.** Engeller "yanlış çalışıyor"
+değil, "henüz yok" anlamındadır.
+
+### 4.1 Tamamlanan senaryoların ayrıntısı
+
+**S2 · Hatalı form girişleri engellenir.** Boş firma adı reddedildi ve hatanın
+`ad` alanında olduğu bildirildi; var olmayan sektöre firma bağlanamadı;
+kontenjan 0 reddedildi; aynı ad büyük harfle bile ikinci kez eklenemedi.
+NFR-04'ün istediği "hangi alanın neden hatalı olduğunu söyleyen Türkçe mesaj"
+her adımda üretildi.
+
+**S3 · Silme kuralları.** Bağlı stajı olan firma silinemedi ve mesaj staj
+sayısını içerdi; staj silindikten sonra aynı firma silinebildi; silinen kayıt
+listeden kalktı. NFR-02'deki RESTRICT zinciri uçtan uca doğrulandı.
+
+**S5 · Yayın durumu.** Varsayılan listede hiç pasif ilan gelmedi; "pasif
+ilanları da göster" seçeneği listeyi genişletti; iki sayı birbiriyle tutarlıydı
+(tüm liste = aktif + pasif).
+
+### 4.2 Engellerin ortak nedeni
+
+| Engel | Eksik uç nokta | Hazır sorgu |
+| --- | --- | --- |
+| S1 · Pozisyona beklenen yetkinlik eklenemiyor (FR-07) | `POST /api/stajlar/{id}/yetkinlikler` | — |
+| S4 · Profil kategori bazında özetlenemiyor (AC-13.1) | `GET /api/ogrenciler/{no}/ozet` | S-09 |
+| S6 · Kategori yönetilemiyor (FR-03) | `/api/kategoriler` CRUD | — |
+| S7 · Karşılaştırma yapılamıyor (FR-08) | `GET /api/karsilastirma` | S-02, S-03, S-04 |
+| S8 · Sektör/yetkinlik filtresi yok (FR-09) | `GET /api/stajlar?sektor_id=...` | S-01 |
+| S9 · Raporlar görüntülenemiyor (FR-11, FR-12) | `GET /api/raporlar/...` | S-06, S-07, S-08 |
+
+Altısından dördü için SQL zaten yazılmış durumda ve doğrulanmış
+([09-sorgular.md](09-sorgular.md), 9. bölümde uç nokta önerileri de var).
+Kalan iki engel (FR-07 ara tablo yönetimi ve FR-03 kategori CRUD) için yeni
+sorgu da gerekir.
+
+Ayrıca **FR-04 (sektör yönetimi)** için de uç nokta yoktur. `/api/sektorler`
+yalnızca listeleme sunar; bu yüzden AC-04.3'ün istediği "bağlı firma sayısı"
+mesajı da üretilemez.
+
+## 5. Bulgular
+
+Hata bulunmadı. Aşağıdakiler eksik işlevlerdir.
+
+| No | Önem | Bulgu | İlgili |
+| --- | --- | --- | --- |
+| A-01 | **Yüksek** | FR-08 karşılaştırması uygulamadan erişilemiyor. Projenin ana işlevi budur ve hoca belgesinde zorunludur | S7 · Issue #16 |
+| A-02 | **Yüksek** | FR-11 ve FR-12 raporları uygulamadan erişilemiyor. "En az iki anlamlı rapor" zorunlu bir maddedir | S9 · Issue #16 |
+| A-03 | Orta | FR-09 filtrelerinden yalnızca `pasifleri_goster` var. Sektör, firma, şehir, çalışma şekli, kategori ve yetkinlik filtreleri yok | S8 |
+| A-04 | Orta | FR-07: Stajın beklenen yetkinlikleri uygulamadan tanımlanamıyor. `staj_yetkinlik` için uç nokta yok | S1 |
+| A-05 | Orta | FR-03 kategori ve FR-04 sektör yönetimi uygulamadan yapılamıyor; yalnızca listeleme var. AC-04.3 mesajı da üretilemez | S6 |
+| A-06 | Düşük | FR-13 profil özeti (AC-13.1) uygulamadan erişilemiyor. Ham yetkinlik listesi geliyor, kategori bazında özet yok | S4 |
+| A-07 | Düşük | FR-02: Öğrenci yetkinliği ekleme/güncelleme/silme uç noktası yok. Profil yalnızca okunabiliyor | — |
+
+2. hafta bulgularından **B-03 ve B-05 kapandı**. B-04 (öğrenci ve ara tablo uç
+noktaları) kısmen kapandı: Öğrenci okuma ucu eklendi, ara tablolar hâlâ yok.
+B-06 (AC-01.2 ayrı hata mesajları) için öğrenci yazma ucu olmadığından konu
+henüz güncel değil.
+
+## 6. Üçüncü hafta için öncelik önerisi
+
+Kalan işler içinde en yüksek getiriyi veren sıralama:
+
+1. **`GET /api/karsilastirma`** (S-02 + S-03) — projenin ana işlevi, sorgu hazır
+2. **`GET /api/raporlar/en-cok-talep` ve `/sektor-boslugu`** (S-06, S-07) — zorunlu iki rapor, sorgu hazır
+3. **`GET /api/stajlar` filtre parametreleri** (S-01) — sorgu hazır, mevcut uca parametre eklenerek yapılabilir
+4. `GET /api/ogrenciler/{no}/ozet` (S-09) — sorgu hazır
+5. `staj_yetkinlik` ve `kategori` CRUD — yeni geliştirme gerektirir
+
+İlk dördü için SQL yazılmış ve doğrulanmış durumda; iş, sorguları uç noktalara
+bağlamaktan ibarettir. Bu dördü tamamlanırsa engellenen altı senaryodan beşi
+açılır ve zorunlu gereksinimlerin tamamı uygulamadan çalıştırılabilir hale gelir.
