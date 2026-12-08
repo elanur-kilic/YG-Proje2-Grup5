@@ -35,13 +35,68 @@ DROP FUNCTION IF EXISTS fn_guncelleme_tarihi();
 --    + ortak fonksiyon fn_guncelleme_tarihi
 -- =====================================================================
 
--- Notlar:
--- * NOT NULL yalnızca NULL'u engeller; '' ve '   ' için btrim(...) <> '' CHECK'i kullanılır.
--- * PostgreSQL'de UNIQUE kısıtı ifade (lower(...)) alamaz. Büyük/küçük harf duyarsız
---   benzersizlik için aynı "uq_" adıyla benzersiz indeks tanımlanır ("Finans" = "finans").
+-- ---------------------------------------------------------------------
+-- BU BÖLÜMDE NE YAPILIYOR?
+--
+-- Diğer tablolara başvurulan "sözlük" ve ana kayıtlar burada:
+--
+--   sektor     Firmaların sektörü (Finans, Sağlık ...).
+--   kategori   Yetkinliklerin alanı (Backend, Veri Tabanı ...).
+--   yetkinlik  Teknoloji sözlüğü (Java, SQL, Git ...). Her biri bir kategoride.
+--   firma      Staj veren kurum. Her firma tek bir sektörde.
+--   ogrenci    Öğrenci profili.
+--
+-- 2. bölümdeki staj ve ara tablolar bu tablolara yabancı anahtarla bağlanır.
+-- Bu yüzden önce bu bölüm oluşturulur.
+--
+-- TASARIM KARARLARI (sorulması muhtemel olanlar):
+--
+-- 1. Neden her tabloda otomatik artan bir *_id var?
+--    Ad veya okul numarası gibi doğal anahtarlar değişebilir. PK olsalardı
+--    değiştiklerinde onlara bağlı bütün yabancı anahtarların da
+--    güncellenmesi gerekirdi. Yabancı anahtarlar anlamsız ve hiç
+--    değişmeyen bir tamsayıya bağlanır. Doğal anahtarlar yine de UNIQUE ile
+--    korunur, yani aynı kayıt iki kez girilemez (docs/04, 1. bölüm).
+--    GENERATED ALWAYS AS IDENTITY: Bu sütuna elle değer verilemez, değeri
+--    her zaman veri tabanı üretir.
+--
+-- 2. Neden NOT NULL'a ek olarak btrim(...) <> '' CHECK'i var?
+--    NOT NULL yalnızca değerin hiç girilmemesini engeller. '' ve '   '
+--    NULL değildir, NOT NULL'dan geçer. btrim baştaki ve sondaki boşlukları
+--    siler. Sonuç boş metinse kayıt reddedilir.
+--
+-- 3. Benzersizlik neden UNIQUE kısıtıyla değil, indeksle?
+--    "Finans" ile "finans" aynı sektör sayılmalı. Bunun için lower(ad)
+--    üzerinde benzersizlik gerekir. PostgreSQL'de UNIQUE kısıtı ifade
+--    (lower(...)) alamaz, benzersiz indeks alabilir. İndeks, belgedeki
+--    kısıt adıyla (uq_...) aynı adı taşır. Backend hata mesajını bu addan
+--    üretir (409).
+--
+-- 4. Neden ayrı bir kategori tablosu var?
+--    3NF bunu zorunlu kılmıyor, bu bir tasarım kararı. Kategori adı
+--    yetkinliğe metin olarak yazılsaydı "Backend" ile "backend" iki ayrı
+--    kategori olabilirdi. Ayrı tablo ve yabancı anahtar, her yetkinliğin
+--    var olan bir kategoriye bağlanmasını garanti eder. Staj filtresindeki
+--    "alan" seçimi de bu tabloyla yapılır.
+--
+-- 5. Silme kuralları neden RESTRICT?
+--    Bu bölümdeki yabancı anahtarlar başvuru ilişkisidir. Firması olan
+--    sektör, yetkinliği olan kategori silinemez. Silinseydi bağlı kayıtlar
+--    sahipsiz kalırdı. CASCADE yalnızca bir kaydın başka bir kayda ait
+--    olduğu yerde kullanılır (2. bölüm, ara tablolar). Kural: NFR-02.
+--
+-- 6. FK sütunlarına neden ayrıca indeks (ix_...) eklendi?
+--    PostgreSQL PK ve UNIQUE sütunlarını kendiliğinden indeksler, FK
+--    sütunlarını indekslemez. Sektöre ve kategoriye göre filtre ve rapor
+--    sorguları bu sütunlar üzerinden birleştirme yaptığı için indeks
+--    eklendi (docs/04, 2.3).
+-- ---------------------------------------------------------------------
 
 -- Kayıt güncellenirken guncelleme_tarihi alanını yeniler (AC-02.4).
 -- 2. bölümde ogrenci_yetkinlik tablosuna BEFORE UPDATE tetikleyicisiyle bağlanır.
+-- Neden tetikleyici? Tarihi uygulamanın göndermesine güvenilseydi bir
+-- güncellemede unutulabilirdi. Tetikleyici, güncelleme nereden gelirse
+-- gelsin tarihi veri tabanında yeniler.
 CREATE FUNCTION fn_guncelleme_tarihi() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -98,12 +153,22 @@ CREATE TABLE firma (
     CONSTRAINT ck_firma_ad      CHECK (btrim(ad) <> ''),
     CONSTRAINT ck_firma_sehir   CHECK (btrim(sehir) <> ''),
     -- E-posta isteğe bağlıdır. Boş bırakılabilir, doluysa "x@y" biçiminde olmalıdır.
+    -- Boş metin ('') de kabul edilir, çünkü formda boş bırakılan alan
+    -- NULL yerine '' olarak gelebilir. Biçim denetimi yalnızca dolu
+    -- değere uygulanır. '%_@_%': @ işaretinin iki yanında en az bir
+    -- karakter olmalıdır.
     CONSTRAINT ck_firma_eposta  CHECK (eposta IS NULL OR btrim(eposta) = '' OR eposta LIKE '%_@_%')
 );
 CREATE UNIQUE INDEX uq_firma_ad ON firma (lower(ad));
 CREATE INDEX ix_firma_sektor ON firma (sektor_id);
 
 -- Öğrenci profili (FR-01)
+-- ogrenci_no neden sayı değil metin (VARCHAR)? Numara rakamlardan oluşur ama
+-- üzerinde hesap yapılmaz, bir kimliktir. Metin olarak tutulunca baştaki
+-- sıfırlar kaybolmaz. ck_ogrenci_no yalnızca rakam girilmesini sağlar.
+-- ogrenci_no benzersiz olduğu halde PK olarak ogrenci_id kullanılır.
+-- Okul numarası değişebilir veya biçimi farklı olabilir (1. karar).
+-- sinif SMALLINT: 1–4 arası küçük bir sayı, ck_ogrenci_sinif aralığı denetler.
 CREATE TABLE ogrenci (
     ogrenci_id        INTEGER       GENERATED ALWAYS AS IDENTITY,
     ogrenci_no        VARCHAR(12)   NOT NULL,
