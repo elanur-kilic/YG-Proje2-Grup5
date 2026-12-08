@@ -5,7 +5,12 @@ import { registerQueryRoutes } from './sorgular.js';
 
 type Database = Pick<Pool, 'query'>;
 type Validator = (value: unknown) => boolean;
-type Resource = { path: string; table: string; id: string; required: string[]; fields: Record<string, Validator> };
+// links: Kaydın çoktan çoğa bağlantıları (ör. firmanın sektörleri). API'de bir
+// kimlik dizisi olarak gelir ve döner; veritabanında ara tabloda tutulur.
+type Links = { field: string; table: string; column: string };
+type Resource = {
+  path: string; table: string; id: string; required: string[]; fields: Record<string, Validator>; links?: Links;
+};
 type ErrorDetails = Error & { type?: string; code?: string; constraint?: string; column?: string };
 
 function errorDetails(error: unknown): ErrorDetails {
@@ -20,16 +25,20 @@ const date: Validator = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d
   && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 const nullable = (validate: Validator): Validator => (value) => value === null || validate(value);
 const optionalText = nullable((value) => typeof value === 'string');
+// Boş olmayan, tekrarsız pozitif tam sayı dizisi (ör. [1, 4]).
+const idList: Validator = (value) => Array.isArray(value) && value.length > 0 && value.length <= 20
+  && value.every(positiveInt) && new Set(value).size === value.length;
 
 const resources: Resource[] = [
   {
-    path: 'firmalar', table: 'firma', id: 'firma_id', required: ['sektor_id', 'ad', 'sehir'],
-    fields: { sektor_id: positiveInt, ad: text, sehir: text, web_sitesi: optionalText,
+    path: 'firmalar', table: 'firma', id: 'firma_id', required: ['sektorler', 'ad', 'sehir'],
+    fields: { sektorler: idList, ad: text, sehir: text, web_sitesi: optionalText,
       eposta: nullable((value) => typeof value === 'string' && (value.trim() === '' || value.includes('@'))) },
+    links: { field: 'sektorler', table: 'firma_sektor', column: 'sektor_id' },
   },
   {
-    path: 'stajlar', table: 'staj', id: 'staj_id', required: ['firma_id', 'baslik', 'calisma_sekli'],
-    fields: { firma_id: positiveInt, baslik: text, aciklama: optionalText, sehir: optionalText,
+    path: 'stajlar', table: 'staj', id: 'staj_id', required: ['firma_id', 'sektor_id', 'baslik', 'calisma_sekli'],
+    fields: { firma_id: positiveInt, sektor_id: positiveInt, baslik: text, aciklama: optionalText, sehir: optionalText,
       calisma_sekli: choice('Yerinde', 'Uzaktan', 'Hibrit'), kontenjan: positiveInt,
       baslangic_tarihi: nullable(date), bitis_tarihi: nullable(date), son_basvuru_tarihi: nullable(date),
       aktif_mi: (value) => typeof value === 'boolean' },
@@ -41,13 +50,29 @@ const resources: Resource[] = [
 ];
 
 const constraintFields: Record<string, string> = {
-  fk_firma_sektor: 'sektor_id', fk_staj_firma: 'firma_id', fk_yetkinlik_kategori: 'kategori_id',
+  fk_firma_sektor: 'sektorler', fk_staj_firma: 'firma_id', fk_staj_firma_sektor: 'sektor_id', fk_yetkinlik_kategori: 'kategori_id',
   ck_firma_eposta: 'eposta', ck_staj_calisma_sekli: 'calisma_sekli', ck_staj_kontenjan: 'kontenjan',
   ck_staj_sehir: 'sehir', ck_staj_tarih: 'bitis_tarihi', ck_staj_basvuru: 'son_basvuru_tarihi', ck_yetkinlik_ad: 'ad',
 };
 
+// Varsayılan "Veritabanı kuralına uygun bir değer girin." yerine daha açık mesaj.
+const constraintMessages: Record<string, string> = {
+  fk_firma_sektor: 'Seçilen sektörlerden biri bulunamadı.',
+  fk_staj_firma_sektor: 'Stajın sektörü, firmanın faaliyet gösterdiği sektörlerden biri olmalıdır.',
+};
+
 function isDeleteRestriction(code?: string) {
   return code === '23503' || code === '23001';
+}
+
+// Liste ve tek kayıt sorgusu. Bağlantılı kaynakta (firma) ara tablodaki
+// kimlikler bir dizi olarak eklenir: { firma_id: 1, ..., sektorler: [1, 4] }.
+function selectSql({ table, id, links }: Resource, where = '') {
+  if (!links) return `SELECT t.* FROM ${table} t${where} ORDER BY t.${id}`;
+  return `SELECT t.*, COALESCE(array_agg(l.${links.column} ORDER BY l.${links.column})
+      FILTER (WHERE l.${links.column} IS NOT NULL), '{}') AS ${links.field}
+    FROM ${table} t LEFT JOIN ${links.table} l ON l.${id} = t.${id}${where}
+    GROUP BY t.${id} ORDER BY t.${id}`;
 }
 
 function validatePayload(body: unknown, resource: Resource, create: boolean): {
@@ -71,8 +96,16 @@ function validatePayload(body: unknown, resource: Resource, create: boolean): {
   return { values, errors: Object.fromEntries(errors) };
 }
 
+// Gelen alanları tablo sütunları ve bağlantı kimlikleri (ör. sektorler) olarak ayırır.
+function splitLinks(values: [string, unknown][], { links }: Resource) {
+  return {
+    columns: values.filter(([key]) => key !== links?.field),
+    linkIds: values.find(([key]) => key === links?.field)?.[1] as number[] | undefined,
+  };
+}
+
 function crudRouter(db: Database, resource: Resource) {
-  const { table, id } = resource;
+  const { table, id, links } = resource;
   const router = express.Router();
   router.param('id', (req, res, next, raw) => {
     if (!/^\d+$/.test(raw) || !positiveInt(Number(raw))) {
@@ -83,31 +116,73 @@ function crudRouter(db: Database, resource: Resource) {
 
   router.get('/', async (req, res) => {
     const onlyActive = table === 'staj' && req.query.pasifleri_goster !== 'true';
-    const filter = onlyActive ? ' WHERE aktif_mi = TRUE' : '';
-    const { rows } = await db.query(`SELECT * FROM ${table}${filter} ORDER BY ${id}`);
+    const { rows } = await db.query(selectSql(resource, onlyActive ? ' WHERE t.aktif_mi = TRUE' : ''));
     res.json(rows);
   });
   router.get('/:id', async (req, res) => {
-    const { rows } = await db.query(`SELECT * FROM ${table} WHERE ${id} = $1`, [Number(req.params.id)]);
+    const { rows } = await db.query(selectSql(resource, ` WHERE t.${id} = $1`), [Number(req.params.id)]);
     if (!rows.length) return res.status(404).json({ hata: 'Kayıt bulunamadı.' });
     res.json(rows[0]);
   });
   router.post('/', async (req, res) => {
     const { values, errors } = validatePayload(req.body, resource, true);
     if (Object.keys(errors).length) return res.status(400).json({ hata: 'Geçersiz veri', alanlar: errors });
-    const columns = values.map(([key]) => key).join(', ');
-    const placeholders = values.map((_, index) => `$${index + 1}`).join(', ');
-    const { rows } = await db.query(`INSERT INTO ${table} (${columns}) VALUES (${placeholders}) RETURNING *`,
-      values.map(([, value]) => value));
+    const { columns: cols, linkIds } = splitLinks(values, resource);
+    const columns = cols.map(([key]) => key).join(', ');
+    const placeholders = cols.map((_, index) => `$${index + 1}`).join(', ');
+    const params: unknown[] = cols.map(([, value]) => value);
+    let sql = `INSERT INTO ${table} (${columns}) VALUES (${placeholders}) RETURNING *`;
+    if (links) {
+      // Kayıt ve bağlantıları tek SQL deyiminde eklenir: Biri başarısız
+      // olursa (ör. var olmayan sektör) hiçbiri kalmaz.
+      params.push(linkIds);
+      sql = `WITH t AS (${sql})
+        INSERT INTO ${links.table} (${id}, ${links.column})
+        SELECT t.${id}, x FROM t, unnest($${params.length}::int[]) AS x RETURNING ${id}`;
+    }
+    const { rows: [created] } = await db.query(sql, params);
+    const { rows } = await db.query(selectSql(resource, ` WHERE t.${id} = $1`), [created[id]]);
     res.location(`/api/${resource.path}/${rows[0][id]}`).status(201).json(rows[0]);
   });
   router.patch('/:id', async (req, res) => {
     const { values, errors } = validatePayload(req.body, resource, false);
     if (Object.keys(errors).length) return res.status(400).json({ hata: 'Geçersiz veri', alanlar: errors });
-    const changes = values.map(([key], index) => `${key} = $${index + 1}`).join(', ');
-    const { rows } = await db.query(`UPDATE ${table} SET ${changes} WHERE ${id} = $${values.length + 1} RETURNING *`,
-      [...values.map(([, value]) => value), Number(req.params.id)]);
-    if (!rows.length) return res.status(404).json({ hata: 'Kayıt bulunamadı.' });
+    const recordId = Number(req.params.id);
+    const { columns: cols, linkIds } = splitLinks(values, resource);
+    const params: unknown[] = [...cols.map(([, value]) => value), recordId];
+    let sql = cols.length
+      ? `UPDATE ${table} SET ${cols.map(([key], index) => `${key} = $${index + 1}`).join(', ')}
+         WHERE ${id} = $${params.length} RETURNING ${id}`
+      : `SELECT ${id} FROM ${table} WHERE ${id} = $${params.length}`;
+    if (links && linkIds) {
+      // Bağlantılar gönderilen listeyle değiştirilir: listede olmayanlar
+      // silinir, yeniler eklenir. Kullanılan bir sektör (stajı varsa)
+      // silinemez; veritabanı fk_staj_firma_sektor ile engeller.
+      params.push(linkIds);
+      const list = `$${params.length}::int[]`;
+      sql = `WITH t AS (${sql}),
+        sil AS (DELETE FROM ${links.table} l USING t
+                WHERE l.${id} = t.${id} AND NOT (l.${links.column} = ANY(${list}))),
+        ekle AS (INSERT INTO ${links.table} (${id}, ${links.column})
+                 SELECT t.${id}, x FROM t, unnest(${list}) AS x ON CONFLICT DO NOTHING)
+        SELECT ${id} FROM t`;
+    }
+    try {
+      const { rows: changed } = await db.query(sql, params);
+      if (!changed.length) return res.status(404).json({ hata: 'Kayıt bulunamadı.' });
+    } catch (error) {
+      const { code, constraint } = errorDetails(error);
+      if (!links || !isDeleteRestriction(code) || constraint !== 'fk_staj_firma_sektor') throw error;
+      const { rows: [kullanan] } = await db.query<{ adet: string; sektorler: string }>(
+        `SELECT count(*) AS adet, string_agg(DISTINCT sek.ad, ', ') AS sektorler
+         FROM staj s JOIN sektor sek ON sek.sektor_id = s.sektor_id
+         WHERE s.firma_id = $1 AND NOT (s.sektor_id = ANY($2::int[]))`, [recordId, linkIds]);
+      return res.status(409).json({
+        hata: `Firmanın ${kullanan.sektorler} sektöründe ${kullanan.adet} stajı var. `
+          + 'Bu sektörü çıkarmadan önce stajların sektörünü değiştirin.',
+      });
+    }
+    const { rows } = await db.query(selectSql(resource, ` WHERE t.${id} = $1`), [recordId]);
     res.json(rows[0]);
   });
   router.delete('/:id', async (req, res) => {
@@ -119,7 +194,7 @@ function crudRouter(db: Database, resource: Resource) {
     } catch (error) {
       const { code, constraint } = errorDetails(error);
       if (!isDeleteRestriction(code)) throw error;
-      if (table === 'firma' && constraint === 'fk_staj_firma') {
+      if (table === 'firma' && (constraint === 'fk_staj_firma' || constraint === 'fk_staj_firma_sektor')) {
         const { rows } = await db.query<{ adet: string }>('SELECT count(*) AS adet FROM staj WHERE firma_id = $1', [recordId]);
         return res.status(409).json({ hata: `Bu firmaya bağlı ${rows[0].adet} staj var.` });
       }
@@ -196,7 +271,8 @@ export function createApp(db: Database, frontendDirectory: string, frontendOrigi
     }
     if (error.code && ['23503', '23514', '23502', '22001', '22007', '22008', '22P02'].includes(error.code)) {
       const field = (error.constraint && constraintFields[error.constraint]) || error.column || 'veri';
-      return res.status(400).json({ hata: 'Geçersiz veri', alanlar: { [field]: 'Veritabanı kuralına uygun bir değer girin.' } });
+      const message = (error.constraint && constraintMessages[error.constraint]) || 'Veritabanı kuralına uygun bir değer girin.';
+      return res.status(400).json({ hata: 'Geçersiz veri', alanlar: { [field]: message } });
     }
     console.error('API isteği başarısız:', error.code ?? error.name);
     res.status(500).json({ hata: 'İşlem tamamlanamadı.' });

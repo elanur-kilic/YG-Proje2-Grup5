@@ -70,8 +70,8 @@ BEGIN;
 
 -- Bağımlılık sırasının tersi gerekmez; CASCADE tüm bağlı tabloları birlikte
 -- boşaltır. RESTART IDENTITY, kimlik sayaçlarını 1'e döndürür.
-TRUNCATE staj_yetkinlik, ogrenci_yetkinlik, staj, ogrenci, firma,
-         yetkinlik, kategori, sektor
+TRUNCATE staj_yetkinlik, ogrenci_yetkinlik, staj, ogrenci, firma_sektor,
+         firma, yetkinlik, kategori, sektor
     RESTART IDENTITY CASCADE;
 
 -- ---------------------------------------------------------------------
@@ -87,7 +87,17 @@ INSERT INTO sektor (ad, aciklama) VALUES
     ('Eğitim',             'Eğitim teknolojileri ve uzaktan öğrenme'),
     ('Lojistik',           'Taşımacılık, depo ve filo yönetimi'),
     ('Savunma Sanayi',     'Gömülü sistemler ve simülasyon'),
-    ('Telekomünikasyon',   'Operatör altyapısı ve abone sistemleri');
+    ('Telekomünikasyon',   'Operatör altyapısı ve abone sistemleri'),
+    -- Firma ↔ sektör çoktan çoğa olduktan sonra eklenen sektörler. Firmalara
+    -- ikinci/üçüncü sektör olarak dağıtılır (bkz. 4. bölüm).
+    ('Perakende',          'Mağaza zincirleri, stok ve satış noktası sistemleri'),
+    ('Otomotiv',           'Araç yazılımları, üretim hattı ve bayi sistemleri'),
+    ('Enerji',             'Elektrik dağıtımı, akıllı sayaç ve yenilenebilir enerji'),
+    ('Turizm',             'Rezervasyon, otel ve seyahat platformları'),
+    ('Medya ve Reklam',    'Dijital yayıncılık, içerik ve reklam teknolojileri'),
+    ('Sigorta',            'Poliçe, hasar ve risk yönetimi sistemleri'),
+    ('Kamu',               'E-devlet hizmetleri ve belediye uygulamaları'),
+    ('Üretim ve Sanayi',   'Fabrika otomasyonu, ERP ve kalite kontrol');
 
 -- Yetkinlik kategorileri / alanları (FR-03)
 INSERT INTO kategori (ad) VALUES
@@ -149,29 +159,43 @@ ORDER BY v.sira;
 --    docs/05-normalizasyon.md 1. bölümdeki örnek tablolarla aynı kayıtlar.
 -- ---------------------------------------------------------------------
 
-INSERT INTO firma (sektor_id, ad, sehir, web_sitesi, eposta)
-SELECT s.sektor_id, v.ad, v.sehir, v.web_sitesi, v.eposta
+INSERT INTO firma (ad, sehir, web_sitesi, eposta)
+SELECT v.ad, v.sehir, v.web_sitesi, v.eposta
 FROM (VALUES
-    (1, 'Finans', 'Örnek Yazılım A.Ş.', 'Trabzon',  'ornekyazilim.example', 'ik@ornekyazilim.example'),
-    (2, 'Sağlık', 'Mavi Sağlık A.Ş.',   'İstanbul', 'mavisaglik.example',   'ik@mavisaglik.example')
-) AS v(sira, sektor_ad, ad, sehir, web_sitesi, eposta)
-JOIN sektor s ON s.ad = v.sektor_ad
+    (1, 'Örnek Yazılım A.Ş.', 'Trabzon',  'ornekyazilim.example', 'ik@ornekyazilim.example'),
+    (2, 'Mavi Sağlık A.Ş.',   'İstanbul', 'mavisaglik.example',   'ik@mavisaglik.example')
+) AS v(sira, ad, sehir, web_sitesi, eposta)
 ORDER BY v.sira;
 
-INSERT INTO staj (firma_id, baslik, aciklama, sehir, calisma_sekli, kontenjan,
+-- Çapa firmaların sektörleri (FR-05, firma ↔ sektor çoktan çoğa).
+-- İki çapa firma da birden fazla sektörde faaliyet gösterir. Çapa stajlar
+-- ana sektörlerinde (Finans, Sağlık) kalır; AC-08.1 örneği değişmez.
+INSERT INTO firma_sektor (firma_id, sektor_id)
+SELECT f.firma_id, s.sektor_id
+FROM (VALUES
+    ('Örnek Yazılım A.Ş.', 'Finans'),
+    ('Örnek Yazılım A.Ş.', 'E-ticaret'),
+    ('Mavi Sağlık A.Ş.',   'Sağlık'),
+    ('Mavi Sağlık A.Ş.',   'Sigorta')
+) AS v(firma_ad, sektor_ad)
+JOIN firma  f ON f.ad = v.firma_ad
+JOIN sektor s ON s.ad = v.sektor_ad;
+
+INSERT INTO staj (firma_id, sektor_id, baslik, aciklama, sehir, calisma_sekli, kontenjan,
                   baslangic_tarihi, bitis_tarihi, son_basvuru_tarihi, aktif_mi)
-SELECT f.firma_id, v.baslik, v.aciklama, v.sehir, v.calisma_sekli, v.kontenjan,
+SELECT f.firma_id, sek.sektor_id, v.baslik, v.aciklama, v.sehir, v.calisma_sekli, v.kontenjan,
        v.baslangic, v.bitis, v.son_basvuru, v.aktif_mi
 FROM (VALUES
-    (1, 'Örnek Yazılım A.Ş.', 'Backend Stajyeri',
+    (1, 'Örnek Yazılım A.Ş.', 'Finans', 'Backend Stajyeri',
         'Java ile REST API geliştirme. AC-08.1 senaryosunun staj tarafı.',
         'Trabzon',  'Hibrit',  2, DATE '2027-07-01', DATE '2027-08-15', DATE '2027-05-31', true),
-    (2, 'Mavi Sağlık A.Ş.',   'Mobil Stajyeri',
+    (2, 'Mavi Sağlık A.Ş.',   'Sağlık', 'Mobil Stajyeri',
         'Android tarafında hasta takip uygulaması.',
         NULL,       'Uzaktan', 1, DATE '2027-07-01', DATE '2027-08-29', DATE '2027-06-15', true)
-) AS v(sira, firma_ad, baslik, aciklama, sehir, calisma_sekli, kontenjan,
+) AS v(sira, firma_ad, sektor_ad, baslik, aciklama, sehir, calisma_sekli, kontenjan,
        baslangic, bitis, son_basvuru, aktif_mi)
-JOIN firma f ON f.ad = v.firma_ad
+JOIN firma  f   ON f.ad   = v.firma_ad
+JOIN sektor sek ON sek.ad = v.sektor_ad
 ORDER BY v.sira;
 
 -- Çapa stajların beklentileri (FR-07).
@@ -225,7 +249,9 @@ JOIN yetkinlik y ON y.ad         = v.yetkinlik_ad;
 -- ---------------------------------------------------------------------
 -- 4. Toplu üretim: 30 firma
 --    6 ön ek x 5 son ek = 30 benzersiz ad. Sayaç eklemeye gerek kalmaz.
---    Sektörler sırayla dağıtılır; her sektöre en az 3 firma düşer.
+--    Ana sektörler ilk 8 sektörden sırayla dağıtılır; her birine en az 3
+--    firma düşer. Firmaların sektörleri firma_sektor'e aşağıda yazılır
+--    (firma ↔ sektor çoktan çoğa).
 -- ---------------------------------------------------------------------
 WITH sabit AS (
     SELECT ARRAY['Mavi','Yeşil','Kuzey','Anadolu','Deniz','Ege']                        AS onek,
@@ -239,9 +265,8 @@ sektor_sirali AS (
            count(*) OVER ()                             AS adet
     FROM sektor
 )
-INSERT INTO firma (sektor_id, ad, sehir, web_sitesi, eposta)
-SELECT ss.sektor_id,
-       sb.onek[1 + (g.i - 1) / 5] || ' ' || sb.sonek[1 + (g.i - 1) % 5] || ' A.Ş.',
+INSERT INTO firma (ad, sehir, web_sitesi, eposta)
+SELECT sb.onek[1 + (g.i - 1) / 5] || ' ' || sb.sonek[1 + (g.i - 1) % 5] || ' A.Ş.',
        sb.sehirler[1 + (g.i - 1) % 10],
        'firma' || to_char(g.i, 'FM00') || '.example',
        -- Her 4. firmanın e-postası boş: ck_firma_eposta'nın NULL'u kabul
@@ -250,8 +275,50 @@ SELECT ss.sektor_id,
             ELSE 'ik@firma' || to_char(g.i, 'FM00') || '.example' END
 FROM generate_series(1, 30) AS g(i)
 CROSS JOIN sabit sb
-JOIN sektor_sirali ss ON ss.n = (g.i - 1) % ss.adet
 ORDER BY g.i;
+
+-- Toplu firmaların sektörleri. g.i, 4. bölümdeki sıra numarasıdır; firma
+-- web adresinden (firmaNN.example) bulunur. Sektörler kimlik sırasına göre
+-- 0'dan numaralanır (n): 0–7 ilk sekiz sektör, 8–15 sonradan eklenenler.
+--   Ana sektör:      (g.i - 1) % 8           → her firmanın bir ana sektörü var
+--   İkinci sektör:   8 + (g.i / 2) % 8       → her 2. firmaya, yeni sektörlerden biri
+--   Üçüncü sektör:   (g.i + 3) % 8           → her 5. firmaya, ilk sekizden biri
+-- Sonuç: 30 firmanın 18'i birden fazla sektörde, 16 sektörün hepsinin firması var.
+CREATE TEMP TABLE sektor_sirali ON COMMIT DROP AS
+SELECT sektor_id, (row_number() OVER (ORDER BY sektor_id) - 1) AS n
+FROM sektor;
+
+CREATE TEMP TABLE firma_sira ON COMMIT DROP AS
+SELECT f.firma_id,
+       substring(f.web_sitesi FROM '^firma([0-9]+)[.]example$')::int AS i
+FROM firma f
+WHERE f.web_sitesi ~ '^firma[0-9]+[.]example$';
+
+INSERT INTO firma_sektor (firma_id, sektor_id)
+SELECT fs.firma_id, ss.sektor_id
+FROM (
+    SELECT i, (i - 1) % 8          AS n FROM generate_series(1, 30) AS g(i)
+    UNION
+    SELECT i, 8 + (i / 2) % 8           FROM generate_series(1, 30) AS g(i) WHERE i % 2 = 0
+    UNION
+    SELECT i, (i + 3) % 8               FROM generate_series(1, 30) AS g(i) WHERE i % 5 = 0
+) AS secim
+JOIN firma_sira    fs ON fs.i = secim.i
+JOIN sektor_sirali ss ON ss.n = secim.n;
+
+-- Her firmanın ana sektörü (yalnızca bu betik içinde kullanılan geçici
+-- tablo). 6. bölümde stajların çoğu ana sektöre, her 4. staj firmanın
+-- diğer sektörlerinden birine açılır.
+CREATE TEMP TABLE ana_sektor ON COMMIT DROP AS
+SELECT fs.firma_id, ss.sektor_id
+FROM firma_sira fs
+JOIN sektor_sirali ss ON ss.n = (fs.i - 1) % 8
+UNION ALL
+SELECT f.firma_id, s.sektor_id
+FROM (VALUES ('Örnek Yazılım A.Ş.', 'Finans'),
+             ('Mavi Sağlık A.Ş.',   'Sağlık')) AS v(firma_ad, sektor_ad)
+JOIN firma  f ON f.ad = v.firma_ad
+JOIN sektor s ON s.ad = v.sektor_ad;
 
 -- ---------------------------------------------------------------------
 -- 5. Toplu üretim: 120 öğrenci
@@ -287,6 +354,9 @@ ORDER BY g.i;
 
 -- ---------------------------------------------------------------------
 -- 6. Toplu üretim: 60 staj
+--    Stajın sektörü firmanın sektörlerinden biridir: Çoğu ilan firmanın ana
+--    sektörüne açılır; her 4. ilan, firmanın başka bir sektörü varsa oraya
+--    (ör. Finans + Perakende'deki bir firmanın Perakende ilanı).
 --    Her 7. ilan pasif (aktif_mi = false) -> AC-09.6 ve FR-11'in
 --    "yalnızca yayındaki stajlar sayılır" kuralı sınanabilsin.
 --    Uzaktan ilanlarda sehir NULL bırakılır (veri sözlüğü 3.3).
@@ -304,9 +374,10 @@ firma_sirali AS (
            count(*) OVER ()                            AS adet
     FROM firma
 )
-INSERT INTO staj (firma_id, baslik, aciklama, sehir, calisma_sekli, kontenjan,
+INSERT INTO staj (firma_id, sektor_id, baslik, aciklama, sehir, calisma_sekli, kontenjan,
                   baslangic_tarihi, bitis_tarihi, son_basvuru_tarihi, aktif_mi)
 SELECT fs.firma_id,
+       sek.sektor_id,
        sb.basliklar[1 + (g.i - 1) % 10],
        'Sentetik ilan metni. Beklenen yetkinlikler staj_yetkinlik tablosundadır.',
        CASE WHEN d.sekil = 'Uzaktan' THEN NULL ELSE fs.sehir END,
@@ -323,6 +394,18 @@ CROSS JOIN LATERAL (
     SELECT sb.sekiller[1 + (g.i - 1) % 3]            AS sekil,
            DATE '2027-07-01' + ((g.i % 3) * 15)      AS baslangic
 ) AS d
+JOIN ana_sektor ana ON ana.firma_id = fs.firma_id
+CROSS JOIN LATERAL (
+    -- Sıralama: Her 4. ilanda ana sektör DIŞINDAKİLER önce gelir (false < true);
+    -- diğer ilanlarda ana sektör önce gelir. Firmanın tek sektörü varsa o seçilir.
+    SELECT fsek.sektor_id
+    FROM firma_sektor fsek
+    WHERE fsek.firma_id = fs.firma_id
+    ORDER BY CASE WHEN g.i % 4 = 0 THEN fsek.sektor_id = ana.sektor_id
+                  ELSE fsek.sektor_id <> ana.sektor_id END,
+             fsek.sektor_id
+    LIMIT 1
+) AS sek
 ORDER BY g.i;
 
 -- ---------------------------------------------------------------------
@@ -390,6 +473,7 @@ FROM (VALUES
     ('kategori',          (SELECT count(*) FROM kategori),          1),
     ('yetkinlik',         (SELECT count(*) FROM yetkinlik),         1),
     ('firma',             (SELECT count(*) FROM firma),            30),
+    ('firma_sektor',      (SELECT count(*) FROM firma_sektor),     30),
     ('ogrenci',           (SELECT count(*) FROM ogrenci),         100),
     ('staj',              (SELECT count(*) FROM staj),             60),
     ('ogrenci_yetkinlik', (SELECT count(*) FROM ogrenci_yetkinlik), 1000),

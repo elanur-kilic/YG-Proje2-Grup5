@@ -23,6 +23,7 @@ DROP TABLE IF EXISTS staj_yetkinlik;
 DROP TABLE IF EXISTS ogrenci_yetkinlik;
 DROP TABLE IF EXISTS staj;
 DROP TABLE IF EXISTS ogrenci;
+DROP TABLE IF EXISTS firma_sektor;
 DROP TABLE IF EXISTS firma;
 DROP TABLE IF EXISTS yetkinlik;
 DROP TABLE IF EXISTS kategori;
@@ -31,7 +32,7 @@ DROP FUNCTION IF EXISTS fn_guncelleme_tarihi();
 
 -- =====================================================================
 -- 1. BÖLÜM · Bağımsız ve sözlük tabloları (Muhammet Cihan Bayram)
---    sektor, kategori, yetkinlik, firma, ogrenci
+--    sektor, kategori, yetkinlik, firma, firma_sektor, ogrenci
 --    + ortak fonksiyon fn_guncelleme_tarihi
 -- =====================================================================
 
@@ -83,25 +84,37 @@ CREATE TABLE yetkinlik (
 CREATE UNIQUE INDEX uq_yetkinlik_ad ON yetkinlik (lower(ad));
 CREATE INDEX ix_yetkinlik_kategori  ON yetkinlik (kategori_id);
 
--- Firma profili (FR-05). Her firma tek bir sektöre bağlıdır.
+-- Firma profili (FR-05). Bir firma birden fazla sektörde faaliyet
+-- gösterebilir; sektörler firma_sektor ara tablosunda tutulur (aşağıda).
 CREATE TABLE firma (
     firma_id          INTEGER       GENERATED ALWAYS AS IDENTITY,
-    sektor_id         INTEGER       NOT NULL,
     ad                VARCHAR(120)  NOT NULL,
     sehir             VARCHAR(60)   NOT NULL,
     web_sitesi        VARCHAR(200),
     eposta            VARCHAR(120),
     olusturma_tarihi  TIMESTAMP     NOT NULL DEFAULT now(),
     CONSTRAINT pk_firma         PRIMARY KEY (firma_id),
-    CONSTRAINT fk_firma_sektor  FOREIGN KEY (sektor_id)
-        REFERENCES sektor (sektor_id) ON DELETE RESTRICT,
     CONSTRAINT ck_firma_ad      CHECK (btrim(ad) <> ''),
     CONSTRAINT ck_firma_sehir   CHECK (btrim(sehir) <> ''),
     -- E-posta isteğe bağlıdır. Boş bırakılabilir, doluysa "x@y" biçiminde olmalıdır.
     CONSTRAINT ck_firma_eposta  CHECK (eposta IS NULL OR btrim(eposta) = '' OR eposta LIKE '%_@_%')
 );
 CREATE UNIQUE INDEX uq_firma_ad ON firma (lower(ad));
-CREATE INDEX ix_firma_sektor ON firma (sektor_id);
+
+-- Firmanın faaliyet gösterdiği sektörler (FR-05). Çoktan çoğa: firma ↔ sektor.
+-- Bileşik PK, aynı sektörün bir firmaya iki kez eklenmesini engeller.
+-- Firma silinince sektör bağlantıları da silinir (bağlantı firmaya aittir).
+-- Firması olan sektör silinemez (AC-04.3); kısıt adı bu yüzden korunmuştur.
+CREATE TABLE firma_sektor (
+    firma_id   INTEGER  NOT NULL,
+    sektor_id  INTEGER  NOT NULL,
+    CONSTRAINT pk_firma_sektor  PRIMARY KEY (firma_id, sektor_id),
+    CONSTRAINT fk_fs_firma      FOREIGN KEY (firma_id)
+        REFERENCES firma (firma_id) ON DELETE CASCADE,
+    CONSTRAINT fk_firma_sektor  FOREIGN KEY (sektor_id)
+        REFERENCES sektor (sektor_id) ON DELETE RESTRICT
+);
+CREATE INDEX ix_firma_sektor ON firma_sektor (sektor_id);
 
 -- Öğrenci profili (FR-01)
 CREATE TABLE ogrenci (
@@ -135,7 +148,7 @@ CREATE UNIQUE INDEX uq_ogrenci_eposta ON ogrenci (lower(eposta COLLATE "C"));
 -- =====================================================================
 -- 2. BÖLÜM · Staj ve ilişki tabloları (Yunus Emre Demirci)
 --    staj, ogrenci_yetkinlik, staj_yetkinlik
---    + ix_staj_firma, ix_oy_yetkinlik, ix_sy_yetkinlik
+--    + ix_staj_firma, ix_staj_sektor, ix_oy_yetkinlik, ix_sy_yetkinlik
 --    + tg_oy_guncelleme: BEFORE UPDATE ON ogrenci_yetkinlik
 --        FOR EACH ROW EXECUTE FUNCTION fn_guncelleme_tarihi()
 --    Kısıt adları ve kurallar: docs/04-iliskisel-sema.md, 2.1–2.3
@@ -171,25 +184,27 @@ CREATE UNIQUE INDEX uq_ogrenci_eposta ON ogrenci (lower(eposta COLLATE "C"));
 --    Bir yetkinlik 40 öğrencide kullanılıyorsa sözlükten silinemez, yoksa o
 --    öğrencilerin kayıtları boşa düşer. Bu ayrım NFR-02'nin karşılığıdır.
 --
--- 3. Neden staj tablosunda sektor_id yok?
---    Stajın sektörü firmasından belli (staj -> firma -> sektor). Buraya ayrıca
---    sektor_id konsaydı aynı bilgi iki yerde dururdu ve firmanın sektörü
---    değiştiğinde eski stajlar yanlış sektörde görünürdü. Normalizasyon
---    analizinde bu "geçişli bağımlılık" diye geçer (docs/05, 5. bölüm).
---    TC-05.4 testi bunun gerçekten çalıştığını gösteriyor: Firmanın sektörü
---    değiştirildiğinde stajın sektörü tek güncellemeyle değişiyor.
+-- 3. Staj tablosunda neden sektor_id var ve neden bileşik FK ile bağlı?
+--    Bir firma birden fazla sektörde faaliyet gösterebilir (firma_sektor).
+--    Bu yüzden stajın sektörü artık firmasından tek başına çıkarılamaz:
+--    Finans ve E-ticaret'te çalışan bir firmanın ilanı bunlardan birine
+--    aittir. Sektör raporlarının bir ilanı tek sektörde sayması için
+--    stajın sektörü stajda tutulur. Geçişli bağımlılık oluşmaz, çünkü
+--    firma_id sektor_id'yi belirlemez (docs/05, 5. bölüm).
+--    fk_staj_firma_sektor (firma_id, sektor_id) ikilisini firma_sektor'e
+--    bağlar: Staj, firmasının faaliyet göstermediği bir sektöre açılamaz.
 --
 -- 4. Tarih kısıtları neden "IS NULL OR ..." biçiminde?
 --    Tarihler isteğe bağlı. İkisinden biri boşsa karşılaştırma anlamsızdır;
 --    kısıt yalnızca iki tarih de doluysa devreye girer (docs/04, 2.2).
 -- ---------------------------------------------------------------------
 
--- Staj pozisyonu (FR-06). Her staj tek bir firmaya bağlıdır.
--- staj tablosunda sektor_id YOKTUR; sektör firma üzerinden bulunur
--- (docs/05-normalizasyon.md, 5. bölüm).
+-- Staj pozisyonu (FR-06). Her staj tek bir firmaya ve o firmanın
+-- sektörlerinden birine bağlıdır (bkz. 3. tasarım kararı).
 CREATE TABLE staj (
     staj_id             INTEGER       GENERATED ALWAYS AS IDENTITY,
     firma_id            INTEGER       NOT NULL,
+    sektor_id           INTEGER       NOT NULL,
     baslik              VARCHAR(120)  NOT NULL,
     aciklama            TEXT,
     sehir               VARCHAR(60),
@@ -203,6 +218,10 @@ CREATE TABLE staj (
     CONSTRAINT pk_staj                PRIMARY KEY (staj_id),
     CONSTRAINT fk_staj_firma          FOREIGN KEY (firma_id)
         REFERENCES firma (firma_id) ON DELETE RESTRICT,
+    -- Stajın sektörü, firmanın faaliyet gösterdiği sektörlerden biri olmalı.
+    -- Firmadan bir sektör çıkarılırken o sektörde stajı varsa engellenir.
+    CONSTRAINT fk_staj_firma_sektor   FOREIGN KEY (firma_id, sektor_id)
+        REFERENCES firma_sektor (firma_id, sektor_id) ON DELETE RESTRICT,
     CONSTRAINT ck_staj_baslik         CHECK (btrim(baslik) <> ''),
     -- sehir isteğe bağlıdır (uzaktan stajda NULL olabilir) ama doluysa
     -- yalnızca boşluktan oluşamaz (docs/03 3.3, docs/04 2.2).
@@ -219,6 +238,7 @@ CREATE TABLE staj (
                                              OR son_basvuru_tarihi <= baslangic_tarihi)
 );
 CREATE INDEX ix_staj_firma ON staj (firma_id);
+CREATE INDEX ix_staj_sektor ON staj (sektor_id);
 
 -- Öğrencinin bir yetkinlikteki düzeyi (FR-02). Çoktan çoğa: ogrenci ↔ yetkinlik.
 CREATE TABLE ogrenci_yetkinlik (

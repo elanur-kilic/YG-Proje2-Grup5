@@ -91,10 +91,13 @@ SELECT (SELECT sektor_id    FROM sektor    WHERE ad = 'Finans')             AS s
 -- =====================================================================
 -- A · FİRMA CRUD  (FR-05)
 -- =====================================================================
-INSERT INTO firma (sektor_id, ad, sehir, web_sitesi, eposta)
-SELECT sektor_finans, 'CRUD Test Yazılım A.Ş.', 'Trabzon',
-       'crudtest.example', 'ik@crudtest.example'
-FROM kimlik;
+INSERT INTO firma (ad, sehir, web_sitesi, eposta)
+VALUES ('CRUD Test Yazılım A.Ş.', 'Trabzon', 'crudtest.example', 'ik@crudtest.example');
+
+INSERT INTO firma_sektor (firma_id, sektor_id)
+SELECT f.firma_id, k.sektor_finans
+FROM firma f, kimlik k
+WHERE f.ad = 'CRUD Test Yazılım A.Ş.';
 
 SELECT pg_temp.esit('TC-05.1g', 'A · Firma CRUD',
     'Oluşturulan firma listede görünür (AC-05.1)',
@@ -104,7 +107,10 @@ SELECT pg_temp.esit('TC-05.1g', 'A · Firma CRUD',
 SELECT pg_temp.esit('TC-05.1h', 'A · Firma CRUD',
     'Firma sektör adıyla birlikte okunabilir (JOIN)',
     'Finans',
-    (SELECT s.ad FROM firma f JOIN sektor s USING (sektor_id)
+    (SELECT string_agg(s.ad, ', ' ORDER BY s.ad)
+       FROM firma f
+       JOIN firma_sektor fs USING (firma_id)
+       JOIN sektor s        USING (sektor_id)
       WHERE f.ad = 'CRUD Test Yazılım A.Ş.'));
 
 UPDATE firma SET sehir = 'Rize' WHERE ad = 'CRUD Test Yazılım A.Ş.';
@@ -127,29 +133,39 @@ SELECT pg_temp.esit('TC-05.3b', 'A · Firma CRUD',
     (SELECT CASE WHEN count(*) > 0 THEN 'evet' ELSE 'hayir' END
        FROM staj WHERE firma_id = (SELECT firma_ornek FROM kimlik)));
 
--- AC-05.4: Firmanın sektörü değişince stajları yeni sektör altında görünür.
-UPDATE firma SET sektor_id = (SELECT sektor_saglik FROM kimlik)
- WHERE firma_id = (SELECT firma_ornek FROM kimlik);
+-- AC-05.4: Bir firma birden fazla sektörde faaliyet gösterebilir. Firmaya
+-- sektör eklemek, firmanın mevcut stajlarının sektörünü DEĞİŞTİRMEZ: Stajın
+-- sektörü stajda tutulur (firma ↔ sektor çoktan çoğa, docs/05 5. bölüm).
+INSERT INTO firma_sektor (firma_id, sektor_id)
+SELECT firma_ornek, sektor_saglik FROM kimlik;
 
 SELECT pg_temp.esit('TC-05.4', 'A · Firma CRUD',
-    'Firmanın sektörü değişince stajları yeni sektör altında listelenir (AC-05.4)',
-    'Sağlık',
-    (SELECT DISTINCT sek.ad
+    'Firma birden fazla sektöre bağlanabilir, her birinde listelenir (AC-05.4)',
+    'E-ticaret, Finans, Sağlık',
+    (SELECT string_agg(sek.ad, ', ' ORDER BY sek.ad)
+       FROM firma_sektor fs
+       JOIN sektor sek ON sek.sektor_id = fs.sektor_id
+      WHERE fs.firma_id = (SELECT firma_ornek FROM kimlik)));
+
+SELECT pg_temp.esit('TC-05.4b', 'A · Firma CRUD',
+    'Firmaya sektör eklemek mevcut stajın sektörünü değiştirmez (AC-05.4)',
+    'Finans',
+    (SELECT sek.ad
        FROM staj s
-       JOIN firma f  ON f.firma_id  = s.firma_id
-       JOIN sektor sek ON sek.sektor_id = f.sektor_id
+       JOIN sektor sek ON sek.sektor_id = s.sektor_id
       WHERE s.staj_id = (SELECT staj_backend FROM kimlik)));
 
--- Sonraki testler Finans sektörünü beklediği için geri alınır.
-UPDATE firma SET sektor_id = (SELECT sektor_finans FROM kimlik)
- WHERE firma_id = (SELECT firma_ornek FROM kimlik);
+-- Sonraki testler örnek verideki sektörleri beklediği için geri alınır.
+DELETE FROM firma_sektor
+ WHERE firma_id  = (SELECT firma_ornek FROM kimlik)
+   AND sektor_id = (SELECT sektor_saglik FROM kimlik);
 
 -- =====================================================================
 -- B · STAJ CRUD  (FR-06)
 -- =====================================================================
-INSERT INTO staj (firma_id, baslik, aciklama, sehir, calisma_sekli, kontenjan,
+INSERT INTO staj (firma_id, sektor_id, baslik, aciklama, sehir, calisma_sekli, kontenjan,
                   baslangic_tarihi, bitis_tarihi, son_basvuru_tarihi)
-SELECT firma_ornek, 'CRUD Test Stajyeri', 'Sentetik test ilanı', 'Trabzon',
+SELECT firma_ornek, sektor_finans, 'CRUD Test Stajyeri', 'Sentetik test ilanı', 'Trabzon',
        'Hibrit', 3, DATE '2027-07-01', DATE '2027-08-15', DATE '2027-05-31'
 FROM kimlik;
 
@@ -302,8 +318,8 @@ SELECT pg_temp.esit('TC-08.2', 'D · FR-08',
 -- Örnek veride beklenen yetkinliği olmayan staj YOKTUR (her stajın en az
 -- bir beklentisi vardır). Bu yüzden test kendi kaydını üretir. Betik sonunda
 -- ROLLBACK edildiği için örnek veri bozulmaz.
-INSERT INTO staj (firma_id, baslik, calisma_sekli)
-SELECT firma_ornek, 'Beklentisiz Test Stajyeri', 'Uzaktan' FROM kimlik;
+INSERT INTO staj (firma_id, sektor_id, baslik, calisma_sekli)
+SELECT firma_ornek, sektor_finans, 'Beklentisiz Test Stajyeri', 'Uzaktan' FROM kimlik;
 
 SELECT pg_temp.esit('TC-08.3b', 'D · FR-08',
     'Beklenen yetkinliği olmayan stajda oran hesaplanmaz, hata verilmez (AC-08.3)',
@@ -330,7 +346,7 @@ WITH beklenti AS (
     FROM staj_yetkinlik sy
     JOIN staj  s ON s.staj_id  = sy.staj_id AND s.aktif_mi
     JOIN firma f ON f.firma_id = s.firma_id
-    WHERE f.sektor_id = (SELECT sektor_finans FROM kimlik)
+    WHERE s.sektor_id = (SELECT sektor_finans FROM kimlik)
     GROUP BY sy.yetkinlik_id
 )
 SELECT y.ad AS yetkinlik,
@@ -382,7 +398,7 @@ SELECT pg_temp.esit('TC-09.1', 'E · FR-09',
                  THEN 'hepsi Finans' ELSE 'karisik: ' || count(*) END
        FROM staj s
        JOIN firma f    ON f.firma_id   = s.firma_id
-       JOIN sektor sek ON sek.sektor_id = f.sektor_id
+       JOIN sektor sek ON sek.sektor_id = s.sektor_id
       WHERE sek.ad = 'Finans' AND s.aktif_mi));
 
 -- AC-09.2 · Yetkinliğe göre
@@ -403,11 +419,11 @@ SELECT pg_temp.esit('TC-09.3', 'E · FR-09',
     (SELECT CASE WHEN coalesce(c.coklu, 0) <= coalesce(t.tekli, 0) THEN 'alt kume' ELSE 'hatali' END
        FROM (SELECT count(*) AS tekli FROM staj s
               JOIN firma f ON f.firma_id = s.firma_id
-              JOIN sektor sek ON sek.sektor_id = f.sektor_id
+              JOIN sektor sek ON sek.sektor_id = s.sektor_id
              WHERE sek.ad = 'Finans' AND s.aktif_mi) t,
             (SELECT count(*) AS coklu FROM staj s
               JOIN firma f ON f.firma_id = s.firma_id
-              JOIN sektor sek ON sek.sektor_id = f.sektor_id
+              JOIN sektor sek ON sek.sektor_id = s.sektor_id
              WHERE sek.ad = 'Finans' AND s.aktif_mi AND s.calisma_sekli = 'Uzaktan') c));
 
 -- AC-09.4 · Sonuç yoksa boş küme döner (uygulama mesajı gösterir)
@@ -416,7 +432,7 @@ SELECT pg_temp.esit('TC-09.4', 'E · FR-09',
     '0',
     (SELECT count(*)::text FROM staj s
       JOIN firma f ON f.firma_id = s.firma_id
-      JOIN sektor sek ON sek.sektor_id = f.sektor_id
+      JOIN sektor sek ON sek.sektor_id = s.sektor_id
      WHERE sek.ad = 'Finans' AND s.sehir = 'Olmayan Sehir'));
 
 -- AC-09.5 · Yetkinlik + öğrencinin düzeyi
@@ -518,7 +534,7 @@ SELECT pg_temp.esit('TC-11.2', 'G · FR-11',
                FROM staj_yetkinlik sy
                JOIN staj s   ON s.staj_id   = sy.staj_id AND s.aktif_mi
                JOIN firma f  ON f.firma_id  = s.firma_id
-              WHERE f.sektor_id = (SELECT sektor_finans FROM kimlik)) s));
+              WHERE s.sektor_id = (SELECT sektor_finans FROM kimlik)) s));
 
 -- AC-11.3 · Rapordaki sayı elle yazılan sorguyla birebir aynı olmalı.
 SELECT pg_temp.esit('TC-11.3', 'G · FR-11',
@@ -541,7 +557,7 @@ WITH beklenti AS (
     FROM staj_yetkinlik sy
     JOIN staj s  ON s.staj_id  = sy.staj_id AND s.aktif_mi
     JOIN firma f ON f.firma_id = s.firma_id
-    WHERE f.sektor_id = (SELECT sektor_finans FROM kimlik)
+    WHERE s.sektor_id = (SELECT sektor_finans FROM kimlik)
     GROUP BY sy.yetkinlik_id
 ),
 toplam AS (SELECT count(*) AS adet FROM ogrenci)
@@ -659,7 +675,7 @@ BEGIN
             FROM staj_yetkinlik sy
             JOIN staj s  ON s.staj_id  = sy.staj_id AND s.aktif_mi
             JOIN firma f ON f.firma_id = s.firma_id
-            WHERE f.sektor_id = (SELECT sektor_finans FROM kimlik)
+            WHERE s.sektor_id = (SELECT sektor_finans FROM kimlik)
             GROUP BY sy.yetkinlik_id
         ),
         toplam AS (SELECT count(*) AS adet FROM ogrenci)
@@ -679,7 +695,7 @@ BEGIN
     t0 := clock_timestamp();
     PERFORM count(*) FROM staj s
       JOIN firma f    ON f.firma_id   = s.firma_id
-      JOIN sektor sek ON sek.sektor_id = f.sektor_id
+      JOIN sektor sek ON sek.sektor_id = s.sektor_id
       JOIN staj_yetkinlik sy ON sy.staj_id = s.staj_id
      WHERE s.aktif_mi AND sek.ad = 'Finans' AND sy.min_duzey <= 3;
     t1 := clock_timestamp();

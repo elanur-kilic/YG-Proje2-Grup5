@@ -99,8 +99,8 @@ SELECT pg_temp.hata_bekle('TC-N01.2', 'A · NOT NULL',
 
 SELECT pg_temp.hata_bekle('TC-N01.3', 'A · NOT NULL',
     'staj.calisma_sekli NULL olamaz',
-    format($$INSERT INTO staj (firma_id, baslik, calisma_sekli)
-             VALUES (%s, 'Test Stajyeri', NULL)$$, (SELECT firma_ornek FROM kimlik)),
+    format($$INSERT INTO staj (firma_id, sektor_id, baslik, calisma_sekli)
+             VALUES (%s, (SELECT sektor_id FROM sektor WHERE ad = 'Finans'), 'Test Stajyeri', NULL)$$, (SELECT firma_ornek FROM kimlik)),
     'NOT NULL: staj.calisma_sekli');
 
 SELECT pg_temp.hata_bekle('TC-N01.4', 'A · NOT NULL',
@@ -137,13 +137,13 @@ SELECT pg_temp.hata_bekle('TC-N01.8', 'B · Boş metin',
 
 SELECT pg_temp.hata_bekle('TC-05.1a', 'B · Boş metin',
     'firma.ad yalnızca boşluk olamaz (AC-05.1)',
-    format($$INSERT INTO firma (sektor_id, ad, sehir) VALUES (%s, '   ', 'Trabzon')$$,
+    format($$INSERT INTO firma (ad, sehir) VALUES ('   ', 'Trabzon')$$,
            (SELECT sektor_finans FROM kimlik)),
     'ck_firma_ad');
 
 SELECT pg_temp.hata_bekle('TC-05.1b', 'B · Boş metin',
     'firma.sehir boş metin olamaz (AC-05.1)',
-    format($$INSERT INTO firma (sektor_id, ad, sehir) VALUES (%s, 'Bos Sehir Test A.Ş.', '')$$,
+    format($$INSERT INTO firma (ad, sehir) VALUES ('Bos Sehir Test A.Ş.', '')$$,
            (SELECT sektor_finans FROM kimlik)),
     'ck_firma_sehir');
 
@@ -155,8 +155,8 @@ SELECT pg_temp.hata_bekle('TC-01.3a', 'B · Boş metin',
 
 SELECT pg_temp.hata_bekle('TC-06.1a', 'B · Boş metin',
     'staj.baslik yalnızca boşluk olamaz (AC-06.1)',
-    format($$INSERT INTO staj (firma_id, baslik, calisma_sekli)
-             VALUES (%s, '   ', 'Yerinde')$$, (SELECT firma_ornek FROM kimlik)),
+    format($$INSERT INTO staj (firma_id, sektor_id, baslik, calisma_sekli)
+             VALUES (%s, (SELECT sektor_id FROM sektor WHERE ad = 'Finans'), '   ', 'Yerinde')$$, (SELECT firma_ornek FROM kimlik)),
     'ck_staj_baslik');
 
 -- staj.sehir isteğe bağlıdır; NULL serbesttir ama boş metin değildir.
@@ -164,15 +164,15 @@ SELECT pg_temp.hata_bekle('TC-06.1a', 'B · Boş metin',
 -- kurallardır; ikisi de ayrı sınanır (TC-N01.15 ve TC-N01.16).
 SELECT pg_temp.hata_bekle('TC-N01.15', 'B · Boş metin',
     'staj.sehir doluysa yalnızca boşluk olamaz',
-    format($$INSERT INTO staj (firma_id, baslik, calisma_sekli, sehir)
-             VALUES (%s, 'Sehir Testi Stajyeri', 'Yerinde', '   ')$$,
+    format($$INSERT INTO staj (firma_id, sektor_id, baslik, calisma_sekli, sehir)
+             VALUES (%s, (SELECT sektor_id FROM sektor WHERE ad = 'Finans'), 'Sehir Testi Stajyeri', 'Yerinde', '   ')$$,
            (SELECT firma_ornek FROM kimlik)),
     'ck_staj_sehir');
 
 SELECT pg_temp.basari_bekle('TC-N01.16', 'B · Boş metin',
     'staj.sehir NULL bırakılabilir (uzaktan staj)',
-    format($$INSERT INTO staj (firma_id, baslik, calisma_sekli, sehir)
-             VALUES (%s, 'Uzaktan Testi Stajyeri', 'Uzaktan', NULL)$$,
+    format($$INSERT INTO staj (firma_id, sektor_id, baslik, calisma_sekli, sehir)
+             VALUES (%s, (SELECT sektor_id FROM sektor WHERE ad = 'Finans'), 'Uzaktan Testi Stajyeri', 'Uzaktan', NULL)$$,
            (SELECT firma_ornek FROM kimlik)));
 
 -- =====================================================================
@@ -208,8 +208,8 @@ SELECT pg_temp.hata_bekle('TC-03.2b', 'C · UNIQUE',
 
 SELECT pg_temp.hata_bekle('TC-05.1c', 'C · UNIQUE',
     'Firma adı büyük/küçük harf duyarsız benzersizdir (AC-05.1)',
-    format($$INSERT INTO firma (sektor_id, ad, sehir)
-             VALUES (%s, 'örnek yazılım a.ş.', 'Trabzon')$$,
+    format($$INSERT INTO firma (ad, sehir)
+             VALUES ('örnek yazılım a.ş.', 'Trabzon')$$,
            (SELECT sektor_finans FROM kimlik)),
     'uq_firma_ad');
 
@@ -222,8 +222,8 @@ SELECT pg_temp.hata_bekle('TC-05.1c', 'C · UNIQUE',
 -- Çalıştırma ortamının yerel ayarı betiğin başındaki "ORTAM" çıktısındadır.
 SELECT pg_temp.hata_bekle('TC-05.1d', 'C · UNIQUE',
     'Türkçe I/ı: "ÖRNEK YAZILIM A.Ş." aynı firma sayılmalı (yerel ayara bağlı)',
-    format($$INSERT INTO firma (sektor_id, ad, sehir)
-             VALUES (%s, 'ÖRNEK YAZILIM A.Ş.', 'Trabzon')$$,
+    format($$INSERT INTO firma (ad, sehir)
+             VALUES ('ÖRNEK YAZILIM A.Ş.', 'Trabzon')$$,
            (SELECT sektor_finans FROM kimlik)),
     'uq_firma_ad');
 
@@ -283,55 +283,55 @@ SELECT pg_temp.hata_bekle('TC-07.3', 'D · CHECK',
 
 SELECT pg_temp.hata_bekle('TC-06.3', 'D · CHECK',
     'Çalışma şekli yalnızca Yerinde/Uzaktan/Hibrit olabilir (AC-06.3)',
-    format($$INSERT INTO staj (firma_id, baslik, calisma_sekli)
-             VALUES (%s, 'Test Stajyeri', 'Karma')$$,
+    format($$INSERT INTO staj (firma_id, sektor_id, baslik, calisma_sekli)
+             VALUES (%s, (SELECT sektor_id FROM sektor WHERE ad = 'Finans'), 'Test Stajyeri', 'Karma')$$,
            (SELECT firma_ornek FROM kimlik)),
     'ck_staj_calisma_sekli');
 
 SELECT pg_temp.hata_bekle('TC-06.2a', 'D · CHECK',
     'Kontenjan 1''den küçük olamaz (AC-06.2)',
-    format($$INSERT INTO staj (firma_id, baslik, calisma_sekli, kontenjan)
-             VALUES (%s, 'Test Stajyeri', 'Yerinde', 0)$$,
+    format($$INSERT INTO staj (firma_id, sektor_id, baslik, calisma_sekli, kontenjan)
+             VALUES (%s, (SELECT sektor_id FROM sektor WHERE ad = 'Finans'), 'Test Stajyeri', 'Yerinde', 0)$$,
            (SELECT firma_ornek FROM kimlik)),
     'ck_staj_kontenjan');
 
 SELECT pg_temp.hata_bekle('TC-06.2b', 'D · CHECK',
     'Bitiş tarihi başlangıçtan önce olamaz (AC-06.2)',
-    format($$INSERT INTO staj (firma_id, baslik, calisma_sekli,
+    format($$INSERT INTO staj (firma_id, sektor_id, baslik, calisma_sekli,
                                baslangic_tarihi, bitis_tarihi)
-             VALUES (%s, 'Test Stajyeri', 'Yerinde',
+             VALUES (%s, (SELECT sektor_id FROM sektor WHERE ad = 'Finans'), 'Test Stajyeri', 'Yerinde',
                      DATE '2027-07-01', DATE '2027-06-01')$$,
            (SELECT firma_ornek FROM kimlik)),
     'ck_staj_tarih');
 
 SELECT pg_temp.hata_bekle('TC-06.2c', 'D · CHECK',
     'Son başvuru tarihi başlangıçtan sonra olamaz (AC-06.2)',
-    format($$INSERT INTO staj (firma_id, baslik, calisma_sekli,
+    format($$INSERT INTO staj (firma_id, sektor_id, baslik, calisma_sekli,
                                baslangic_tarihi, son_basvuru_tarihi)
-             VALUES (%s, 'Test Stajyeri', 'Yerinde',
+             VALUES (%s, (SELECT sektor_id FROM sektor WHERE ad = 'Finans'), 'Test Stajyeri', 'Yerinde',
                      DATE '2027-07-01', DATE '2027-07-15')$$,
            (SELECT firma_ornek FROM kimlik)),
     'ck_staj_basvuru');
 
 SELECT pg_temp.hata_bekle('TC-05.1e', 'D · CHECK',
     'firma.eposta doluysa "@" içermelidir',
-    format($$INSERT INTO firma (sektor_id, ad, sehir, eposta)
-             VALUES (%s, 'Gecersiz Eposta A.Ş.', 'Trabzon', 'gecersizadres')$$,
+    format($$INSERT INTO firma (ad, sehir, eposta)
+             VALUES ('Gecersiz Eposta A.Ş.', 'Trabzon', 'gecersizadres')$$,
            (SELECT sektor_finans FROM kimlik)),
     'ck_firma_eposta');
 
 -- Pozitif karşılıkları: Kısıtlar geçerli kaydı engellememelidir.
 SELECT pg_temp.basari_bekle('TC-05.1f', 'D · CHECK',
     'firma.eposta isteğe bağlıdır, NULL kabul edilir',
-    format($$INSERT INTO firma (sektor_id, ad, sehir, eposta)
-             VALUES (%s, 'Epostasiz Firma A.Ş.', 'Trabzon', NULL)$$,
+    format($$INSERT INTO firma (ad, sehir, eposta)
+             VALUES ('Epostasiz Firma A.Ş.', 'Trabzon', NULL)$$,
            (SELECT sektor_finans FROM kimlik)));
 
 SELECT pg_temp.basari_bekle('TC-06.2d', 'D · CHECK',
     'Tarih alanları boş bırakılabilir, tarih kısıtı tetiklenmez',
-    format($$INSERT INTO staj (firma_id, baslik, calisma_sekli,
+    format($$INSERT INTO staj (firma_id, sektor_id, baslik, calisma_sekli,
                                baslangic_tarihi, bitis_tarihi, son_basvuru_tarihi)
-             VALUES (%s, 'Tarihsiz Stajyeri', 'Uzaktan', NULL, NULL, NULL)$$,
+             VALUES (%s, (SELECT sektor_id FROM sektor WHERE ad = 'Finans'), 'Tarihsiz Stajyeri', 'Uzaktan', NULL, NULL, NULL)$$,
            (SELECT firma_ornek FROM kimlik)));
 
 SELECT pg_temp.basari_bekle('TC-02.3c', 'D · CHECK',
@@ -346,15 +346,15 @@ SELECT pg_temp.basari_bekle('TC-02.3c', 'D · CHECK',
 --     (AC-05.2, NFR-01)
 -- =====================================================================
 SELECT pg_temp.hata_bekle('TC-05.2', 'E · FK',
-    'Var olmayan sektör kimliğiyle firma eklenemez (AC-05.2)',
-    $$INSERT INTO firma (sektor_id, ad, sehir)
-      VALUES (999999, 'Hayalet Sektor A.Ş.', 'Trabzon')$$,
+    'Firmaya var olmayan bir sektör bağlanamaz (AC-05.2)',
+    format($$INSERT INTO firma_sektor (firma_id, sektor_id) VALUES (%s, 999999)$$,
+           (SELECT firma_ornek FROM kimlik)),
     'fk_firma_sektor');
 
 SELECT pg_temp.hata_bekle('TC-N01.9', 'E · FK',
     'Var olmayan firma kimliğiyle staj eklenemez',
-    $$INSERT INTO staj (firma_id, baslik, calisma_sekli)
-      VALUES (999999, 'Hayalet Stajyeri', 'Yerinde')$$,
+    $$INSERT INTO staj (firma_id, sektor_id, baslik, calisma_sekli)
+      VALUES (999999, (SELECT sektor_id FROM sektor WHERE ad = 'Finans'), 'Hayalet Stajyeri', 'Yerinde')$$,
     'fk_staj_firma');
 
 SELECT pg_temp.hata_bekle('TC-N01.10', 'E · FK',
@@ -500,6 +500,62 @@ SELECT pg_temp.hata_bekle('TC-03.3c', 'H · RESTRICT',
     'fk_yetkinlik_kategori');
 
 -- =====================================================================
+-- K · Firma ↔ sektör çoktan çoğa  (FR-05, AC-05.4, AC-05.5)
+--     Bir firma birden fazla sektörde olabilir; stajın sektörü firmanın
+--     sektörlerinden biri olmak zorundadır (fk_staj_firma_sektor).
+--     Örnek veri: Örnek Yazılım A.Ş. = Finans + E-ticaret, Backend
+--     Stajyeri Finans'ta; E-ticaret'te stajı yok.
+-- =====================================================================
+SELECT pg_temp.hata_bekle('TC-05.5', 'K · Firma–sektör',
+    'Aynı sektör bir firmaya ikinci kez bağlanamaz',
+    format($$INSERT INTO firma_sektor (firma_id, sektor_id) VALUES (%s, %s)$$,
+           (SELECT firma_ornek FROM kimlik), (SELECT sektor_finans FROM kimlik)),
+    'pk_firma_sektor');
+
+SELECT pg_temp.hata_bekle('TC-05.6', 'K · Firma–sektör',
+    'Staj, firmanın faaliyet göstermediği bir sektöre açılamaz (AC-05.4)',
+    format($$INSERT INTO staj (firma_id, sektor_id, baslik, calisma_sekli)
+             VALUES (%s, (SELECT sektor_id FROM sektor WHERE ad = 'Sağlık'),
+                     'Yanlis Sektor Stajyeri', 'Uzaktan')$$,
+           (SELECT firma_ornek FROM kimlik)),
+    'fk_staj_firma_sektor');
+
+SELECT pg_temp.hata_bekle('TC-05.7', 'K · Firma–sektör',
+    'Stajı bulunan sektör firmadan çıkarılamaz (AC-05.5)',
+    format($$DELETE FROM firma_sektor WHERE firma_id = %s AND sektor_id = %s$$,
+           (SELECT firma_ornek FROM kimlik), (SELECT sektor_finans FROM kimlik)),
+    'fk_staj_firma_sektor');
+
+SELECT pg_temp.basari_bekle('TC-05.8', 'K · Firma–sektör',
+    'Firmanın ikinci sektöründe staj açılabilir (AC-05.4)',
+    format($$INSERT INTO staj (firma_id, sektor_id, baslik, calisma_sekli)
+             VALUES (%s, (SELECT sektor_id FROM sektor WHERE ad = 'E-ticaret'),
+                     'Ikinci Sektor Stajyeri', 'Uzaktan')$$,
+           (SELECT firma_ornek FROM kimlik)));
+
+-- Önce bağlantı eklenir, sonra silinir. Yalnızca silmek yetmezdi: Var
+-- olmayan bir bağlantıyı silmek de hatasız biter ve test hiçbir şey sınamazdı.
+DO $$
+DECLARE
+    v_firma  int;
+    v_sektor int;
+    v_once   int;
+    v_sonra  int;
+BEGIN
+    SELECT firma_ornek INTO v_firma FROM kimlik;
+    SELECT sektor_id INTO v_sektor FROM sektor WHERE ad = 'Lojistik';
+    INSERT INTO firma_sektor (firma_id, sektor_id) VALUES (v_firma, v_sektor);
+    SELECT count(*) INTO v_once FROM firma_sektor WHERE firma_id = v_firma AND sektor_id = v_sektor;
+    DELETE FROM firma_sektor WHERE firma_id = v_firma AND sektor_id = v_sektor;
+    SELECT count(*) INTO v_sonra FROM firma_sektor WHERE firma_id = v_firma AND sektor_id = v_sektor;
+
+    PERFORM pg_temp.esit('TC-05.8b', 'K · Firma–sektör',
+        'Stajı olmayan sektör firmaya eklenip çıkarılabilir',
+        'once=1, sonra=0', format('once=%s, sonra=%s', v_once, v_sonra));
+END;
+$$;
+
+-- =====================================================================
 -- I · Silme davranışı · CASCADE  (NFR-02, AC-01.4, AC-06.4)
 --     Bu bölüm gerçek silme yapar; en sona bırakılmıştır.
 --     Betiğin sonundaki ROLLBACK ile her şey geri alınır.
@@ -539,6 +595,32 @@ BEGIN
         'once>0, sonra=0',
         CASE WHEN v_once > 0 AND v_sonra = 0 THEN 'once>0, sonra=0'
              ELSE format('once=%s, sonra=%s', v_once, v_sonra) END);
+END;
+$$;
+
+-- Stajı olmayan, iki sektörlü bir firma silinince sektör bağlantıları da
+-- silinir (fk_fs_firma CASCADE). Sektörlerin kendisi silinmez.
+DO $$
+DECLARE
+    v_firma  int;
+    v_once   int;
+    v_sonra  int;
+    v_sektor int := (SELECT count(*) FROM sektor);
+BEGIN
+    INSERT INTO firma (ad, sehir) VALUES ('ZZ Iki Sektorlu A.Ş.', 'Rize')
+    RETURNING firma_id INTO v_firma;
+    INSERT INTO firma_sektor (firma_id, sektor_id)
+    SELECT v_firma, sektor_id FROM sektor WHERE ad IN ('Oyun', 'Eğitim');
+    SELECT count(*) INTO v_once FROM firma_sektor WHERE firma_id = v_firma;
+    DELETE FROM firma WHERE firma_id = v_firma;
+    SELECT count(*) INTO v_sonra FROM firma_sektor WHERE firma_id = v_firma;
+
+    PERFORM pg_temp.esit('TC-05.9', 'I · CASCADE',
+        'Firma silinince sektör bağlantıları da silinir, sektörler kalır',
+        'once=2, sonra=0, sektorler korundu',
+        format('once=%s, sonra=%s, %s', v_once, v_sonra,
+               CASE WHEN (SELECT count(*) FROM sektor) = v_sektor
+                    THEN 'sektorler korundu' ELSE 'sektor silindi' END));
 END;
 $$;
 

@@ -14,7 +14,7 @@
 --     sonundaki EXECUTE satırları örnek veriyle sonuç üretir.
 --       psql -v ON_ERROR_STOP=1 -d <veritabani> -f database/sorgular.sql
 --
--- İsteğe bağlı filtre kalıbı:  ($1::int IS NULL OR f.sektor_id = $1)
+-- İsteğe bağlı filtre kalıbı:  ($1::int IS NULL OR s.sektor_id = $1)
 --   Parametre NULL gönderilirse o filtre uygulanmaz. Böylece tek sorgu,
 --   filtrelerin her birleşimini karşılar (AC-09.3: seçilen filtreler VE
 --   ile birleşir). $n::tür dönüşümü, node-pg'nin parametre türünü
@@ -26,7 +26,7 @@ DEALLOCATE ALL;
 
 -- ---------------------------------------------------------------------
 -- S-01 · Staj filtreleme (FR-09, AC-09.1–AC-09.6)
---   JOIN: staj → firma → sektor
+--   JOIN: staj → firma, staj → sektor (stajın sektörü stajda tutulur)
 --   $1 sektor_id   $2 firma_id   $3 sehir   $4 calisma_sekli
 --   $5 kategori_id $6 yetkinlik_id  $7 düzeyim  $8 pasifleri_goster
 --
@@ -48,9 +48,9 @@ SELECT s.staj_id,
        s.aktif_mi
 FROM staj s
 JOIN firma  f   ON f.firma_id    = s.firma_id
-JOIN sektor sek ON sek.sektor_id = f.sektor_id
+JOIN sektor sek ON sek.sektor_id = s.sektor_id
 WHERE (coalesce($8::boolean, false) OR s.aktif_mi)                 -- AC-09.6
-  AND ($1::int  IS NULL OR f.sektor_id     = $1)                   -- AC-09.1
+  AND ($1::int  IS NULL OR s.sektor_id     = $1)                   -- AC-09.1
   AND ($2::int  IS NULL OR s.firma_id      = $2)
   AND ($3::text IS NULL OR s.sehir         = $3)
   AND ($4::text IS NULL OR s.calisma_sekli = $4)
@@ -121,7 +121,7 @@ WHERE sy.staj_id = $2::int;
 
 -- ---------------------------------------------------------------------
 -- S-04 · Öğrenci–sektör karşılaştırması (FR-08, AC-08.5 · P2-12)
---   JOIN: staj_yetkinlik → staj → firma, yetkinlik, LEFT JOIN ogrenci_yetkinlik
+--   JOIN: staj_yetkinlik → staj, yetkinlik, LEFT JOIN ogrenci_yetkinlik
 --   $1 ogrenci_no   $2 sektor_id
 --   Sektör beklentisi, o sektörün yayındaki ilanlarının bu yetkinlik için
 --   istediği en düşük minimum düzeydir. FR-12'deki "eksik" tanımıyla
@@ -134,8 +134,7 @@ WITH beklenti AS (
            min(sy.min_duzey) AS en_dusuk_min
     FROM staj_yetkinlik sy
     JOIN staj  s ON s.staj_id  = sy.staj_id AND s.aktif_mi
-    JOIN firma f ON f.firma_id = s.firma_id
-    WHERE f.sektor_id = $2::int
+    WHERE s.sektor_id = $2::int
     GROUP BY sy.yetkinlik_id
 )
 SELECT y.ad              AS yetkinlik,
@@ -178,7 +177,7 @@ ORDER BY oy.duzey DESC, o.ogrenci_no;
 
 -- ---------------------------------------------------------------------
 -- S-06 · Rapor: En çok talep edilen yetkinlikler (FR-11, AC-11.1–11.3)
---   JOIN: staj_yetkinlik → staj → firma, yetkinlik → kategori
+--   JOIN: staj_yetkinlik → staj, yetkinlik → kategori
 --   $1 sektor_id (NULL = tüm sektörler, AC-11.2)
 --
 --   Sahip öğrenci sayısı alt sorguyla bulunur. ogrenci_yetkinlik tabloya
@@ -195,16 +194,15 @@ SELECT y.ad                             AS yetkinlik,
          WHERE oy.yetkinlik_id = y.yetkinlik_id) AS sahip_ogrenci
 FROM staj_yetkinlik sy
 JOIN staj      s ON s.staj_id      = sy.staj_id AND s.aktif_mi
-JOIN firma     f ON f.firma_id     = s.firma_id
 JOIN yetkinlik y ON y.yetkinlik_id = sy.yetkinlik_id
 JOIN kategori  k ON k.kategori_id  = y.kategori_id
-WHERE ($1::int IS NULL OR f.sektor_id = $1)
+WHERE ($1::int IS NULL OR s.sektor_id = $1)
 GROUP BY y.yetkinlik_id, y.ad, k.ad
 ORDER BY talep_eden_staj DESC, y.ad;
 
 -- ---------------------------------------------------------------------
 -- S-07 · Rapor: Sektöre göre yetkinlik boşluğu (FR-12, AC-12.1–12.2)
---   JOIN: staj_yetkinlik → staj → firma, yetkinlik, LEFT JOIN ogrenci_yetkinlik
+--   JOIN: staj_yetkinlik → staj, yetkinlik, LEFT JOIN ogrenci_yetkinlik
 --   $1 sektor_id
 --   Eksik öğrenci = toplam öğrenci − beklentiyi karşılayan öğrenci.
 --   Karşılayan: Yetkinliğe sahip ve düzeyi ≥ sektördeki en düşük min düzey.
@@ -214,8 +212,7 @@ WITH beklenti AS (
     SELECT sy.yetkinlik_id, min(sy.min_duzey) AS en_dusuk_min
     FROM staj_yetkinlik sy
     JOIN staj  s ON s.staj_id  = sy.staj_id AND s.aktif_mi
-    JOIN firma f ON f.firma_id = s.firma_id
-    WHERE f.sektor_id = $1::int
+    WHERE s.sektor_id = $1::int
     GROUP BY sy.yetkinlik_id
 ),
 toplam AS (SELECT count(*) AS adet FROM ogrenci)
@@ -245,8 +242,7 @@ WITH esik AS (
     SELECT min(sy.min_duzey) AS en_dusuk_min
     FROM staj_yetkinlik sy
     JOIN staj  s ON s.staj_id  = sy.staj_id AND s.aktif_mi
-    JOIN firma f ON f.firma_id = s.firma_id
-    WHERE f.sektor_id = $1::int
+    WHERE s.sektor_id = $1::int
       AND sy.yetkinlik_id = $2::int
 )
 SELECT o.ogrenci_no,

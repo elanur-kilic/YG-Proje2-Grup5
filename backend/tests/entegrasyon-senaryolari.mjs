@@ -94,7 +94,7 @@ async function calistir() {
     true, (sektorSecimi.veri?.length ?? 0) > 0);
 
   const firma = await istek('POST', '/api/firmalar', {
-    sektor_id: finans.sektor_id, ad: `${ONEK} Entegrasyon A.S.`,
+    sektorler: [finans.sektor_id], ad: `${ONEK} Entegrasyon A.S.`,
     sehir: 'Trabzon', eposta: 'ik@zzent.example',
   });
   adim('Firma kaydedilir', 201, firma.durum);
@@ -105,7 +105,7 @@ async function calistir() {
     true, (liste.veri ?? []).some((f) => f.firma_id === firmaId));
 
   const staj = await istek('POST', '/api/stajlar', {
-    firma_id: firmaId, baslik: `${ONEK} Backend Stajyeri`, calisma_sekli: 'Hibrit',
+    firma_id: firmaId, sektor_id: finans.sektor_id, baslik: `${ONEK} Backend Stajyeri`, calisma_sekli: 'Hibrit',
     kontenjan: 2, baslangic_tarihi: '2027-07-01', bitis_tarihi: '2027-08-15',
     son_basvuru_tarihi: '2027-05-31',
   });
@@ -137,21 +137,21 @@ async function calistir() {
   senaryo('S2', 'Hatalı form girişleri engellenir', 'NFR-01, NFR-04 · AC-05.1, AC-06.2');
 
   const bosAd = await istek('POST', '/api/firmalar',
-    { sektor_id: finans.sektor_id, ad: '   ', sehir: 'Trabzon' });
+    { sektorler: [finans.sektor_id], ad: '   ', sehir: 'Trabzon' });
   adim('Boş firma adı reddedilir', 400, bosAd.durum);
   adim('Hangi alanın hatalı olduğu bildirilir (NFR-04)',
     'ad', Object.keys(bosAd.veri?.alanlar ?? {}).join(','));
 
   const gecersizSektor = await istek('POST', '/api/firmalar',
-    { sektor_id: 999999, ad: `${ONEK} Hayalet`, sehir: 'Trabzon' });
+    { sektorler: [999999], ad: `${ONEK} Hayalet`, sehir: 'Trabzon' });
   adim('Var olmayan sektöre firma bağlanamaz (AC-05.2)', 400, gecersizSektor.durum);
 
   const kotuKontenjan = await istek('POST', '/api/stajlar',
-    { firma_id: firmaId, baslik: `${ONEK} Kontenjan`, calisma_sekli: 'Yerinde', kontenjan: 0 });
+    { firma_id: firmaId, sektor_id: finans.sektor_id, baslik: `${ONEK} Kontenjan`, calisma_sekli: 'Yerinde', kontenjan: 0 });
   adim('Kontenjan 0 reddedilir (AC-06.2)', 400, kotuKontenjan.durum);
 
   const tekrar = await istek('POST', '/api/firmalar',
-    { sektor_id: finans.sektor_id, ad: `${ONEK} ENTEGRASYON A.S.`, sehir: 'Rize' });
+    { sektorler: [finans.sektor_id], ad: `${ONEK} ENTEGRASYON A.S.`, sehir: 'Rize' });
   adim('Aynı ad büyük harfle bile ikinci kez eklenemez (AC-05.1)', 409, tekrar.durum);
 
   // ===================================================================

@@ -146,7 +146,7 @@ async function calistir() {
   // -------------------------------------------------------------------
   const firmaAdi = `${ONEK} Gecerli Firma A.S.`;
   const olustur = await istek('POST', '/api/firmalar', {
-    sektor_id: finans.sektor_id, ad: firmaAdi, sehir: 'Trabzon',
+    sektorler: [finans.sektor_id], ad: firmaAdi, sehir: 'Trabzon',
     web_sitesi: 'zztest.example', eposta: 'ik@zztest.example',
   });
   kaydet('TC-API-01a', 'A · Geçerli kayıt', 'Geçerli firma kaydı 201 döner (AC-05.1)',
@@ -170,26 +170,26 @@ async function calistir() {
   // -------------------------------------------------------------------
   await alanHatasiBekle('TC-API-02a', 'B · Zorunlu alan',
     'Boş firma adı reddedilir ve hatalı alan bildirilir (AC-05.1)',
-    '/api/firmalar', { sektor_id: finans.sektor_id, ad: '', sehir: 'Trabzon' }, 'ad');
+    '/api/firmalar', { sektorler: [finans.sektor_id], ad: '', sehir: 'Trabzon' }, 'ad');
 
   await alanHatasiBekle('TC-API-02b', 'B · Zorunlu alan',
     'Yalnızca boşluktan oluşan ad reddedilir (AC-05.1)',
-    '/api/firmalar', { sektor_id: finans.sektor_id, ad: '   ', sehir: 'Trabzon' }, 'ad');
+    '/api/firmalar', { sektorler: [finans.sektor_id], ad: '   ', sehir: 'Trabzon' }, 'ad');
 
   await alanHatasiBekle('TC-API-02c', 'B · Zorunlu alan',
     'Eksik zorunlu alan (sehir) reddedilir',
-    '/api/firmalar', { sektor_id: finans.sektor_id, ad: `${ONEK} Sehirsiz` }, 'sehir');
+    '/api/firmalar', { sektorler: [finans.sektor_id], ad: `${ONEK} Sehirsiz` }, 'sehir');
 
   await alanHatasiBekle('TC-API-02d', 'B · Zorunlu alan',
     'Boş şehir reddedilir (AC-05.1)',
-    '/api/firmalar', { sektor_id: finans.sektor_id, ad: `${ONEK} Bos Sehir`, sehir: '  ' }, 'sehir');
+    '/api/firmalar', { sektorler: [finans.sektor_id], ad: `${ONEK} Bos Sehir`, sehir: '  ' }, 'sehir');
 
   // staj.sehir isteğe bağlıdır ama doluysa boş metin olamaz (ck_staj_sehir).
   // Bu kural veri tabanından gelir; API'nin kısıt adını doğru alana
   // eşlediğini sınar (backend/app.ts constraintFields).
   await alanHatasiBekle('TC-API-02e', 'B · Zorunlu alan',
     'Staj şehri boş metin olamaz, hata "sehir" alanına eşlenir (ck_staj_sehir)',
-    '/api/stajlar', { firma_id: firmaId, baslik: `${ONEK} Staj`, calisma_sekli: 'Uzaktan', sehir: '   ' },
+    '/api/stajlar', { firma_id: firmaId, sektor_id: finans.sektor_id, baslik: `${ONEK} Staj`, calisma_sekli: 'Uzaktan', sehir: '   ' },
     'sehir');
 
   // -------------------------------------------------------------------
@@ -198,11 +198,11 @@ async function calistir() {
   // -------------------------------------------------------------------
   await alanHatasiBekle('TC-API-03a', 'C · Geçersiz FK',
     'Var olmayan sektör kimliğiyle firma eklenemez (AC-05.2)',
-    '/api/firmalar', { sektor_id: 999999, ad: `${ONEK} Hayalet Sektor`, sehir: 'Trabzon' }, 'sektor_id');
+    '/api/firmalar', { sektorler: [999999], ad: `${ONEK} Hayalet Sektor`, sehir: 'Trabzon' }, 'sektorler');
 
   await alanHatasiBekle('TC-API-03b', 'C · Geçersiz FK',
     'Var olmayan firma kimliğiyle staj eklenemez',
-    '/api/stajlar', { firma_id: 999999, baslik: `${ONEK} Hayalet Staj`, calisma_sekli: 'Yerinde' }, 'firma_id');
+    '/api/stajlar', { firma_id: 999999, sektor_id: finans.sektor_id, baslik: `${ONEK} Hayalet Staj`, calisma_sekli: 'Yerinde' }, 'firma_id');
 
   await alanHatasiBekle('TC-API-03c', 'C · Geçersiz FK',
     'Var olmayan kategori kimliğiyle yetkinlik eklenemez (AC-03.1)',
@@ -214,11 +214,11 @@ async function calistir() {
   // -------------------------------------------------------------------
   await durumBekle('TC-API-04a', 'D · Tekrarlı kayıt',
     'Aynı adla ikinci firma eklenemez (AC-05.1)', 'POST', '/api/firmalar',
-    { sektor_id: finans.sektor_id, ad: firmaAdi, sehir: 'Ankara' }, 409);
+    { sektorler: [finans.sektor_id], ad: firmaAdi, sehir: 'Ankara' }, 409);
 
   await durumBekle('TC-API-04b', 'D · Tekrarlı kayıt',
     'Büyük/küçük harf farkı aynı ad sayılır (AC-05.1)', 'POST', '/api/firmalar',
-    { sektor_id: finans.sektor_id, ad: firmaAdi.toLowerCase(), sehir: 'Ankara' }, 409);
+    { sektorler: [finans.sektor_id], ad: firmaAdi.toLowerCase(), sehir: 'Ankara' }, 409);
 
   await durumBekle('TC-API-04c', 'D · Tekrarlı kayıt',
     'Sözlükte var olan yetkinlik adı küçük harfle eklenemez (AC-03.2)',
@@ -228,7 +228,7 @@ async function calistir() {
   // E · Silme kısıtları ve mesajları (AC-03.3, AC-05.3)
   // -------------------------------------------------------------------
   const stajOlustur = await istek('POST', '/api/stajlar', {
-    firma_id: firmaId, baslik: `${ONEK} Bagli Staj`, calisma_sekli: 'Hibrit', kontenjan: 2,
+    firma_id: firmaId, sektor_id: finans.sektor_id, baslik: `${ONEK} Bagli Staj`, calisma_sekli: 'Hibrit', kontenjan: 2,
   });
   const stajId = stajOlustur.veri?.staj_id;
   if (stajId) temizlenecek.unshift(['/api/stajlar/', stajId]);
@@ -258,31 +258,31 @@ async function calistir() {
   // -------------------------------------------------------------------
   await alanHatasiBekle('TC-API-06a', 'F · Alan kuralı',
     'Kontenjan 1\'den küçük olamaz (AC-06.2)', '/api/stajlar',
-    { firma_id: firmaId, baslik: `${ONEK} Kontenjan`, calisma_sekli: 'Yerinde', kontenjan: 0 }, 'kontenjan');
+    { firma_id: firmaId, sektor_id: finans.sektor_id, baslik: `${ONEK} Kontenjan`, calisma_sekli: 'Yerinde', kontenjan: 0 }, 'kontenjan');
 
   await alanHatasiBekle('TC-API-06b', 'F · Alan kuralı',
     'Çalışma şekli yalnızca Yerinde/Uzaktan/Hibrit olabilir (AC-06.3)', '/api/stajlar',
-    { firma_id: firmaId, baslik: `${ONEK} Calisma`, calisma_sekli: 'Karma' }, 'calisma_sekli');
+    { firma_id: firmaId, sektor_id: finans.sektor_id, baslik: `${ONEK} Calisma`, calisma_sekli: 'Karma' }, 'calisma_sekli');
 
   await alanHatasiBekle('TC-API-06c', 'F · Alan kuralı',
     'Bitiş tarihi başlangıçtan önce olamaz (AC-06.2)', '/api/stajlar',
-    { firma_id: firmaId, baslik: `${ONEK} Tarih`, calisma_sekli: 'Yerinde',
+    { firma_id: firmaId, sektor_id: finans.sektor_id, baslik: `${ONEK} Tarih`, calisma_sekli: 'Yerinde',
       baslangic_tarihi: '2027-07-01', bitis_tarihi: '2027-06-01' }, 'bitis_tarihi');
 
   await alanHatasiBekle('TC-API-06d', 'F · Alan kuralı',
     'Son başvuru tarihi başlangıçtan sonra olamaz (AC-06.2)', '/api/stajlar',
-    { firma_id: firmaId, baslik: `${ONEK} Basvuru`, calisma_sekli: 'Yerinde',
+    { firma_id: firmaId, sektor_id: finans.sektor_id, baslik: `${ONEK} Basvuru`, calisma_sekli: 'Yerinde',
       baslangic_tarihi: '2027-07-01', son_basvuru_tarihi: '2027-07-15' }, 'son_basvuru_tarihi');
 
   await alanHatasiBekle('TC-API-06e', 'F · Alan kuralı',
     'Geçersiz tarih biçimi reddedilir', '/api/stajlar',
-    { firma_id: firmaId, baslik: `${ONEK} Bicim`, calisma_sekli: 'Yerinde',
+    { firma_id: firmaId, sektor_id: finans.sektor_id, baslik: `${ONEK} Bicim`, calisma_sekli: 'Yerinde',
       baslangic_tarihi: '01.07.2027' }, 'baslangic_tarihi');
 
   await alanHatasiBekle('TC-API-06f', 'F · Alan kuralı',
     'Tanınmayan alan gönderilemez (yalnızca izin verilen alanlar yazılır)',
     '/api/firmalar',
-    { sektor_id: finans.sektor_id, ad: `${ONEK} Fazla Alan`, sehir: 'Trabzon', firma_id: 5 }, 'firma_id');
+    { sektorler: [finans.sektor_id], ad: `${ONEK} Fazla Alan`, sehir: 'Trabzon', firma_id: 5 }, 'firma_id');
 
   // -------------------------------------------------------------------
   // G · Varsayılan liste filtresi (AC-09.6)
@@ -343,7 +343,7 @@ async function calistir() {
   const oncekiFirmaSayisi = (await istek('GET', '/api/firmalar')).veri?.length ?? 0;
 
   const enjeksiyon = await istek('POST', '/api/firmalar', {
-    sektor_id: finans.sektor_id,
+    sektorler: [finans.sektor_id],
     ad: `${ONEK} ' OR '1'='1`,
     sehir: "Trabzon'; DROP TABLE staj; --",
   });
@@ -652,10 +652,10 @@ async function calistir() {
   // -------------------------------------------------------------------
   if (karsilastirmaVar) {
     const gFirma = await istek('POST', '/api/firmalar', {
-      sektor_id: finans.sektor_id, ad: `${ONEK} Beklentisiz Firma`, sehir: 'Trabzon',
+      sektorler: [finans.sektor_id], ad: `${ONEK} Beklentisiz Firma`, sehir: 'Trabzon',
     });
     const gStaj = await istek('POST', '/api/stajlar', {
-      firma_id: gFirma.veri?.firma_id, baslik: `${ONEK} Beklentisiz Staj`, calisma_sekli: 'Uzaktan',
+      firma_id: gFirma.veri?.firma_id, sektor_id: finans.sektor_id, baslik: `${ONEK} Beklentisiz Staj`, calisma_sekli: 'Uzaktan',
     });
     const bosKars = await istek('GET',
       `/api/karsilastirma?ogrenci_no=900001&staj_id=${gStaj.veri?.staj_id}`);
@@ -671,6 +671,53 @@ async function calistir() {
 
     await istek('DELETE', `/api/stajlar/${gStaj.veri?.staj_id}`);
     await istek('DELETE', `/api/firmalar/${gFirma.veri?.firma_id}`);
+  }
+
+  // -------------------------------------------------------------------
+  // R · Firma ↔ sektör çoktan çoğa (FR-05, AC-05.4, AC-05.5)
+  //     Bir firma birden fazla sektörde olabilir; stajın sektörü firmanın
+  //     sektörlerinden biri olmalıdır (fk_staj_firma_sektor).
+  // -------------------------------------------------------------------
+  {
+    const saglik = sektorler.veri?.find((s) => s.ad === 'Sağlık');
+    const oyun = sektorler.veri?.find((s) => s.ad === 'Oyun');
+    const ikiSektor = [finans.sektor_id, oyun.sektor_id].sort((x, y) => x - y);
+
+    const nmFirma = await istek('POST', '/api/firmalar', {
+      sektorler: ikiSektor, ad: `${ONEK} Iki Sektorlu`, sehir: 'Rize',
+    });
+    const nmId = nmFirma.veri?.firma_id;
+    kaydet('TC-API-20a', 'R · Firma–sektör',
+      'Firma iki sektörle oluşturulur, yanıtta iki sektör de döner (AC-05.4)',
+      ikiSektor.join(','), (nmFirma.veri?.sektorler ?? []).join(','));
+
+    await alanHatasiBekle('TC-API-20b', 'R · Firma–sektör',
+      'Sektör listesi boş gönderilirse firma eklenemez',
+      '/api/firmalar', { sektorler: [], ad: `${ONEK} Sektorsuz`, sehir: 'Rize' }, 'sektorler');
+
+    await alanHatasiBekle('TC-API-20c', 'R · Firma–sektör',
+      'Staj, firmanın faaliyet göstermediği sektöre açılamaz (AC-05.4)',
+      '/api/stajlar', { firma_id: nmId, sektor_id: saglik.sektor_id,
+        baslik: `${ONEK} Yanlis Sektor`, calisma_sekli: 'Uzaktan' }, 'sektor_id');
+
+    const nmStaj = await istek('POST', '/api/stajlar', {
+      firma_id: nmId, sektor_id: oyun.sektor_id, baslik: `${ONEK} Oyun Staji`, calisma_sekli: 'Uzaktan',
+    });
+    kaydet('TC-API-20d', 'R · Firma–sektör',
+      'Firmanın ikinci sektöründe staj açılabilir (AC-05.4)', 201, nmStaj.durum);
+
+    const cikar = await istek('PATCH', `/api/firmalar/${nmId}`, { sektorler: [finans.sektor_id] });
+    kaydet('TC-API-20e', 'R · Firma–sektör',
+      'Stajı bulunan sektör firmadan çıkarılamaz, 409 döner (AC-05.5)', 409, cikar.durum);
+
+    const degistir = await istek('PATCH', `/api/firmalar/${nmId}`, { sektorler: [oyun.sektor_id, saglik.sektor_id] });
+    kaydet('TC-API-20f', 'R · Firma–sektör',
+      'Stajı olmayan sektör çıkarılır, yeni sektör eklenir',
+      [oyun.sektor_id, saglik.sektor_id].sort((x, y) => x - y).join(','),
+      (degistir.veri?.sektorler ?? []).join(','));
+
+    await istek('DELETE', `/api/stajlar/${nmStaj.veri?.staj_id}`);
+    await istek('DELETE', `/api/firmalar/${nmId}`);
   }
 
   // -------------------------------------------------------------------
