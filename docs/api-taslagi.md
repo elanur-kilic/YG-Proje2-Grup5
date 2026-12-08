@@ -34,3 +34,15 @@ Express `frontend/` klasöründeki sayfaları ve API’yi aynı adresten sunar. 
 ## İlk uçtan uca kontrol
 
 Firma ekranında sentetik bir firma oluştur. Sayfayı yenile ve kaydın listede göründüğünü doğrula. Kaydı güncelle, ardından sil ve listeden kalktığını kontrol et. Zorunlu bir alan boş bırakıldığında formda ilgili hata mesajını göster.
+
+## 3. hafta filtre, karşılaştırma ve rapor uçları
+
+| Uç | Parametreler | Yanıt |
+| --- | --- | --- |
+| `GET /api/stajlar` | İsteğe bağlı `sektor_id`, `firma_id`, `sehir`, `calisma_sekli`, `kategori_id`, `yetkinlik_id`, `duzey` (1–5), `pasifleri_goster` (true/false) | Staj kayıtları. Filtreli yanıtta firma ve sektör adı da döner. |
+| `GET /api/karsilastirma` | Zorunlu `ogrenci_no`, `staj_id` | `{ yetkinlikler, ozet, mesaj }`. Beklentisiz stajda oran boş ve mesaj doludur. |
+| `GET /api/karsilastirma/sektor` | Zorunlu `ogrenci_no`, `sektor_id` | `{ yetkinlikler }`. Her satır sektördeki minimum beklentiyi, durumu ve ilan sayısını içerir. |
+| `GET /api/raporlar/en-cok-talep` | İsteğe bağlı `sektor_id` | Talep sırasına göre yetkinlikler. |
+| `GET /api/raporlar/sektor-boslugu` | Zorunlu `sektor_id` | Yetkinlik başına eksik öğrenci sayısı ve oranı. |
+
+Filtreler birlikte uygulandığında VE ile birleşir. Düzey, yetkinlik seçildiğinde uygulanır. Varsayılan listede yalnızca aktif ilanlar görünür. Geçersiz parametreler 400, karşılaştırmada bulunamayan öğrenci, staj veya sektör 404 döndürür. Sorguların alanları ve örnek çıktıları [SQL belgesinde](09-sorgular.md) yer alır.
