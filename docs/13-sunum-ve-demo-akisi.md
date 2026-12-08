@@ -1,0 +1,226 @@
+# Sunum ve Canlı Demo Akışı
+
+**Görev:** P2-19 · [Issue #21](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/21)
+**Hazırlayan:** Yunus Emre Demirci (Test/Kalite)
+**Sürüm:** v1 · 4. hafta
+
+Issue #21 şunları istiyor: Ekipçe sunum ve demo akışı, her üyenin kendi
+katkısını anlatması, canlı demoda **en az bir sorgu ve bir CRUD akışı**
+gösterilmesi ve sunumdan önce prova.
+
+Bu belge demo için **tekrarlanabilir bir koşu kağıdı** ve Test/Kalite
+bölümünün konuşma notlarını içerir. Diğer üyeler kendi bölümlerini aynı
+yapıda ekleyebilir.
+
+## 1. Demo öncesi hazırlık
+
+Sunum makinesinde, sunumdan **en az bir saat önce** yapılmalı.
+
+```bash
+# 1) Veri tabanı sıfırdan kurulur (demo verisi her zaman aynı olsun)
+psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/schema.sql
+psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/seed.sql
+
+# 2) Uygulama başlatılır
+cd backend && npm start
+```
+
+**Kontrol:** `http://127.0.0.1:3000/api/saglik` → `{"durum":"hazır"}`
+
+> Veri tabanı Türkçe/Unicode yerel ayarla kurulmalıdır. `C` yerel ayarında
+> benzersizlik kuralları Türkçe adlarda sessizce çalışmaz
+> ([06-test-plani.md](06-test-plani.md), 2. bölüm).
+
+**Demo verisi deterministiktir.** `seed.sql` rastgelelik kullanmaz; aynı
+kurulum her zaman aynı sayıları üretir. Bu yüzden aşağıdaki beklenen çıktılar
+provada ne görüldüyse sunumda da aynısı olur.
+
+## 2. Canlı demo akışı · 12 dakika
+
+Sıra, hikâyeyi takip edecek biçimde kurgulandı: Önce veri girilir, sonra
+kural ihlali denenir, sonra o veriden anlam üretilir.
+
+### Adım 1 · CRUD akışı — firma ve staj (3 dk) · *Murat*
+
+Issue #21'in istediği **CRUD akışı** budur.
+
+| # | Yapılacak | Beklenen |
+| --- | --- | --- |
+| 1 | Firma sekmesinde yeni firma ekle: ad, sektör (Finans), şehir | Kayıt listeye düşer |
+| 2 | Sayfayı yenile | Kayıt hâlâ listede · *veri tabanında, bellekte değil* |
+| 3 | Şehri değiştir, kaydet | Yeni değer listede |
+| 4 | Staj sekmesinde bu firmaya staj ekle | Staj listesinde **firma adıyla** görünür |
+
+> **Söylenecek:** "Ekranda firma adını görüyorsunuz ama veri tabanında orada
+> `firma_id` var. İsim, firma tablosundan çözülüyor. Böylece firma adı
+> değiştiğinde tüm stajlarda tek seferde değişiyor."
+
+### Adım 2 · Veri doğrulama ve bütünlük (2,5 dk) · *Yunus*
+
+| # | Yapılacak | Beklenen |
+| --- | --- | --- |
+| 1 | Firma adını boş bırakıp kaydet | "Firma adı" alanında Türkçe hata mesajı |
+| 2 | Aynı firmayı **büyük harfle** tekrar ekle | Reddedilir · aynı ad sayılır |
+| 3 | Staja kontenjan `0` gir | Kontenjan alanında hata |
+| 4 | Adım 1'de staj eklenen firmayı silmeyi dene | *"Bu firmaya bağlı 1 staj var"* |
+| 5 | Önce stajı sil, sonra firmayı sil | İkisi de silinir |
+
+> **Söylenecek:** "Bu kuralların hiçbiri yalnızca formda değil. Veri tabanının
+> kendisi de reddediyor. Uygulamayı atlayıp doğrudan SQL yazsanız bile aynı
+> hatayı alırsınız — 55 negatif test bunu gösteriyor."
+
+**Yedek plan:** Ekran takılırsa aynı kuralları terminalden göster:
+
+```bash
+psql -d staj_yetkinlik -f database/tests/01-butunluk-testleri.sql
+```
+
+### Adım 3 · Canlı sorgu — yetkinlik karşılaştırması (3 dk) · *Cihan*
+
+Issue #21'in istediği **sorgu** budur. Projenin ana işlevi olduğu için
+seçildi.
+
+```sql
+-- Zeynep (900001) ile "Backend Stajyeri" ilanı
+EXECUTE staj_karsilastir('900001', 1);
+EXECUTE staj_uyum_ozeti('900001', 1);
+```
+
+| yetkinlik | min_duzey | ogrenci_duzeyi | durum |
+| --- | --- | --- | --- |
+| Java | 3 | 4 | Karşılanan |
+| SQL | 3 | 2 | Düzeyi yetersiz |
+| Git | 2 | — | Eksik |
+
+Uyum özeti: **beklenen 3, karşılanan 1, oran %33, zorunlu yetkinlik eksik.**
+
+> **Söylenecek:** "Bu üç durum ayrımı için `LEFT JOIN` şart. Normal `JOIN`
+> kullansaydık öğrencide hiç olmayan Git satırı kaybolurdu — yani en çok
+> ihtiyaç duyduğu bilgiyi göremezdi."
+
+Zaman kalırsa sektör karşılaştırması:
+
+```sql
+EXECUTE sektor_karsilastir('900136', 1);   -- 24 yetkinlik: 8 / 2 / 14
+```
+
+### Adım 4 · Rapor (1,5 dk) · *Cihan*
+
+```sql
+EXECUTE rapor_sektor_boslugu(1);   -- Finans sektöründe yetkinlik boşluğu
+```
+
+İlk satır: **C# · en düşük istenen düzey 4 · 123 öğrencinin 107'si eksik · %87.**
+
+> **Söylenecek:** "Koordinatörün sorusu buydu: Bölüm nerede geride? Rapor
+> doğrudan yanıtlıyor."
+
+### Adım 5 · Test paketi (2 dk) · *Yunus*
+
+```bash
+node backend/tests/api-testleri.mjs
+node backend/tests/entegrasyon-senaryolari.mjs
+```
+
+> **Söylenecek:** "160 otomatik test, hepsi geçiyor. Daha önemlisi: iki gerçek
+> hatayı testler yakaladı, ben gözle bulmadım."
+
+## 3. Üyelerin sunum bölümleri
+
+| Bölüm | Üye | Konu |
+| --- | --- | --- |
+| 1 | Elanur | Proje tanıtımı, ekip düzeni, GitHub akışı (issue → dal → PR → inceleme) |
+| 2 | Cihan | Gereksinim analizi, veri modeli, normalizasyon, sorgular |
+| 3 | Murat | ER diyagramı, web ekranları, kullanıcı akışı |
+| 4 | **Yunus** | **Test ve kalite: ne test edildi, ne bulundu, ne düzeltildi** |
+| 5 | Elanur | Kapanış: durum, kalan işler, sonraki adımlar |
+
+## 4. Test/Kalite bölümü · konuşma notları
+
+**Süre:** 3–4 dakika. Bir cümlelik özet: *Testler iki gerçek hatayı yakaladı.*
+
+### 4.1 Ne test edildi
+
+Üç katman, aynı kurallar:
+
+| Katman | Nasıl | Test |
+| --- | --- | --- |
+| Veri tabanı | Doğrudan SQL ile hatalı kayıt denenir | 107 |
+| REST API | HTTP isteğiyle aynı kurallar denenir | 53 |
+| Uçtan uca | Kullanıcı akışları adım adım çalıştırılır | 9 senaryo |
+
+> "Aynı kuralı üç katmanda da sınadık. Çünkü formda engellenen bir şey veri
+> tabanında engellenmiyorsa, uygulamayı atlayan ilk istek veriyi bozar."
+
+### 4.2 Bulunan iki hata — anlatılacak asıl kısım
+
+**1. Aynı e-posta iki kez kaydedilebiliyordu.**
+
+Kabul kriteri "e-postada büyük/küçük harf farkı aynı adres sayılır" diyordu.
+Benzersizlik `lower(eposta)` ile kurulmuştu. Ama Türkçe yerel ayarda
+`lower('I')` noktasız `ı` verir:
+
+```
+lower('ZEYNEP@OGRENCI.EXAMPLE')  →  zeynep@ogrencı.example
+lower('zeynep@ogrenci.example')  →  zeynep@ogrenci.example
+```
+
+İki metin farklı olduğu için veri tabanı çakışma görmüyordu. Düzeltme tek
+satır: e-posta ASCII olduğu için karşılaştırma `COLLATE "C"` ile yapılır.
+Ad alanlarına **uygulanmadı**, çünkü orada Türkçe katlama doğru olan.
+
+> "Bu hata gözle bulunamazdı. Kısıt vardı, adı doğruydu, belgede yazıyordu —
+> ama çalışmıyordu. Yazdığım test onu ilk çalıştırmada yakaladı."
+
+**2. Kendi testlerimden biri hiçbir şey sınamıyordu.**
+
+Cihan, incelemesinde testlerimden birinin koşulunun
+`aktif_mi AND aktif_mi IS NOT TRUE` olduğunu fark etti. Bu bir mantık
+çelişkisi: veriden bağımsız olarak her zaman 0 döner. Yani filtre tamamen
+kaldırılsa bile test geçerdi.
+
+> "Testin geçmesi yetmez, doğru şeyi sınaması gerekir. Düzelttikten sonra
+> benzer bir totolojiyi kendi API testlerimden birinde de buldum ve onu da
+> düzelttim."
+
+### 4.3 Şu an ne durumdayız
+
+| | |
+| --- | --- |
+| Otomatik test | 160, hepsi geçiyor |
+| Başarısız test | 0 |
+| Veri tabanı katmanı | Zorunlu gereksinimlerin tamamı karşılanıyor |
+| Uygulama katmanı | 11 kabul kriteri henüz uç noktası olmadığı için çalıştırılamıyor |
+
+> "Dürüst olmak gerekirse işin bittiği yer burası değil. Sorgular yazıldı ve
+> doğrulandı, ama çoğu henüz API'ye bağlanmadı. Karşılaştırma ve raporlar
+> uygulamadan erişilemiyor. Hangi uç noktanın hangi sorguyla açılacağını
+> öncelik sırasıyla listeledim."
+
+Ayrıntı: [12-izlenebilirlik-matrisi.md](12-izlenebilirlik-matrisi.md) ve
+[10-api-test-sonuclari.md](10-api-test-sonuclari.md), 6. bölüm.
+
+## 5. Prova kontrol listesi
+
+Sunumdan önce, baştan sona bir kez:
+
+- [ ] Veri tabanı sıfırdan kuruldu, `seed.sql` özeti tamamı `TAMAM`
+- [ ] `npm start` çalışıyor, `/api/saglik` `hazır` döndürüyor
+- [ ] Adım 1'deki CRUD akışı ekranda baştan sona yapıldı
+- [ ] Adım 2'deki hata mesajları gerçekten göründü
+- [ ] Adım 3'teki sorgu çalıştı, çıktı yukarıdaki tabloyla aynı
+- [ ] Adım 4'teki rapor çalıştı, ilk satır C# · %87
+- [ ] Test betikleri çalıştı, çıkış kodu 0
+- [ ] Demo sonrası veri tabanı yeniden kuruldu (demo kayıtları temizlensin)
+- [ ] Toplam süre ölçüldü, 12 dakikayı aşmıyor
+- [ ] Her üye kendi bölümünü bir kez yüksek sesle anlattı
+
+## 6. Riskler ve yedek plan
+
+| Risk | Yedek plan |
+| --- | --- |
+| İnternet/kurulum sorunu | Demo tamamen yereldir, internet gerekmez |
+| Uygulama açılmıyor | Adım 1 ve 2 `psql` ile SQL üzerinden gösterilir |
+| Sorgu beklenenden farklı sonuç veriyor | Veri tabanı yeniden kurulur; `seed.sql` deterministiktir, sonuç provadakiyle aynı olmalıdır |
+| Süre taşıyor | Adım 4 (rapor) ve Adım 3'ün sektör karşılaştırması çıkarılır; CRUD + sorgu zorunlu, onlar kalır |
+| Soru: "Çalışmayan ne var?" | 4.3'teki tablo doğrudan yanıtlar. Eksikler zaten belgelenmiş durumda |
