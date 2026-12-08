@@ -18,6 +18,40 @@
 -- Bir testin GECTI sayılması için veri tabanının kaydı reddetmesi YETMEZ;
 -- reddin DOĞRU KISITTAN gelmesi de gerekir. Beklenen kısıt adı her satırda
 -- yazılıdır ve docs/04-iliskisel-sema.md ile birebir aynıdır.
+--
+-- ---------------------------------------------------------------------
+-- BU DOSYA NE YAPIYOR? (NEGATİF TEST NEDİR)
+--
+-- Çoğu test "doğru veri girince doğru sonuç çıkıyor mu?" diye bakar. Bu
+-- dosya tam tersini yapar: HATALI veriyi bilerek girmeye çalışır ve veri
+-- tabanının onu REDDETMESİNİ bekler. Buna negatif test denir.
+--
+-- Neden gerekli? Çünkü asıl risk, formda engellenen bir şeyin veri tabanında
+-- engellenmemesidir. Formu atlayan ilk istek (başka bir ekran, bir betik,
+-- doğrudan psql) veriyi bozar. Bu yüzden testler uygulamayı hiç kullanmaz,
+-- doğrudan SQL yazar. Veri tabanı tek başına ayakta durabiliyor mu, ona bakar.
+--
+-- Örnek: "Öğrenci sınıfı 1-4 arasında olmalı" kuralı. Form bunu engelliyor
+-- olabilir, ama TC-01.3b doğrudan SQL ile sinif=5 yazmayı dener. Veri tabanı
+-- ck_ogrenci_sinif ile reddediyorsa kural gerçekten uygulanıyor demektir.
+--
+-- DOSYANIN BÖLÜMLERİ, her biri bir kısıt türünü sınar:
+--   A  NOT NULL         Zorunlu alan hiç gönderilmezse
+--   B  Boş metin        '' veya '   ' gönderilirse (NOT NULL bunu yakalamaz)
+--   C  UNIQUE           Aynı değer ikinci kez, büyük/küçük harf farkıyla
+--   D  CHECK            Aralık dışı düzey, geçersiz liste değeri, tutarsız tarih
+--   E  FOREIGN KEY      Var olmayan bir kayda bağlanma
+--   F  Bileşik PK       Aynı (öğrenci, yetkinlik) ikilisi iki kez
+--   G  Tetikleyici      guncelleme_tarihi gerçekten yenileniyor mu
+--   H  RESTRICT         Bağlı kaydı olan ana kayıt silinemiyor mu
+--   I  CASCADE          Sahibi silinince alt kayıtlar da gidiyor mu
+--
+-- BU TESTLER BİR HATA YAKALADI: TC-01.2b, e-posta benzersizliğinin Türkçe
+-- yerel ayarda çalışmadığını ortaya çıkardı (lower('I') = 'ı' olduğu için
+-- ZEYNEP@OGRENCI.EXAMPLE ile zeynep@ogrenci.example farklı sayılıyordu).
+-- Kısıt vardı, adı doğruydu, belgede yazıyordu — ama çalışmıyordu. Gözle
+-- bulunabilecek bir hata değildi. Düzeltme: lower(eposta COLLATE "C").
+-- ---------------------------------------------------------------------
 -- =====================================================================
 
 \set ON_ERROR_STOP on

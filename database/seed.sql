@@ -30,6 +30,40 @@
 -- tutulur, çünkü değerleri belgelerde sabittir:
 --   * 900001 Zeynep Arslan + "Backend Stajyeri"  -> AC-08.1, AC-08.3, AC-08.4
 --   * 900003 Deniz Yıldız  (hiç yetkinliği yok)  -> AC-13.2
+--
+-- ---------------------------------------------------------------------
+-- BU DOSYA NEDEN VAR, NASIL TASARLANDI?
+--
+-- Boş bir veri tabanında hiçbir şey test edilemez. Filtre doğru mu, rapor
+-- doğru sayıyor mu, karşılaştırma üç durumu da ayırıyor mu — hepsi için
+-- gerçekçi hacimde veri gerekir. Bu dosya o veriyi üretir.
+--
+-- Üç tasarım kararı var ve üçü de sonuçları belirliyor:
+--
+-- 1. RASTGELELİK YOK.
+--    random() kullanılsaydı her kurulumda farklı veri çıkardı. O zaman
+--    "Finans sektöründe 10 staj var" gibi bir test yazılamazdı; sayı her
+--    seferinde değişirdi. Bunun yerine üretim tamamen kimlik numaralarına
+--    dayalı modüler aritmetikle yapılıyor. Sonuç: Betik nerede, kaç kez
+--    çalıştırılırsa çalıştırılsın AYNI veriyi üretir. Bu yüzden testler
+--    kesin sayılar bekleyebiliyor ve raporlar elle sayımla doğrulanabiliyor
+--    (AC-11.3). Sunumda ekranda çıkan sayı provadakiyle aynı olur.
+--
+-- 2. İKİ KATMANLI VERİ: çapa kayıtlar + toplu üretim.
+--    Kabul kriterlerinde geçen örnekler (Zeynep'in Java 4 / SQL 2 olması,
+--    stajın Java 3 / SQL 3 / Git 2 beklemesi) elle yazılır; çünkü bu değerler
+--    gereksinim belgesinde sabittir ve rastgele üretilirse AC-08.1'deki %33
+--    sonucu tutmaz. Geri kalan 120 öğrenci, 30 firma, 60 staj ise hacim için
+--    toplu üretilir. Çapa kayıtlar NOT EXISTS ile toplu üretimin dışında
+--    tutulur, yoksa üzerlerine fazladan yetkinlik eklenir ve örnek bozulurdu.
+--
+-- 3. VERİ SENTETİK VE AÇIKÇA SAHTE (NFR-06).
+--    Adlar uydurma, öğrenci numaraları 900000'den başlıyor, bütün e-posta ve
+--    web adresleri .example ile bitiyor. .example, RFC 2606 ile örnek/belge
+--    amaçlı AYRILMIŞ bir alan adıdır; kimseye ait olamaz, yani hiçbir adres
+--    gerçek bir yere gitmez. API testindeki TC-API-11d bunu her çalıştırmada
+--    denetliyor: .example ile bitmeyen tek bir adres bile olsa test kalıyor.
+-- ---------------------------------------------------------------------
 -- =====================================================================
 
 BEGIN;
@@ -298,6 +332,15 @@ ORDER BY g.i;
 --    97 asal olduğu için çarpanlar iyi karışır; her öğrenci farklı bir
 --    yetkinlik kümesi alır. Yoğunluk 32/97 ~ %33, yani öğrenci başına
 --    ortalama ~11 yetkinlik (34 yetkinlik x 0,33).
+--
+--    NEDEN BU KADAR DOLAMBAÇLI? Akla ilk gelen "her 3 yetkinlikten birini
+--    ver" kuralı (yetkinlik_id % 3 = 0) işe yaramaz: O kural öğrenciden
+--    bağımsızdır, yani BÜTÜN öğrencilere tıpatıp aynı 11 yetkinlik verilir.
+--    O veriyle "Python düzeyi 3 ve üstü öğrencileri listele" gibi bir filtre
+--    ya herkesi ya da hiç kimseyi döndürür; filtrenin çalışıp çalışmadığı
+--    anlaşılmaz. (ogrenci_id * 13 + ...) biçimi öğrenci numarasını da hesaba
+--    kattığı için her öğrenciye farklı bir küme düşer ve filtreler gerçek
+--    anlamda sınanabilir hale gelir.
 --
 --    NOT EXISTS: Çapa öğrencilerin (900001, 900002) kayıtları 3. bölümde
 --    elle girildiği için toplu üretimin dışında kalır. 900003 ise AC-13.2

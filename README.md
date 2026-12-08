@@ -46,8 +46,12 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 | [05-normalizasyon.md](docs/05-normalizasyon.md) | 1NF → 3NF analizi ve işlevsel bağımlılıklar |
 | [06-test-plani.md](docs/06-test-plani.md) | Test planı, pozitif/negatif senaryolar, gereksinim incelemesi |
 | [07-veri-butunlugu-kontrol-listesi.md](docs/07-veri-butunlugu-kontrol-listesi.md) | 50 maddelik bütünlük kontrol listesi, ilişki denetimi |
-| [08-test-sonuclari.md](docs/08-test-sonuclari.md) | Çalıştırma sonuçları ve açık bulgular |
+| [08-test-sonuclari.md](docs/08-test-sonuclari.md) | Veri tabanı test sonuçları ve açık bulgular |
 | [09-sorgular.md](docs/09-sorgular.md) | JOIN sorguları, filtre senaryoları, karşılaştırma ve rapor sorguları (3. hafta) |
+| [10-api-test-sonuclari.md](docs/10-api-test-sonuclari.md) | API testleri ve entegrasyon turu sonuçları (3. hafta) |
+| [11-parametreli-sorgu-ve-veri-incelemesi.md](docs/11-parametreli-sorgu-ve-veri-incelemesi.md) | SQL enjeksiyonu ve sentetik veri incelemesi (NFR-05, NFR-06) |
+| [12-izlenebilirlik-matrisi.md](docs/12-izlenebilirlik-matrisi.md) | Gereksinim – test – sonuç matrisi |
+| [13-sunum-ve-demo-akisi.md](docs/13-sunum-ve-demo-akisi.md) | Canlı demo koşu kağıdı ve sunum bölümleri |
 | [Kurulum ve kullanım kılavuzu](docs/kurulum-ve-kullanim-kilavuzu.md) | Web ekranlarını çalıştırma ve kullanma |
 
 ## Veri tabanını kurma ve testleri çalıştırma
@@ -88,9 +92,25 @@ Her betik sonunda bir özet tablo basar. Test betikleri tüm işlerini tek bir
 işlem içinde yapıp `ROLLBACK` eder; **örnek veriyi değiştirmezler**, istenildiği
 kadar tekrar çalıştırılabilirler.
 
-102 testin tamamı geçmelidir (55 + 47). Özet tablosunda `BASARISIZ` satırı
+107 testin tamamı geçmelidir (55 + 52). Özet tablosunda `BASARISIZ` satırı
 görünüyorsa [08-test-sonuclari.md](docs/08-test-sonuclari.md) ile karşılaştır;
 farklı bir yerel ayar kullanıyor olabilirsin.
+
+**4. API testlerini çalıştır.** Uygulama çalışıyor olmalıdır (aşağıdaki
+"Uygulamayı çalıştırma" bölümü). Bu betikler bağımlılık istemez; Node 22+
+içindeki `fetch` yeterlidir.
+
+```bash
+node backend/tests/api-testleri.mjs
+node backend/tests/entegrasyon-senaryolari.mjs
+```
+
+İlki 97 testin tamamını geçmelidir. 3. hafta sorgu uçları henüz yoksa bir
+kısmı `ATLANDI` olarak işaretlenir; bu hata değildir, uç nokta eksikliğidir
+ve özet çıktısında ayrıca listelenir. İkincisi kullanıcı akışlarını çalıştırır;
+hangi senaryonun hangi eksik uç nokta yüzünden tamamlanamadığını listeler
+([10-api-test-sonuclari.md](docs/10-api-test-sonuclari.md)). Her iki betik de
+oluşturduğu kayıtları siler, örnek veriyi bozmaz.
 
 | Dosya | İçerik |
 | --- | --- |
@@ -98,7 +118,9 @@ farklı bir yerel ayar kullanıyor olabilirsin.
 | `database/seed.sql` | Sentetik örnek veri (123 öğrenci, 32 firma, 62 staj) |
 | `database/tests/00-yardimcilar.sql` | Ortak test yardımcıları (tek başına çalıştırılmaz) |
 | `database/tests/01-butunluk-testleri.sql` | Bütünlük (negatif) testleri · 55 test |
-| `database/tests/02-crud-ve-kabul-testleri.sql` | CRUD ve kabul kriteri testleri · 47 test |
+| `database/tests/02-crud-ve-kabul-testleri.sql` | CRUD ve kabul kriteri testleri · 52 test |
+| `backend/tests/api-testleri.mjs` | API veri doğrulama, filtre, karşılaştırma ve rapor testleri · 97 test |
+| `backend/tests/entegrasyon-senaryolari.mjs` | Uçtan uca işlevsel senaryolar · 9 senaryo |
 
 ## Teknoloji
 

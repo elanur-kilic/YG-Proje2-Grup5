@@ -141,13 +141,48 @@ CREATE UNIQUE INDEX uq_ogrenci_eposta ON ogrenci (lower(eposta COLLATE "C"));
 --    Kısıt adları ve kurallar: docs/04-iliskisel-sema.md, 2.1–2.3
 -- =====================================================================
 
--- Notlar:
--- * Tarih kısıtları yalnızca iki tarih de doluysa denetlenir. Tarihlerden biri
---   NULL ise karşılaştırma yapılmaz (docs/04-iliskisel-sema.md, 2.2).
--- * Ara tablolarda PK bileşiktir. "Aynı öğrenciye aynı yetkinlik bir kez"
---   (AC-02.2) ve "aynı staja aynı yetkinlik bir kez" (AC-07.2) kuralını ek bir
---   kısıt yazmadan bu bileşik PK uygular.
--- * Sahiplik ilişkisinde CASCADE, başvuru ilişkisinde RESTRICT kullanılır (NFR-02).
+-- ---------------------------------------------------------------------
+-- BU BÖLÜMDE NE YAPILIYOR?
+--
+-- Projenin ana işlevi "öğrencinin yetkinlikleri ile stajın beklentilerini
+-- karşılaştırmak" (FR-08). Bu karşılaştırmayı mümkün kılan üç tablo burada:
+--
+--   staj               Pozisyon kaydı. Her staj bir firmaya bağlıdır.
+--   ogrenci_yetkinlik  Öğrencinin hangi yetkinlikte kaçıncı düzeyde olduğu.
+--   staj_yetkinlik     Stajın hangi yetkinlikten en az kaç düzey beklediği.
+--
+-- Karşılaştırma, son iki tablonun aynı yetkinlik_id üzerinden birleştirilmesiyle
+-- yapılır. Yani bu iki ara tablo olmadan projenin ana işlevi yazılamaz.
+--
+-- TASARIM KARARLARI (sorulması muhtemel olanlar):
+--
+-- 1. Ara tablolarda neden ayrı bir id yok, anahtar neden iki sütundan oluşuyor?
+--    (ogrenci_id, yetkinlik_id) ikilisi birincil anahtar yapıldığında "bir
+--    öğrenciye aynı yetkinlik iki kez eklenemez" kuralını (AC-02.2) veri
+--    tabanı kendiliğinden uygular. Ayrı bir id konsaydı aynı ikili iki kez
+--    girebilirdi ve bunu engellemek için ayrıca UNIQUE yazmak gerekirdi.
+--    Aynı mantık staj_yetkinlik için de geçerli (AC-07.2).
+--
+-- 2. Neden bazı ilişkiler CASCADE, bazıları RESTRICT?
+--    Kural şu: Bir kayıt başka bir kayda AİTSE, sahibiyle birlikte silinir
+--    (CASCADE). Örnek: Öğrenci silinince onun yetkinlik kayıtları da gider,
+--    çünkü o kayıtlar öğrenciye aittir ve tek başlarına anlamsızdır.
+--    Bir kayda yalnızca BAŞVURULUYORSA silme engellenir (RESTRICT). Örnek:
+--    Bir yetkinlik 40 öğrencide kullanılıyorsa sözlükten silinemez, yoksa o
+--    öğrencilerin kayıtları boşa düşer. Bu ayrım NFR-02'nin karşılığıdır.
+--
+-- 3. Neden staj tablosunda sektor_id yok?
+--    Stajın sektörü firmasından belli (staj -> firma -> sektor). Buraya ayrıca
+--    sektor_id konsaydı aynı bilgi iki yerde dururdu ve firmanın sektörü
+--    değiştiğinde eski stajlar yanlış sektörde görünürdü. Normalizasyon
+--    analizinde bu "geçişli bağımlılık" diye geçer (docs/05, 5. bölüm).
+--    TC-05.4 testi bunun gerçekten çalıştığını gösteriyor: Firmanın sektörü
+--    değiştirildiğinde stajın sektörü tek güncellemeyle değişiyor.
+--
+-- 4. Tarih kısıtları neden "IS NULL OR ..." biçiminde?
+--    Tarihler isteğe bağlı. İkisinden biri boşsa karşılaştırma anlamsızdır;
+--    kısıt yalnızca iki tarih de doluysa devreye girer (docs/04, 2.2).
+-- ---------------------------------------------------------------------
 
 -- Staj pozisyonu (FR-06). Her staj tek bir firmaya bağlıdır.
 -- staj tablosunda sektor_id YOKTUR; sektör firma üzerinden bulunur
