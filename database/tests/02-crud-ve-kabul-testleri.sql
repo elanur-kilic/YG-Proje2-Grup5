@@ -259,6 +259,81 @@ SELECT pg_temp.esit('TC-08.2', 'D · FR-08',
     (SELECT count(*) || ' satir / ' || count(*) FILTER (WHERE durum = 'Eksik') || ' eksik'
        FROM t_karsilastirma_bos));
 
+-- AC-08.3 uç durumu: Stajın hiç beklenen yetkinliği yoksa uyum oranı
+-- hesaplanmaz; sıfıra bölme hatası verilmez, NULL döner.
+--
+-- Örnek veride beklenen yetkinliği olmayan staj YOKTUR (her stajın en az
+-- bir beklentisi vardır). Bu yüzden test kendi kaydını üretir. Betik sonunda
+-- ROLLBACK edildiği için örnek veri bozulmaz.
+INSERT INTO staj (firma_id, baslik, calisma_sekli)
+SELECT firma_ornek, 'Beklentisiz Test Stajyeri', 'Uzaktan' FROM kimlik;
+
+SELECT pg_temp.esit('TC-08.3b', 'D · FR-08',
+    'Beklenen yetkinliği olmayan stajda oran hesaplanmaz, hata verilmez (AC-08.3)',
+    'beklenen=0, oran=NULL',
+    (SELECT 'beklenen=' || count(*) || ', oran=' ||
+            coalesce(round(100.0 * count(*) FILTER (WHERE oy.duzey >= sy.min_duzey)
+                           / NULLIF(count(*), 0))::text, 'NULL')
+       FROM staj_yetkinlik sy
+       LEFT JOIN ogrenci_yetkinlik oy
+              ON oy.yetkinlik_id = sy.yetkinlik_id
+             AND oy.ogrenci_id   = (SELECT o_zeynep FROM kimlik)
+      WHERE sy.staj_id = (SELECT staj_id FROM staj
+                           WHERE baslik = 'Beklentisiz Test Stajyeri')));
+
+-- AC-08.5 · Öğrenci–sektör karşılaştırması.
+-- Sektörün beklentisi, o sektördeki yayındaki ilanların bu yetkinlik için
+-- istediği EN DÜŞÜK minimum düzeydir (FR-12 ile aynı tanım).
+-- Beklenen sayılar docs/09-sorgular.md 5. bölümdeki örnekten alınmıştır.
+CREATE TEMP TABLE t_sektor_karsilastirma AS
+WITH beklenti AS (
+    SELECT sy.yetkinlik_id,
+           count(*)          AS talep_eden_staj,
+           min(sy.min_duzey) AS en_dusuk_min
+    FROM staj_yetkinlik sy
+    JOIN staj  s ON s.staj_id  = sy.staj_id AND s.aktif_mi
+    JOIN firma f ON f.firma_id = s.firma_id
+    WHERE f.sektor_id = (SELECT sektor_finans FROM kimlik)
+    GROUP BY sy.yetkinlik_id
+)
+SELECT y.ad AS yetkinlik,
+       b.talep_eden_staj,
+       b.en_dusuk_min,
+       oy.duzey AS ogrenci_duzeyi,
+       CASE
+         WHEN oy.duzey IS NULL          THEN 'Eksik'
+         WHEN oy.duzey < b.en_dusuk_min THEN 'Düzeyi yetersiz'
+         ELSE 'Karşılanan'
+       END AS durum
+FROM beklenti b
+JOIN yetkinlik y ON y.yetkinlik_id = b.yetkinlik_id
+LEFT JOIN ogrenci_yetkinlik oy
+       ON oy.yetkinlik_id = b.yetkinlik_id
+      AND oy.ogrenci_id   = (SELECT ogrenci_id FROM ogrenci WHERE ogrenci_no = '900136');
+
+SELECT pg_temp.esit('TC-08.5a', 'D · FR-08',
+    '900136 x Finans: 24 yetkinlik, 8 karşılanan, 2 yetersiz, 14 eksik (AC-08.5)',
+    '24/8/2/14',
+    (SELECT count(*) || '/' ||
+            count(*) FILTER (WHERE durum = 'Karşılanan')      || '/' ||
+            count(*) FILTER (WHERE durum = 'Düzeyi yetersiz') || '/' ||
+            count(*) FILTER (WHERE durum = 'Eksik')
+       FROM t_sektor_karsilastirma));
+
+SELECT pg_temp.esit('TC-08.5b', 'D · FR-08',
+    'Üç durumun toplamı yetkinlik sayısına eşittir, satır kaybolmaz (AC-08.5)',
+    'esit',
+    (SELECT CASE WHEN count(*) = count(*) FILTER (WHERE durum IN
+                      ('Karşılanan', 'Düzeyi yetersiz', 'Eksik'))
+                 THEN 'esit' ELSE 'kayip satir var' END
+       FROM t_sektor_karsilastirma));
+
+SELECT pg_temp.esit('TC-08.5c', 'D · FR-08',
+    'Her satırda yetkinliği isteyen staj sayısı gösterilir (AC-08.5)',
+    '0',
+    (SELECT count(*)::text FROM t_sektor_karsilastirma
+      WHERE talep_eden_staj IS NULL OR talep_eden_staj < 1));
+
 -- =====================================================================
 -- E · STAJ FİLTRELEME  (FR-09)
 -- =====================================================================
@@ -320,10 +395,20 @@ SELECT pg_temp.esit('TC-09.5', 'E · FR-09',
         AND sy.min_duzey <= 3));
 
 -- AC-09.6 · Varsayılan yalnızca yayındaki ilanlar
+--
+-- DÜZELTME (PR #17 incelemesi, bulgu G-06): Bu testin önceki sürümü
+--     WHERE aktif_mi AND aktif_mi IS NOT TRUE
+-- koşulunu sayıyordu. Bu bir mantık çelişkisidir; veriden bağımsız olarak
+-- her zaman 0 satır döner. Yani listeleme sorgusundaki aktiflik filtresi
+-- tamamen kaldırılsa bile test GEÇERDİ, hiçbir şey sınamıyordu.
+--
+-- Yeni biçimde beklenen değer bağımsız hesaplanıyor (toplam − pasif),
+-- gerçekleşen değer ise üretimdeki listeleme koşulundan (`aktif_mi = TRUE`)
+-- geliyor. Filtre bozulursa iki taraf tutmaz.
 SELECT pg_temp.esit('TC-09.6a', 'E · FR-09',
-    'Varsayılan listede pasif ilan bulunmaz (AC-09.6)',
-    '0',
-    (SELECT count(*)::text FROM staj WHERE aktif_mi AND aktif_mi IS NOT TRUE));
+    'Varsayılan liste, pasif ilan sayısı kadar daralır (AC-09.6)',
+    (SELECT (count(*) - count(*) FILTER (WHERE NOT aktif_mi))::text FROM staj),
+    (SELECT count(*)::text FROM staj WHERE aktif_mi = TRUE));
 
 SELECT pg_temp.esit('TC-09.6b', 'E · FR-09',
     'Örnek veride hem aktif hem pasif ilan vardır (AC-09.6 test edilebilir)',
@@ -456,6 +541,19 @@ SELECT pg_temp.esit('TC-12.2', 'H · FR-12',
     (SELECT CASE WHEN bool_and(eksik_orani <= onceki) THEN 'sirali' ELSE 'sirasiz' END
        FROM (SELECT eksik_orani, lag(eksik_orani, 1, 100::numeric) OVER () AS onceki
                FROM t_fr12) q));
+
+-- AC-08.5 ile FR-12 aynı "eksik" tanımını kullanmalıdır
+-- (02-gereksinimler.md, 5. bölüm, 4. karar). İki sorgu aynı eşiği üretmezse
+-- öğrencinin gördüğü karşılaştırma ile koordinatörün raporu çelişir.
+-- Bu test D bölümündeki t_sektor_karsilastirma ile buradaki t_fr12'yi
+-- yetkinlik bazında eşleştirip eşikleri karşılaştırır.
+SELECT pg_temp.esit('TC-08.5d', 'H · FR-12',
+    'Sektör karşılaştırmasındaki eşik, FR-12 raporundaki eşikle aynıdır',
+    '0 fark / 24 eslesme',
+    (SELECT count(*) FILTER (WHERE f.en_dusuk_min IS DISTINCT FROM sk.en_dusuk_min)
+            || ' fark / ' || count(*) || ' eslesme'
+       FROM t_sektor_karsilastirma sk
+       JOIN t_fr12 f ON f.yetkinlik = sk.yetkinlik));
 
 SELECT pg_temp.esit('TC-12.3', 'H · FR-12',
     'Bir satır seçilince o yetkinlikte eksik öğrenciler listelenebilir (AC-12.3)',
