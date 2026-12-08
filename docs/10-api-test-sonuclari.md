@@ -20,6 +20,12 @@ Test planı: [06-test-plani.md](06-test-plani.md) · İzlenebilirlik: [12-izlene
 | Bulunan hata | **0** |
 | Engel | 6 senaryo, eksik API uç noktası nedeniyle tamamlanamadı |
 
+> **Bu bölüm ilk ölçümdür.** [PR #23](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/23)
+> ile eksik uç noktalar eklendikten sonra yeniden ölçüldü ve engellerin yarısı
+> kapandı. Güncel durum için [7. bölüme](#7-ikinci-ölçüm--pr-23-sonrası) bakın.
+> Önceki ölçüm, bulguların nasıl kapandığı izlenebilsin diye olduğu gibi
+> bırakılmıştır.
+
 **Sonuç.** Uygulamada yazılmış olan her şey doğru çalışıyor: Veri doğrulama,
 referans bütünlüğü, silme kuralları, tekrarlı kayıt engeli ve yayın durumu
 filtresi API üzerinden de beklendiği gibi davranıyor. Hiçbir senaryoda hatalı
@@ -195,3 +201,89 @@ Kalan işler içinde en yüksek getiriyi veren sıralama:
 İlk dördü için SQL yazılmış ve doğrulanmış durumda; iş, sorguları uç noktalara
 bağlamaktan ibarettir. Bu dördü tamamlanırsa engellenen altı senaryodan beşi
 açılır ve zorunlu gereksinimlerin tamamı uygulamadan çalıştırılabilir hale gelir.
+
+## 7. İkinci ölçüm · PR #23 sonrası
+
+6. bölümdeki öncelik listesinin **ilk üç maddesi**
+[PR #23](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/23) ile yapıldı:
+`sorgular.sql`'deki hazır sorgular API uç noktalarına bağlandı. Aynı test
+paketleri yeniden çalıştırıldı.
+
+### 7.1 Değişen sonuçlar
+
+| Ölçüm | İlk ölçüm | PR #23 sonrası |
+| --- | --- | --- |
+| API testi | 53 / 53 | **97 / 97** |
+| Entegrasyon senaryosu | 3 tamam, 6 engellendi | **6 tamam, 3 engellendi** |
+| Hatalı senaryo | 0 | **0** |
+| Açık Yüksek bulgu | 2 | **0** |
+
+### 7.2 Açılan senaryolar
+
+| Senaryo | Gereksinim | Önce | Sonra |
+| --- | --- | --- | --- |
+| S7 · Öğrenci bir ilanla kendini karşılaştırır | FR-08 | Engellendi | **Tamam** |
+| S8 · Öğrenci ilanları sektör/yetkinliğe göre filtreler | FR-09 | Engellendi | **Tamam** |
+| S9 · Koordinatör raporları görüntüler | FR-11, FR-12 | Engellendi | **Tamam** |
+
+### 7.3 Bulguların durumu
+
+| No | Önem | Durum |
+| --- | --- | --- |
+| A-01 | Yüksek | **Kapandı** · `GET /api/karsilastirma` eklendi |
+| A-02 | Yüksek | **Kapandı** · `/api/raporlar/en-cok-talep` ve `/sektor-boslugu` eklendi |
+| A-03 | Orta | **Kapandı** · `GET /api/stajlar` yedi filtre parametresi aldı |
+| A-04 | Orta | Açık · `staj_yetkinlik` uç noktası hâlâ yok (FR-07) |
+| A-05 | Orta | Açık · kategori ve sektör yönetimi hâlâ yok (FR-03, FR-04) |
+| A-06 | Düşük | Açık · profil özeti ucu hâlâ yok (AC-13.1) |
+| A-07 | Düşük | Açık · öğrenci yetkinliği yazma ucu hâlâ yok (FR-02) |
+
+Zorunlu gereksinimlerdeki en büyük açık kapandı. Kalan dördü de uç nokta
+eksikliğidir, hatalı davranış değildir.
+
+### 7.4 Yeni uçlar için eklenen testler
+
+Bu uçların ileride bozulmadan kalması için 43 test `api-testleri.mjs`
+paketine kalıcı olarak eklendi. Paket 53 → **97** teste çıktı.
+
+| Grup | Kapsam | Test |
+| --- | --- | --- |
+| L · Filtre | Sektör, yetkinlik, düzey, boş sonuç, pasif dahil etme (AC-09.1–09.6) | 9 |
+| M · Karşılaştırma | Üç durum ayrımı, uyum oranı, zorunlu uyarısı, 404'ler (AC-08.1–08.4) | 9 |
+| N · Sektör karşılaştırması | 24 yetkinlik, 8/2/14 dağılımı, talep sayısı (AC-08.5) | 4 |
+| O · Raporlar | Sütunlar, sıralama, sektöre daraltma, toplam öğrenci (FR-11, FR-12) | 8 |
+| P · Yeni uç güvenliği | Parametre doğrulama, enjeksiyon denemeleri, AC-08.3 uç durumu | 13 |
+
+**Atlama desteği.** Bu testler uç nokta yoksa `BASARISIZ` değil `ATLANDI`
+sayılır. Böylece paket, uç noktalar eklenmeden önce de sonra da yeşil kalır;
+"henüz yazılmamış" ile "yanlış çalışıyor" birbirine karışmaz. Atlanan testler
+özet çıktısında ayrıca listelenir, sessizce geçmez.
+
+### 7.5 Doğrulanan sayılar
+
+Yeni uçların döndürdüğü değerler `sorgular.sql` üzerinden bağımsız sayımla
+karşılaştırıldı, hepsi tuttu:
+
+| Ölçüm | Değer |
+| --- | --- |
+| Finans sektöründe aktif staj | 10 |
+| SQL bekleyen aktif staj → düzey 3 ile | 9 → 7 |
+| Birleşik filtre (Finans + Uzaktan + Backend alanı) | 2 staj (13 ve 61) |
+| 900001 × "Backend Stajyeri" uyum oranı | %33, zorunlu eksik uyarısı var |
+| 900136 × Finans sektörü | 24 yetkinlik · 8 karşılanan / 2 yetersiz / 14 eksik |
+| En çok talep edilen yetkinlik | Git · 10 staj |
+| Finans sektöründe en büyük boşluk | C# · %87,0 |
+
+### 7.6 Kalan iş
+
+`sorgular.sql`'deki dokuz sorgudan altısı bağlandı. Kalan üçü hazır ama
+kullanılmıyor:
+
+| Sorgu | Gereksinim | Önerilen uç |
+| --- | --- | --- |
+| `ogrenci_filtrele` | FR-10 | `GET /api/ogrenciler?yetkinlik_id=&min_duzey=` |
+| `rapor_eksik_ogrenciler` | AC-12.3 | `GET /api/raporlar/sektor-boslugu/{yetkinlik_id}/ogrenciler` |
+| `profil_ozeti` | AC-13.1 | `GET /api/ogrenciler/{no}/ozet` |
+
+Ayrıca karşılaştırma ve rapor uçlarının **ekranı henüz yok**; şu an yalnızca
+doğrudan adresten ham JSON olarak görülebiliyorlar.

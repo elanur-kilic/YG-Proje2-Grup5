@@ -14,7 +14,10 @@ yapıda ekleyebilir.
 
 ## 1. Demo öncesi hazırlık
 
-Sunum makinesinde, sunumdan **en az bir saat önce** yapılmalı.
+Sunum makinesinde, sunumdan **en az bir saat önce** yapılmalı. Ayrıntılı
+kurulum (işletim sistemine göre adımlar, sık karşılaşılan sorunlar)
+[kurulum ve kullanım kılavuzundadır](kurulum-ve-kullanim-kilavuzu.md);
+aşağıdakiler yalnızca demo için gereken asgari adımlardır.
 
 ```bash
 # 1) Veri tabanı sıfırdan kurulur (demo verisi her zaman aynı olsun)
@@ -80,8 +83,21 @@ psql -d staj_yetkinlik -f database/tests/01-butunluk-testleri.sql
 Issue #21'in istediği **sorgu** budur. Projenin ana işlevi olduğu için
 seçildi.
 
+> **Üç gösterim yolu var.** Sunum gününde hangisinin hazır olduğuna göre
+> seçilir; çıktı üçünde de aynıdır.
+>
+> | Yol | Nasıl | Ne zaman |
+> | --- | --- | --- |
+> | **A · Ekrandan** | Karşılaştırma ekranı | Ekran yetişirse — en iyisi |
+> | **B · Tarayıcıdan** | `http://127.0.0.1:3000/api/karsilastirma?ogrenci_no=900001&staj_id=1` | Ekran yoksa; JSON ham görünür ama canlıdır |
+> | **C · Terminalden** | Aşağıdaki `psql` komutları | Uygulama açılmazsa yedek |
+>
+> B yolu ekran kadar şık değil ama "uygulama gerçekten çalışıyor" mesajını
+> verir; C yolu yalnızca sorgunun doğruluğunu gösterir. Sıralama bu yüzden
+> A → B → C'dir.
+
 ```sql
--- Zeynep (900001) ile "Backend Stajyeri" ilanı
+-- C yolu · Zeynep (900001) ile "Backend Stajyeri" ilanı
 EXECUTE staj_karsilastir('900001', 1);
 EXECUTE staj_uyum_ozeti('900001', 1);
 ```
@@ -106,9 +122,13 @@ EXECUTE sektor_karsilastir('900136', 1);   -- 24 yetkinlik: 8 / 2 / 14
 
 ### Adım 4 · Rapor (1,5 dk) · *Cihan*
 
-```sql
-EXECUTE rapor_sektor_boslugu(1);   -- Finans sektöründe yetkinlik boşluğu
-```
+Aynı üç yol burada da geçerli:
+
+| Yol | Nasıl |
+| --- | --- |
+| A · Ekrandan | Rapor ekranı |
+| B · Tarayıcıdan | `http://127.0.0.1:3000/api/raporlar/sektor-boslugu?sektor_id=1` |
+| C · Terminalden | `EXECUTE rapor_sektor_boslugu(1);` |
 
 İlk satır: **C# · en düşük istenen düzey 4 · 123 öğrencinin 107'si eksik · %87.**
 
@@ -122,8 +142,13 @@ node backend/tests/api-testleri.mjs
 node backend/tests/entegrasyon-senaryolari.mjs
 ```
 
-> **Söylenecek:** "160 otomatik test, hepsi geçiyor. Daha önemlisi: iki gerçek
+> **Söylenecek:** "204 otomatik test, hepsi geçiyor. Daha önemlisi: iki gerçek
 > hatayı testler yakaladı, ben gözle bulmadım."
+
+> **Sayı kontrolü.** PR #23 birleştirilmişse API paketi **97/97** gösterir,
+> toplam 204 olur. Birleştirilmemişse **54 geçti + 5 atlandı** görünür ve
+> toplam 161'dir; atlananlar hata değil, "uç nokta henüz yok" demektir.
+> Provada hangisini gördüysen sunumda onu söyle.
 
 ## 3. Üyelerin sunum bölümleri
 
@@ -146,7 +171,7 @@ node backend/tests/entegrasyon-senaryolari.mjs
 | Katman | Nasıl | Test |
 | --- | --- | --- |
 | Veri tabanı | Doğrudan SQL ile hatalı kayıt denenir | 107 |
-| REST API | HTTP isteğiyle aynı kurallar denenir | 53 |
+| REST API | HTTP isteğiyle aynı kurallar denenir | 97 |
 | Uçtan uca | Kullanıcı akışları adım adım çalıştırılır | 9 senaryo |
 
 > "Aynı kuralı üç katmanda da sınadık. Çünkü formda engellenen bir şey veri
@@ -187,15 +212,18 @@ kaldırılsa bile test geçerdi.
 
 | | |
 | --- | --- |
-| Otomatik test | 160, hepsi geçiyor |
+| Otomatik test | 204, hepsi geçiyor |
 | Başarısız test | 0 |
 | Veri tabanı katmanı | Zorunlu gereksinimlerin tamamı karşılanıyor |
-| Uygulama katmanı | 11 kabul kriteri henüz uç noktası olmadığı için çalıştırılamıyor |
+| Uygulama katmanı | 4 kabul kriteri henüz uç noktası olmadığı için çalıştırılamıyor |
 
-> "Dürüst olmak gerekirse işin bittiği yer burası değil. Sorgular yazıldı ve
-> doğrulandı, ama çoğu henüz API'ye bağlanmadı. Karşılaştırma ve raporlar
-> uygulamadan erişilemiyor. Hangi uç noktanın hangi sorguyla açılacağını
-> öncelik sırasıyla listeledim."
+> "Dürüst olmak gerekirse işin bittiği yer burası değil. Üç hafta önce
+> testler 'karşılaştırma ve raporlar uygulamadan erişilemiyor' diyordu;
+> hangi uç noktanın hangi sorguyla açılacağını öncelik sırasıyla listeledim,
+> o liste yapıldı ve testler kendiliğinden yeşile döndü. Şimdi kalan dört
+> madde var: öğrenci yetkinliği yazma, staj beklentisi tanımlama, kategori
+> ve sektör yönetimi. Hepsi veri tabanında doğrulanmış durumda, eksik olan
+> yalnızca ekran ve uç nokta."
 
 Ayrıntı: [12-izlenebilirlik-matrisi.md](12-izlenebilirlik-matrisi.md) ve
 [10-api-test-sonuclari.md](10-api-test-sonuclari.md), 6. bölüm.

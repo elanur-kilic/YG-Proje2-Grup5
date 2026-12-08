@@ -105,7 +105,9 @@ node backend/tests/api-testleri.mjs
 node backend/tests/entegrasyon-senaryolari.mjs
 ```
 
-İlki 53 testin tamamını geçmelidir. İkincisi kullanıcı akışlarını çalıştırır;
+İlki 97 testin tamamını geçmelidir. 3. hafta sorgu uçları henüz yoksa bir
+kısmı `ATLANDI` olarak işaretlenir; bu hata değildir, uç nokta eksikliğidir
+ve özet çıktısında ayrıca listelenir. İkincisi kullanıcı akışlarını çalıştırır;
 hangi senaryonun hangi eksik uç nokta yüzünden tamamlanamadığını listeler
 ([10-api-test-sonuclari.md](docs/10-api-test-sonuclari.md)). Her iki betik de
 oluşturduğu kayıtları siler, örnek veriyi bozmaz.
@@ -117,7 +119,7 @@ oluşturduğu kayıtları siler, örnek veriyi bozmaz.
 | `database/tests/00-yardimcilar.sql` | Ortak test yardımcıları (tek başına çalıştırılmaz) |
 | `database/tests/01-butunluk-testleri.sql` | Bütünlük (negatif) testleri · 55 test |
 | `database/tests/02-crud-ve-kabul-testleri.sql` | CRUD ve kabul kriteri testleri · 52 test |
-| `backend/tests/api-testleri.mjs` | API veri doğrulama testleri · 53 test |
+| `backend/tests/api-testleri.mjs` | API veri doğrulama, filtre, karşılaştırma ve rapor testleri · 97 test |
 | `backend/tests/entegrasyon-senaryolari.mjs` | Uçtan uca işlevsel senaryolar · 9 senaryo |
 
 ## Teknoloji

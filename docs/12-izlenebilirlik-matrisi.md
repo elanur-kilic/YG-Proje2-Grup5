@@ -24,6 +24,12 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-xx / S7
 | **Başarısız test** | **0** |
 | Uygulamadan çalıştırılamayan kabul kriteri | 11 · hepsi [Issue #16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
 
+> **Matris ilk ölçümü yansıtır.** [PR #23](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/23)
+> eksik uç noktaları ekledikten sonra "Engellendi" satırlarının çoğu açıldı.
+> Güncel durum [5. bölümdedir](#5-pr-23-sonrası-güncelleme); aşağıdaki matris,
+> hangi kriterin ne zaman ve neyle karşılandığı izlenebilsin diye
+> değiştirilmeden bırakılmıştır.
+
 ### Test paketleri
 
 | Paket | Katman | Test | Sonuç |
@@ -224,3 +230,60 @@ Testlerin yakaladığı ve kapatılan hatalar:
 > **Not.** AC-08.5 ve AC-08.3'ün uç durum kuralı [PR #17](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/17)
 > ile gelir. TC-08.5a–d ve TC-08.3b testleri bu kriterlere karşılık yazılmıştır;
 > davranışı sınadıkları için PR birleşmeden de geçerler.
+
+## 5. PR #23 sonrası güncelleme
+
+[PR #23](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/23), 3. haftada
+yazılan sorguları API uç noktalarına bağladı. Matristeki "Engellendi"
+satırlarının çoğu bununla kapandı.
+
+### 5.1 Sayılar
+
+| | İlk ölçüm | PR #23 sonrası |
+| --- | --- | --- |
+| Otomatik test | 160 (55 + 52 + 53) | **204** (55 + 52 + 97) |
+| Entegrasyon senaryosu | 3 tamam, 6 engellendi | **6 tamam, 3 engellendi** |
+| Başarısız test | 0 | **0** |
+| Uygulamadan çalıştırılamayan kabul kriteri | 11 | **4** |
+
+### 5.2 Durumu değişen gereksinimler
+
+| Gereksinim | Kabul kriteri | Yeni durum | Yeni test |
+| --- | --- | --- | --- |
+| FR-08 | AC-08.1–08.4 | **Geçti** (uygulamadan) | TC-API-14a–i |
+| FR-08 | AC-08.5 | **Geçti** (uygulamadan) | TC-API-15a–d |
+| FR-08 | AC-08.3 uç durumu | **Geçti** (uygulamadan) | TC-API-18a–c |
+| FR-09 | AC-09.1–09.5 | **Geçti** (uygulamadan) | TC-API-13a–i |
+| FR-11 | AC-11.1–11.2 | **Geçti** (uygulamadan) | TC-API-16a–d |
+| FR-12 | AC-12.1–12.2 | **Geçti** (uygulamadan) | TC-API-16e–h |
+
+Bu kriterler daha önce yalnızca "Geçti (VT)" idi; yani kural veri tabanında
+doğruydu ama kullanıcı uygulamadan erişemiyordu. Artık her iki katmanda da
+doğrulanmış durumdalar.
+
+### 5.3 Hâlâ uygulamadan çalıştırılamayanlar
+
+| Kabul kriteri | Engel | Issue |
+| --- | --- | --- |
+| AC-01.1 (form ile öğrenci kaydı) | Öğrenci yazma ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| FR-02 ekleme/güncelleme | `ogrenci_yetkinlik` ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| FR-03 kategori, FR-04 sektör yönetimi | CRUD ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| AC-07.1–07.4 (uygulamadan) | `staj_yetkinlik` ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| FR-10, AC-12.3, AC-13.1 | Sorgu hazır, uç bağlanmamış | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+
+Hepsi veri tabanı seviyesinde doğrulanmış durumda (2. bölümdeki matris);
+eksik olan yalnızca uygulama katmanıdır. Hiçbiri hatalı davranış değildir.
+
+### 5.4 Testlerin bu değişimi nasıl karşıladığı
+
+Yeni uçların testleri, uç nokta yoksa `BASARISIZ` değil `ATLANDI` sayılacak
+biçimde yazıldı. Bunun iki faydası oldu:
+
+1. Testler, uç noktalar yazılmadan **önce** eklenebildi. Paket kırmızıya
+   dönmedi, PR #23'ün birleşmesini beklemek gerekmedi.
+2. Uç noktalar geldiğinde hiçbir test dosyası değiştirilmedi; `ATLANDI`
+   satırları kendiliğinden `GECTI` oldu. Yani aynı test hem "eksik var"
+   raporunu hem de "eksik kapandı" doğrulamasını üretti.
+
+Bu, matrisin de kendiliğinden güncellenmesini sağladı: Yukarıdaki 5.2
+tablosundaki her satır, zaten yazılmış bir testin durum değiştirmesidir.
