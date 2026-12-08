@@ -9,7 +9,7 @@ sonucunu kaydeder. Kimlik düzeni [gereksinimler belgesindeki](02-gereksinimler.
 düzeni sürdürür:
 
 ```
-FR-08  →  AC-08.1  →  TC-08.1a / TC-API-xx / S7
+FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 ```
 
 ## 1. Özet
@@ -19,16 +19,16 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-xx / S7
 | Zorunlu işlevsel gereksinim | 12 (FR-01 – FR-12) |
 | İsteğe bağlı gereksinim | 1 (FR-13) |
 | Testle eşleşen gereksinim | **13 / 13** |
-| Otomatik test | **160** (55 + 52 + 53) |
-| Entegrasyon senaryosu | 9 |
+| Otomatik test | **204** (55 + 52 + 97) |
+| Entegrasyon senaryosu | 9 · 6 tamam, 3 engellendi |
 | **Başarısız test** | **0** |
-| Uygulamadan çalıştırılamayan kabul kriteri | 11 · hepsi [Issue #16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| Uygulamadan çalıştırılamayan kabul kriteri | 4 · hepsi [Issue #16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
 
-> **Matris ilk ölçümü yansıtır.** [PR #23](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/23)
-> eksik uç noktaları ekledikten sonra "Engellendi" satırlarının çoğu açıldı.
-> Güncel durum [5. bölümdedir](#5-pr-23-sonrası-güncelleme); aşağıdaki matris,
-> hangi kriterin ne zaman ve neyle karşılandığı izlenebilsin diye
-> değiştirilmeden bırakılmıştır.
+> **Matris güncel durumu gösterir** ([PR #23](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/23)
+> birleştirildikten sonraki ölçüm). #23 ile açılan satırlar
+> "**Geçti** · #23 ile açıldı" biçiminde işaretlidir; böylece hangi kriterin
+> ne zaman ve neyle karşılandığı izlenebilir. Önceki ölçümle karşılaştırma
+> [5. bölümdedir](#5-pr-23-sonrası-güncelleme).
 
 ### Test paketleri
 
@@ -36,8 +36,8 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-xx / S7
 | --- | --- | --- | --- |
 | `database/tests/01-butunluk-testleri.sql` | Veri tabanı · negatif | 55 | 55 geçti |
 | `database/tests/02-crud-ve-kabul-testleri.sql` | Veri tabanı · pozitif | 52 | 52 geçti |
-| `backend/tests/api-testleri.mjs` | REST API | 53 | 53 geçti |
-| `backend/tests/entegrasyon-senaryolari.mjs` | Uçtan uca akış | 9 senaryo | 3 tamam · 6 engellendi |
+| `backend/tests/api-testleri.mjs` | REST API | 97 | 97 geçti |
+| `backend/tests/entegrasyon-senaryolari.mjs` | Uçtan uca akış | 9 senaryo | 6 tamam · 3 engellendi |
 
 ### Durum değerleri
 
@@ -130,7 +130,8 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-xx / S7
 | AC-08.4 | TC-08.4 | Zorunlu eksikse uyarı verilir | uyarı var | Geçti (VT) |
 | AC-08.5 | TC-08.5a | 900136 × Finans → 24 / 8 / 2 / 14 | Birebir aynı | Geçti (VT) |
 | AC-08.5 | TC-08.5b/c/d | Satır kaybı yok, talep sayısı var, eşik FR-12 ile aynı | 0 fark / 24 eşleşme | Geçti (VT) |
-| — | S7 | Uygulamadan karşılaştırma | `/api/karsilastirma` yok | Engellendi |
+| AC-08.1–08.4 | S7, TC-API-14a–i | Uygulamadan karşılaştırma | Üç durum, %33 uyum, zorunlu uyarısı, 404'ler | **Geçti** · #23 ile açıldı |
+| AC-08.5 | TC-API-15a–d | Uygulamadan sektör karşılaştırması | 24 yetkinlik · 8 / 2 / 14 | **Geçti** · #23 ile açıldı |
 
 ### FR-09 · Staj filtreleme
 
@@ -142,7 +143,7 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-xx / S7
 | AC-09.4 | TC-09.4 | Uymayan filtre boş küme döndürür | 0 | Geçti (VT) |
 | AC-09.5 | TC-09.5 | Düzey seçilince min ≤ düzey olanlar gelir | hepsi min ≤ 3 | Geçti (VT) |
 | AC-09.6 | TC-09.6a, TC-API-07a/b/c, S5 | Varsayılan yalnızca yayındaki ilanlar | pasif 0, liste genişliyor | Geçti |
-| — | S8 | Sektör/yetkinlik filtresi uygulamadan | Yalnızca `pasifleri_goster` var | Engellendi |
+| AC-09.1–09.5 | S8, TC-API-13a–i | Sektör/yetkinlik/düzey filtresi uygulamadan | Finans 10, SQL 9 → düzey 3 ile 7 | **Geçti** · #23 ile açıldı |
 
 ### FR-10 · Yetkinlik ve düzeye göre öğrenci filtreleme
 
@@ -160,7 +161,7 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-xx / S7
 | AC-11.1 | TC-11.1b | Yalnızca yayındaki stajlar sayılır | evet | Geçti (VT) |
 | AC-11.2 | TC-11.2 | Sektöre daraltma alt küme verir | alt küme | Geçti (VT) |
 | AC-11.3 | TC-11.3 | Rapor sayısı elle sayımla aynı | 9 = 9 | Geçti (VT) |
-| — | S9 | Uygulamadan rapor | `/api/raporlar/...` yok | Engellendi |
+| AC-11.1–11.2 | S9, TC-API-16a–d | Uygulamadan rapor | 34 yetkinlik · ilk sıra Git (10) · Finans'a daraltınca 24 | **Geçti** · #23 ile açıldı |
 
 ### FR-12 · Rapor: Sektöre göre yetkinlik boşluğu
 
@@ -169,7 +170,8 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-xx / S7
 | AC-12.1 | TC-12.1, TC-12.1b | Toplam/eksik/oran sütunları, oran 0–100 | eksiksiz, 0 aykırı | Geçti (VT) |
 | AC-12.2 | TC-12.2 | Eksik oranına göre azalan sıralı | sıralı | Geçti (VT) |
 | AC-12.3 | TC-12.3 | Eksik öğrenciler listelenebilir | listelenebilir | Geçti (VT) |
-| — | S9 | Uygulamadan rapor | `/api/raporlar/...` yok | Engellendi |
+| AC-12.1–12.2 | S9, TC-API-16e–h | Uygulamadan rapor | 24 satır · ilk sıra C# %87,0 · toplam 123 öğrenci | **Geçti** · #23 ile açıldı |
+| AC-12.3 | — | Uygulamadan eksik öğrenci listesi | `rapor_eksik_ogrenciler` ucu bağlanmamış | Engellendi |
 
 ### FR-13 · Öğrenci yetkinlik profili özeti *(isteğe bağlı)*
 
@@ -193,26 +195,23 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-xx / S7
 
 ## 3. Başarısız testler ve ilişkili issue'lar
 
-**Başarısız test yoktur.** Çalıştırılan 160 otomatik testin tamamı geçti.
+**Başarısız test yoktur.** Çalıştırılan 204 otomatik testin tamamı geçti.
 
-Aşağıdaki kabul kriterleri uygulamadan çalıştırılamadı. Hiçbiri hatalı davranış
+Aşağıdaki kabul kriterleri uygulamadan çalıştırılamıyor. Hiçbiri hatalı davranış
 değildir; eksik işlevdir. Hepsi aynı issue'ya bağlıdır.
 
 | Kabul kriteri | Engel | Issue |
 | --- | --- | --- |
-| AC-01.1 (form ile kayıt) | Öğrenci yazma ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
-| FR-02 ekleme/güncelleme | `ogrenci_yetkinlik` ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
-| FR-03 kategori yönetimi | `/api/kategoriler` CRUD yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
-| AC-04.3 mesajı | Sektör silme ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
-| AC-07.1–07.4 (uygulamadan) | `staj_yetkinlik` ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
-| AC-08.1–08.5 (uygulamadan) | `/api/karsilastirma` yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
-| AC-09.1–09.5 (uygulamadan) | Filtre parametreleri yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
-| AC-10.1–10.2 (uygulamadan) | Öğrenci filtreleme ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
-| AC-11.1–11.3 (uygulamadan) | Rapor ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
-| AC-12.1–12.3 (uygulamadan) | Rapor ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
-| AC-13.1 (uygulamadan) | Özet ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| AC-01.1 · FR-02 | Öğrenci ve `ogrenci_yetkinlik` yazma ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| AC-07.1–07.4 | `staj_yetkinlik` ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| FR-03 kategori · FR-04 sektör (AC-04.3) | CRUD ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| AC-10.1–10.2 · AC-12.3 · AC-13.1 | Sorgular hazır (S-05, S-08, S-09), uç bağlanmamış | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
 
-Öncelik sırası ve gerekçesi: [10-api-test-sonuclari.md](10-api-test-sonuclari.md), 6. bölüm.
+**#23 ile kapananlar:** AC-08.1–08.5, AC-09.1–09.5, AC-11.1–11.2 ve
+AC-12.1–12.2 daha önce bu listedeydi; karşılaştırma, filtre ve rapor uçları
+eklendiğinde açıldılar. Ayrıntı 5. bölümde.
+
+Öncelik sırası ve gerekçesi: [10-api-test-sonuclari.md](10-api-test-sonuclari.md), 7.6. bölüm.
 
 ## 4. Düzeltilen hatalar
 

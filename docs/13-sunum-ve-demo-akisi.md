@@ -30,6 +30,16 @@ cd backend && npm start
 
 **Kontrol:** `http://127.0.0.1:3000/api/saglik` → `{"durum":"hazır"}`
 
+**C yolu (terminalden sorgu) kullanılacaksa** ayrıca bir `psql` oturumu açık
+bırakılmalı ve sorgular o oturuma yüklenmelidir — gerekçesi Adım 3'te:
+
+```bash
+psql -d staj_yetkinlik
+```
+```sql
+\i database/sorgular.sql
+```
+
 > Veri tabanı Türkçe/Unicode yerel ayarla kurulmalıdır. `C` yerel ayarında
 > benzersizlik kuralları Türkçe adlarda sessizce çalışmaz
 > ([06-test-plani.md](06-test-plani.md), 2. bölüm).
@@ -96,11 +106,26 @@ seçildi.
 > verir; C yolu yalnızca sorgunun doğruluğunu gösterir. Sıralama bu yüzden
 > A → B → C'dir.
 
+**C yolu kullanılacaksa önce oturum açılmalı.** `sorgular.sql` içindeki
+`PREPARE` deyimleri **oturuma bağlıdır**: Dosya `psql -f` ile çalıştırılırsa
+oturum biter ve hazırlanan sorgular silinir; sonraki `EXECUTE` komutu
+`prepared statement does not exist` hatası verir. Bu yüzden ikisi **aynı
+oturumda** çalışmalıdır:
+
+```bash
+psql -d staj_yetkinlik          # oturumu aç ve AÇIK BIRAK
+```
+
 ```sql
--- C yolu · Zeynep (900001) ile "Backend Stajyeri" ilanı
+\i database/sorgular.sql        -- sorguları bu oturuma yükle
+
+-- Zeynep (900001) ile "Backend Stajyeri" ilanı
 EXECUTE staj_karsilastir('900001', 1);
 EXECUTE staj_uyum_ozeti('900001', 1);
 ```
+
+Demo boyunca bu `psql` penceresi kapatılmamalı; Adım 4'teki rapor da aynı
+oturumda çalıştırılır.
 
 | yetkinlik | min_duzey | ogrenci_duzeyi | durum |
 | --- | --- | --- | --- |
@@ -128,7 +153,7 @@ Aynı üç yol burada da geçerli:
 | --- | --- |
 | A · Ekrandan | Rapor ekranı |
 | B · Tarayıcıdan | `http://127.0.0.1:3000/api/raporlar/sektor-boslugu?sektor_id=1` |
-| C · Terminalden | `EXECUTE rapor_sektor_boslugu(1);` |
+| C · Terminalden | Adım 3'te açılan **aynı psql oturumunda**: `EXECUTE rapor_sektor_boslugu(1);` |
 
 İlk satır: **C# · en düşük istenen düzey 4 · 123 öğrencinin 107'si eksik · %87.**
 
@@ -237,6 +262,7 @@ Sunumdan önce, baştan sona bir kez:
 - [ ] Adım 1'deki CRUD akışı ekranda baştan sona yapıldı
 - [ ] Adım 2'deki hata mesajları gerçekten göründü
 - [ ] Adım 3'teki sorgu çalıştı, çıktı yukarıdaki tabloyla aynı
+- [ ] **C yolu kullanılacaksa:** `psql` oturumu açıldı, `\i database/sorgular.sql` çalıştırıldı ve `EXECUTE` komutları **aynı pencerede** denendi (ayrı oturumda `prepared statement does not exist` hatası verir)
 - [ ] Adım 4'teki rapor çalıştı, ilk satır C# · %87
 - [ ] Test betikleri çalıştı, çıkış kodu 0
 - [ ] Demo sonrası veri tabanı yeniden kuruldu (demo kayıtları temizlensin)
