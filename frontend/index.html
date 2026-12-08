@@ -21,6 +21,8 @@
     <a href="#stajlar" data-kaynak="stajlar">Stajlar</a>
     <a href="#yetkinlikler" data-kaynak="yetkinlikler">Yetkinlikler</a>
     <a href="/ogrenci.html">Öğrenci profili</a>
+    <a href="/karsilastirma.html">Karşılaştırma</a>
+    <a href="/raporlar.html">Raporlar</a>
   </nav>
 
   <main>
@@ -41,9 +43,38 @@
 
     <section class="kart">
       <h2 id="liste-basligi">Kayıtlar</h2>
-      <p id="staj-filtre-secimi" hidden>
-        <label><input id="pasif-stajlari-goster" type="checkbox"> Pasif ilanları da göster</label>
-      </p>
+      <!-- Staj filtreleri (P2-11 · FR-09). Yalnızca Stajlar sekmesinde görünür.
+           Seçilen filtreler VE ile birleşir; boş bırakılan filtre uygulanmaz. -->
+      <div id="staj-filtre-secimi" class="filtre-cubugu" hidden>
+        <form id="staj-filtre-formu">
+          <div class="filtre-alanlari">
+            <label>Sektör <select name="sektor_id" id="filtre-sektor"></select></label>
+            <label>Firma <select name="firma_id" id="filtre-firma"></select></label>
+            <label>Şehir <input name="sehir" id="filtre-sehir" type="text" placeholder="ör. Trabzon"></label>
+            <label>Çalışma şekli
+              <select name="calisma_sekli" id="filtre-calisma">
+                <option value="">Tümü</option>
+                <option>Yerinde</option><option>Uzaktan</option><option>Hibrit</option>
+              </select>
+            </label>
+            <label>Kategori <select name="kategori_id" id="filtre-kategori"></select></label>
+            <label>Yetkinlik <select name="yetkinlik_id" id="filtre-yetkinlik"></select></label>
+            <label title="Yetkinlik seçilince: bu düzeyle başvurulabilecek stajlar (beklenen en düşük düzey ≤ düzeyim)">
+              Düzeyim
+              <select name="duzey" id="filtre-duzey" disabled>
+                <option value="">—</option>
+                <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+              </select>
+            </label>
+          </div>
+          <div class="filtre-butonlari">
+            <label class="onay-satiri"><input id="pasif-stajlari-goster" type="checkbox"> Pasif ilanları da göster</label>
+            <button type="submit">Filtrele</button>
+            <button type="button" id="filtre-temizle" class="ikincil">Temizle</button>
+          </div>
+        </form>
+        <p id="filtre-ozeti" class="filtre-ozeti" role="status"></p>
+      </div>
       <div class="tablo-kutusu">
         <table id="kayit-tablosu">
           <thead></thead>

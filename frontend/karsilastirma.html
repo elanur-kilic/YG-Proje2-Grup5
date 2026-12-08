@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Karşılaştırma · Staj ve Sektör Yetkinlik Haritası</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/karsilastirma.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Staj ve Sektör Yetkinlik Haritası</h1>
+  </header>
+  <nav aria-label="Ana menü">
+    <a href="/#firmalar">Firmalar</a>
+    <a href="/#stajlar">Stajlar</a>
+    <a href="/#yetkinlikler">Yetkinlikler</a>
+    <a href="/ogrenci.html">Öğrenci profili</a>
+    <a class="aktif" href="/karsilastirma.html" aria-current="page">Karşılaştırma</a>
+    <a href="/raporlar.html">Raporlar</a>
+  </nav>
+
+  <main>
+    <!-- 1. Form: hangi öğrenci, hangi staj? -->
+    <section class="kart">
+      <h2>Yetkinlik karşılaştırması</h2>
+      <p class="aciklama">Öğrencinin yetkinlik düzeylerini bir staj ilanının ya da bir sektörün beklentileriyle karşılaştırır.</p>
+      <form id="karsilastirma-formu">
+        <fieldset class="tur-secimi">
+          <legend>Neyle karşılaştırılsın?</legend>
+          <label><input type="radio" name="tur" value="staj" checked> Bir staj ilanıyla</label>
+          <label><input type="radio" name="tur" value="sektor"> Bir sektörün beklentileriyle</label>
+        </fieldset>
+        <div class="form-satiri">
+          <div class="alan">
+            <label for="ogrenci-no">Öğrenci numarası</label>
+            <input id="ogrenci-no" type="text" required inputmode="numeric"
+              pattern="[0-9]{1,12}" maxlength="12" placeholder="ör. 900001">
+          </div>
+          <div class="alan genis-alan" id="staj-alani">
+            <label for="staj">Staj</label>
+            <select id="staj" required>
+              <option value="">Stajlar yükleniyor…</option>
+            </select>
+          </div>
+          <div class="alan genis-alan" id="sektor-alani" hidden>
+            <label for="sektor">Sektör</label>
+            <select id="sektor">
+              <option value="">Sektörler yükleniyor…</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-butonlari">
+          <button type="submit">Karşılaştır</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 2. Hata mesajı (ör. "Öğrenci bulunamadı.") -->
+    <p id="hata" class="mesaj hata" role="alert" hidden></p>
+
+    <!-- 3. Sonuç: önce özet, sonra yetkinlik tablosu -->
+    <section id="sonuc" class="kart" hidden>
+      <h2 id="sonuc-basligi"></h2>
+      <div id="ozet" class="ozet"></div>
+      <p id="bos-mesaj" class="bos" hidden></p>
+      <div id="tablo-kutusu" class="tablo-kutusu">
+        <table>
+          <thead id="tablo-basliklari"></thead>
+          <tbody id="yetkinlik-satirlari"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

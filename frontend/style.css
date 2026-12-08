@@ -16,6 +16,9 @@
 
 * { box-sizing: border-box; }
 
+/* hidden özniteliği, display tanımlayan sınıflardan (ör. .alan) önce gelsin */
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -152,3 +155,70 @@ button.sil-dolu:hover { background: #8f1c13; }
   padding: 10px 32px;
   font-weight: 500;
 }
+
+/* Karşılaştırma ekranı */
+.aciklama { color: var(--soluk); margin: -8px 0 16px; }
+.form-satiri { display: grid; grid-template-columns: 200px 1fr; gap: 14px 20px; }
+@media (max-width: 640px) { .form-satiri { grid-template-columns: 1fr; } }
+.ozet { margin-bottom: 16px; }
+.ozet p { margin: 0 0 4px; }
+.ozet-oran { font-size: 1.6rem; font-weight: 700; }
+.durum-iyi { color: var(--basari); font-weight: 600; }
+.durum-orta { color: #b54708; font-weight: 600; }
+.durum-kotu { color: var(--hata); font-weight: 600; }
+
+/* Çoklu seçim (ör. firmanın sektörleri): listeden seç + Ekle, etiketler */
+.coklu-secim { display: flex; flex-direction: column; gap: 10px; }
+.coklu-ekle { display: flex; gap: 8px; max-width: 420px; }
+.coklu-ekle select { flex: 1; }
+.secili-etiketler { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.secili-etiketler li {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 6px 4px 12px; border-radius: 999px;
+  background: #e8eef8; color: var(--ana-koyu); font-size: 0.875rem; font-weight: 500;
+}
+.etiket-cikar {
+  border: none; background: transparent; color: inherit; padding: 0 6px;
+  font-size: 1rem; line-height: 1; cursor: pointer; border-radius: 999px;
+}
+.etiket-cikar:hover { background: rgba(36, 87, 166, 0.15); }
+.alan.hatali .coklu-ekle select { border-color: var(--hata); background: var(--hata-zemin); }
+
+/* Staj filtreleri */
+.filtre-cubugu {
+  background: var(--zemin);
+  border: 1px solid var(--cizgi);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.filtre-alanlari {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px 14px;
+}
+.filtre-alanlari label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; font-weight: 600; color: var(--soluk); }
+.filtre-alanlari select,
+.filtre-alanlari input { font: inherit; font-size: 0.9rem; padding: 6px 8px; border: 1px solid var(--cizgi); border-radius: 6px; background: #fff; color: var(--yazi); }
+.filtre-alanlari select:disabled { background: #eef0f3; color: var(--soluk); }
+.filtre-butonlari { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.filtre-butonlari .onay-satiri { margin-right: auto; display: flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+.filtre-ozeti { margin: 10px 0 0; font-size: 0.9rem; color: var(--ana-koyu); font-weight: 500; }
+.filtre-ozeti:empty { display: none; }
+.filtre-ozeti.sonuc-yok { color: var(--hata); }
+
+/* Karşılaştırma türü ve raporlar */
+.tur-secimi { border: none; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.tur-secimi legend { font-size: 0.875rem; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.tur-secimi label { display: flex; align-items: center; gap: 6px; }
+.rapor-filtresi { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.rapor-filtresi label { font-size: 0.875rem; font-weight: 600; }
+.rapor-filtresi select { font: inherit; padding: 6px 10px; border: 1px solid var(--cizgi); border-radius: 6px; min-width: 220px; }
+.rapor-ozet { font-weight: 600; color: var(--ana-koyu); margin: 0 0 10px; }
+.rapor-ozet:empty { display: none; }
+.cubuk-hucre { position: relative; display: flex; align-items: center; min-width: 140px; }
+.cubuk-hucre .cubuk { position: absolute; left: 0; top: 50%; transform: translateY(-50%); height: 22px; border-radius: 4px; background: #dbe6f7; }
+.cubuk-hucre .cubuk.cubuk-kotu { background: #f9d6d2; }
+.cubuk-hucre .cubuk.cubuk-orta { background: #fde7c8; }
+.cubuk-hucre .cubuk.cubuk-iyi { background: #d3efdc; }
+.cubuk-hucre span:last-child { position: relative; padding-left: 8px; font-weight: 500; }

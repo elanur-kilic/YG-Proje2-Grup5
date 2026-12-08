@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raporlar · Staj ve Sektör Yetkinlik Haritası</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/raporlar.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Staj ve Sektör Yetkinlik Haritası</h1>
+  </header>
+  <nav aria-label="Ana menü">
+    <a href="/#firmalar">Firmalar</a>
+    <a href="/#stajlar">Stajlar</a>
+    <a href="/#yetkinlikler">Yetkinlikler</a>
+    <a href="/ogrenci.html">Öğrenci profili</a>
+    <a href="/karsilastirma.html">Karşılaştırma</a>
+    <a class="aktif" href="/raporlar.html" aria-current="page">Raporlar</a>
+  </nav>
+
+  <main>
+    <p id="hata" class="mesaj hata" role="alert" hidden></p>
+
+    <!-- Rapor 1 · FR-11: En çok talep edilen yetkinlikler -->
+    <section class="kart" aria-labelledby="talep-basligi">
+      <h2 id="talep-basligi">En çok talep edilen yetkinlikler</h2>
+      <p class="aciklama">Yayındaki staj ilanlarının en çok istediği yetkinlikler. "Sahip öğrenci", o yetkinliği kaydetmiş öğrenci sayısıdır; talep ile arz arasındaki farkı gösterir.</p>
+      <div class="rapor-filtresi">
+        <label for="talep-sektor">Sektör</label>
+        <select id="talep-sektor"><option value="">Tüm sektörler</option></select>
+      </div>
+      <p id="talep-ozet" class="rapor-ozet"></p>
+      <div class="tablo-kutusu">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Yetkinlik</th>
+              <th>Kategori</th>
+              <th>İsteyen ilan</th>
+              <th>Ort. beklenen düzey</th>
+              <th>Sahip öğrenci</th>
+            </tr>
+          </thead>
+          <tbody id="talep-satirlari"></tbody>
+        </table>
+      </div>
+      <p id="talep-bos" class="bos" hidden>Bu sektörde yetkinlik bekleyen yayında ilan yok.</p>
+    </section>
+
+    <!-- Rapor 2 · FR-12: Sektöre göre yetkinlik boşluğu -->
+    <section class="kart" aria-labelledby="bosluk-basligi">
+      <h2 id="bosluk-basligi">Sektöre göre yetkinlik boşluğu</h2>
+      <p class="aciklama">Seçilen sektörün beklediği her yetkinlik için, öğrencilerin kaçının bu beklentiyi karşılamadığını gösterir. Beklenti, sektördeki ilanların istediği en düşük düzeydir.</p>
+      <div class="rapor-filtresi">
+        <label for="bosluk-sektor">Sektör</label>
+        <select id="bosluk-sektor"></select>
+      </div>
+      <p id="bosluk-ozet" class="rapor-ozet"></p>
+      <div class="tablo-kutusu">
+        <table>
+          <thead>
+            <tr>
+              <th>Yetkinlik</th>
+              <th>Beklenen en düşük düzey</th>
+              <th>Eksik öğrenci</th>
+              <th>Eksik oranı</th>
+            </tr>
+          </thead>
+          <tbody id="bosluk-satirlari"></tbody>
+        </table>
+      </div>
+      <p id="bosluk-bos" class="bos" hidden>Bu sektörde yetkinlik bekleyen yayında ilan yok.</p>
+    </section>
+  </main>
+</body>
+</html>

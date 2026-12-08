@@ -19,6 +19,7 @@
 //   eposta    → e-posta                   sayi      → tam sayı
 //   tarih     → tarih (YYYY-AA-GG)         secim     → başka tablodan seçim (FK)
 //   liste     → sabit seçenekler           onay      → evet/hayır kutusu
+//   coklu     → başka tablodan birden çok seçim (çoktan çoğa, ör. firmanın sektörleri)
 
 const KAYNAKLAR = {
   firmalar: {
@@ -27,14 +28,15 @@ const KAYNAKLAR = {
     idAlani: 'firma_id',
     alanlar: [
       { ad: 'ad', etiket: 'Firma adı', tur: 'metin', zorunlu: true },
-      { ad: 'sektor_id', etiket: 'Sektör', tur: 'secim', kaynak: 'sektorler', zorunlu: true },
+      // Bir firma birden fazla sektörde olabilir: onay kutularıyla çoklu seçim
+      { ad: 'sektorler', etiket: 'Sektörler', tur: 'coklu', kaynak: 'sektorler', zorunlu: true },
       { ad: 'sehir', etiket: 'Şehir', tur: 'metin', zorunlu: true },
       { ad: 'web_sitesi', etiket: 'Web sitesi', tur: 'metin' },
       { ad: 'eposta', etiket: 'E-posta', tur: 'eposta' },
     ],
     sutunlar: [
       { ad: 'ad', etiket: 'Firma' },
-      { ad: 'sektor_id', etiket: 'Sektör', kaynak: 'sektorler' },
+      { ad: 'sektorler', etiket: 'Sektörler', kaynak: 'sektorler' },
       { ad: 'sehir', etiket: 'Şehir' },
       { ad: 'eposta', etiket: 'E-posta' },
     ],
@@ -47,6 +49,8 @@ const KAYNAKLAR = {
     alanlar: [
       { ad: 'baslik', etiket: 'Pozisyon başlığı', tur: 'metin', zorunlu: true },
       { ad: 'firma_id', etiket: 'Firma', tur: 'secim', kaynak: 'firmalar', zorunlu: true },
+      // Stajın sektörü, seçilen firmanın sektörlerinden biri olmalı (bkz. sektorleriSinirla)
+      { ad: 'sektor_id', etiket: 'Sektör', tur: 'secim', kaynak: 'sektorler', zorunlu: true },
       { ad: 'calisma_sekli', etiket: 'Çalışma şekli', tur: 'liste',
         secenekler: ['Yerinde', 'Uzaktan', 'Hibrit'], zorunlu: true },
       { ad: 'sehir', etiket: 'Şehir', tur: 'metin' },
@@ -60,6 +64,7 @@ const KAYNAKLAR = {
     sutunlar: [
       { ad: 'baslik', etiket: 'Pozisyon' },
       { ad: 'firma_id', etiket: 'Firma', kaynak: 'firmalar' },
+      { ad: 'sektor_id', etiket: 'Sektör', kaynak: 'sektorler' },
       { ad: 'calisma_sekli', etiket: 'Çalışma' },
       { ad: 'kontenjan', etiket: 'Kontenjan' },
       { ad: 'baslangic_tarihi', etiket: 'Başlangıç', tur: 'tarih' },
@@ -105,7 +110,11 @@ const SECIM_KAYNAKLARI = {
   sektorler: { adres: '/api/sektorler', id: 'sektor_id' },
   kategoriler: { adres: '/api/kategoriler', id: 'kategori_id' },
   firmalar: { adres: '/api/firmalar', id: 'firma_id' },
+  yetkinlikler: { adres: '/api/yetkinlikler', id: 'yetkinlik_id' },
 };
+
+// Staj filtrelerinin açılır listeleri için gereken seçim listeleri
+const FILTRE_SECIMLERI = ['sektorler', 'firmalar', 'kategoriler', 'yetkinlikler'];
 
 // ---------------------------------------------------------------------
 // 2. Ekran durumu
@@ -227,8 +236,10 @@ function hucreMetni(sutun, kayit) {
   if (sutun.kaynak) {
     // FK alanı: numara yerine adını göster (ör. sektor_id 2 → "Finans")
     const { id } = SECIM_KAYNAKLARI[sutun.kaynak];
-    const bulunan = (durum.secimler[sutun.kaynak] || []).find((s) => s[id] === deger);
-    return bulunan ? bulunan.ad : `#${deger}`;
+    const adBul = (d) => (durum.secimler[sutun.kaynak] || []).find((s) => s[id] === d)?.ad ?? `#${d}`;
+    // Çoklu değer (ör. firmanın sektörleri [1, 4]) → "Finans, E-ticaret"
+    if (Array.isArray(deger)) return deger.length ? deger.map(adBul).join(', ') : '—';
+    return adBul(deger);
   }
   if (sutun.tur === 'tarih') return tarihMetni(deger) || '—';
   if (sutun.tur === 'onay') return deger ? 'Evet' : 'Hayır';
@@ -262,7 +273,13 @@ function formuCiz() {
     }
 
     let girdi;
-    if (alan.tur === 'secim' || alan.tur === 'liste') {
+    if (alan.tur === 'coklu') {
+      // Hazır listeden seçip "Ekle" ile eklenir; eklenenler etiket olarak
+      // görünür ve × ile çıkarılır. Seçilenler girdi.secili kümesinde tutulur.
+      kutu.classList.add('genis');
+      girdi = cokluSecimOlustur(alan, kimlik);
+      etiket.htmlFor = `${kimlik}-liste`;
+    } else if (alan.tur === 'secim' || alan.tur === 'liste') {
       girdi = document.createElement('select');
       girdi.append(new Option('Seçin…', ''));
       if (alan.tur === 'liste') {
@@ -294,7 +311,102 @@ function formuCiz() {
     }
     kapsayici.append(kutu);
   }
+  // Staj formunda firma değişince sektör listesi o firmanın sektörlerine iner
+  $('#alan-firma_id')?.addEventListener('change', sektorleriSinirla);
   formuDoldur(null);
+}
+
+// ---------------------------------------------------------------------
+// Çoklu seçim bileşeni (ör. firmanın sektörleri)
+// ---------------------------------------------------------------------
+//   [ Seçin…          ▾ ] [Ekle]
+//   (Finans ×) (Perakende ×)
+// Açılır listede yalnızca henüz eklenmemiş seçenekler görünür.
+function cokluSecimOlustur(alan, kimlik) {
+  const { id } = SECIM_KAYNAKLARI[alan.kaynak];
+  const secenekler = durum.secimler[alan.kaynak] || [];
+
+  const kapsayici = document.createElement('div');
+  kapsayici.className = 'coklu-secim';
+  kapsayici.id = kimlik;
+  kapsayici.secili = new Set();
+
+  const satir = document.createElement('div');
+  satir.className = 'coklu-ekle';
+  const liste = document.createElement('select');
+  liste.id = `${kimlik}-liste`;
+  const ekle = document.createElement('button');
+  ekle.type = 'button';
+  ekle.className = 'ikincil kucuk';
+  ekle.textContent = 'Ekle';
+  satir.append(liste, ekle);
+
+  const etiketler = document.createElement('ul');
+  etiketler.className = 'secili-etiketler';
+  etiketler.setAttribute('aria-live', 'polite');
+
+  // Seçili kümeye göre etiketleri ve açılır listeyi yeniden çizer.
+  kapsayici.ciz = () => {
+    etiketler.replaceChildren();
+    for (const secenek of secenekler) {
+      if (!kapsayici.secili.has(secenek[id])) continue;
+      const li = document.createElement('li');
+      const cikar = document.createElement('button');
+      cikar.type = 'button';
+      cikar.className = 'etiket-cikar';
+      cikar.textContent = '×';
+      cikar.setAttribute('aria-label', `${secenek.ad} çıkar`);
+      cikar.addEventListener('click', () => {
+        kapsayici.secili.delete(secenek[id]);
+        kapsayici.ciz();
+      });
+      li.append(secenek.ad, cikar);
+      etiketler.append(li);
+    }
+    const kalan = secenekler.filter((secenek) => !kapsayici.secili.has(secenek[id]));
+    liste.replaceChildren(new Option(kalan.length ? 'Sektör seçin…' : 'Tüm sektörler eklendi', ''));
+    for (const secenek of kalan) liste.append(new Option(secenek.ad, secenek[id]));
+    liste.disabled = ekle.disabled = kalan.length === 0;
+  };
+
+  const ekleTikla = () => {
+    if (!liste.value) return liste.focus();
+    kapsayici.secili.add(Number(liste.value));
+    kapsayici.ciz();
+    // "En az bir sektör seçin" uyarısı varsa, sektör eklenince kaldırılır
+    const alanKutusu = kapsayici.closest('.alan');
+    alanKutusu?.classList.remove('hatali');
+    if (alanKutusu) alanKutusu.querySelector('.alan-hatasi').textContent = '';
+    liste.focus();
+  };
+  ekle.addEventListener('click', ekleTikla);
+  // Listede Enter'a basmak formu göndermek yerine seçimi ekler
+  liste.addEventListener('keydown', (olay) => {
+    if (olay.key === 'Enter') { olay.preventDefault(); ekleTikla(); }
+  });
+
+  kapsayici.append(satir, etiketler);
+  kapsayici.ciz();
+  return kapsayici;
+}
+
+// Staj formu: Sektör listesinde yalnızca seçilen firmanın sektörleri kalır.
+// Firma tek sektörlüyse o sektör kendiliğinden seçilir. Asıl güvence
+// veritabanındaki fk_staj_firma_sektor kısıtıdır; bu yalnızca kolaylık.
+function sektorleriSinirla() {
+  const sektorSecimi = $('#alan-sektor_id');
+  const firmaSecimi = $('#alan-firma_id');
+  if (!sektorSecimi || !firmaSecimi) return;
+  const firma = (durum.secimler.firmalar || [])
+    .find((f) => f.firma_id === Number(firmaSecimi.value));
+  const izinli = new Set(firma?.sektorler ?? []);
+  const onceki = sektorSecimi.value;
+  sektorSecimi.replaceChildren(new Option(firma ? 'Seçin…' : 'Önce firma seçin', ''));
+  for (const sektor of durum.secimler.sektorler || []) {
+    if (izinli.has(sektor.sektor_id)) sektorSecimi.append(new Option(sektor.ad, sektor.sektor_id));
+  }
+  if (izinli.has(Number(onceki))) sektorSecimi.value = onceki;
+  else if (izinli.size === 1) sektorSecimi.value = [...izinli][0];
 }
 
 // Formu bir kayıtla doldurur. kayit null ise formu boşaltır (ekleme modu).
@@ -307,7 +419,12 @@ function formuDoldur(kayit) {
     const deger = kayit ? kayit[alan.ad] : alan.varsayilan;
     if (alan.tur === 'onay') girdi.checked = Boolean(deger);
     else if (alan.tur === 'tarih') girdi.value = tarihMetni(deger);
-    else girdi.value = deger ?? '';
+    else if (alan.tur === 'coklu') {
+      girdi.secili = new Set(deger ?? []);
+      girdi.ciz();
+    } else girdi.value = deger ?? '';
+    // Firma seçildikten hemen sonra sektör listesini daralt, sonra değeri koy
+    if (alan.ad === 'firma_id') sektorleriSinirla();
   }
 
   $('#form-basligi').textContent = kayit
@@ -335,6 +452,9 @@ function formVerisiniOku() {
     const girdi = $(`#alan-${alan.ad}`);
     if (alan.tur === 'onay') {
       veri[alan.ad] = girdi.checked;
+    } else if (alan.tur === 'coklu') {
+      // Eklenen seçeneklerin kimlikleri → [1, 4]. Hiç eklenmediyse null.
+      veri[alan.ad] = girdi.secili.size ? [...girdi.secili] : null;
     } else if (alan.tur === 'secim' || alan.tur === 'sayi') {
       veri[alan.ad] = girdi.value === '' ? null : Number(girdi.value);
     } else {
@@ -352,7 +472,9 @@ function formuDogrula(veri) {
   const hatalar = {};
   for (const alan of kaynak.alanlar) {
     if (alan.zorunlu && veri[alan.ad] === null) {
-      hatalar[alan.ad] = `${alan.etiket} zorunludur.`;
+      hatalar[alan.ad] = alan.tur === 'coklu'
+        ? 'En az bir sektör seçin.'
+        : `${alan.etiket} zorunludur.`;
     }
   }
   if (veri.eposta && !/^[^\s@]+@[^\s@]+$/.test(veri.eposta)) {
@@ -504,6 +626,66 @@ function tabloyuCiz() {
 }
 
 // ---------------------------------------------------------------------
+// 10b. Staj filtreleri (P2-11 · FR-09, AC-09.1–AC-09.6)
+// ---------------------------------------------------------------------
+// Filtre formundaki dolu alanlar → ?sektor_id=1&yetkinlik_id=13&duzey=3 ...
+// Boş alanlar gönderilmez; backend boş filtreyi uygulamaz (NULL kalıbı).
+function filtreParametreleri() {
+  const parametreler = new URLSearchParams();
+  for (const [ad, deger] of new FormData($('#staj-filtre-formu'))) {
+    const metin = String(deger).trim();
+    if (metin) parametreler.set(ad, metin);
+  }
+  // "Düzeyim" yalnızca bir yetkinlikle birlikte anlamlıdır (AC-09.5)
+  if (!parametreler.has('yetkinlik_id')) parametreler.delete('duzey');
+  if ($('#pasif-stajlari-goster').checked) parametreler.set('pasifleri_goster', 'true');
+  return parametreler;
+}
+
+// Açılır listeleri API'den gelen seçeneklerle doldurur, seçili değeri korur.
+// Kategori seçilmişse yetkinlik listesi o kategorinin yetkinlikleriyle sınırlanır.
+function filtreListeleriniDoldur() {
+  const kategori = Number($('#filtre-kategori').value) || null;
+  const listeler = [
+    ['#filtre-sektor', 'sektorler', 'sektor_id', 'Tüm sektörler'],
+    ['#filtre-firma', 'firmalar', 'firma_id', 'Tüm firmalar'],
+    ['#filtre-kategori', 'kategoriler', 'kategori_id', 'Tüm kategoriler'],
+    ['#filtre-yetkinlik', 'yetkinlikler', 'yetkinlik_id', 'Tüm yetkinlikler',
+      (y) => !kategori || y.kategori_id === kategori],
+  ];
+  for (const [secici, kaynak, id, tumu, uygun = () => true] of listeler) {
+    const liste = $(secici);
+    const onceki = liste.value;
+    const satirlar = [...(durum.secimler[kaynak] || [])]
+      .filter(uygun)
+      .sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
+    liste.replaceChildren(new Option(tumu, ''), ...satirlar.map((s) => new Option(s.ad, s[id])));
+    liste.value = satirlar.some((s) => String(s[id]) === onceki) ? onceki : '';
+  }
+}
+
+function duzeyFiltresiniAyarla() {
+  const duzey = $('#filtre-duzey');
+  duzey.disabled = !$('#filtre-yetkinlik').value;
+  if (duzey.disabled) duzey.value = '';
+}
+
+// Filtre uygulandıysa sonucu tek cümleyle özetler (AC-09.4: sonuç yoksa mesaj).
+function filtreOzetiniYaz() {
+  const parametreler = filtreParametreleri();
+  parametreler.delete('pasifleri_goster');
+  const ozet = $('#filtre-ozeti');
+  if (!parametreler.size) {
+    ozet.textContent = '';
+    return;
+  }
+  ozet.textContent = durum.kayitlar.length
+    ? `Filtrelere uyan ${durum.kayitlar.length} staj listeleniyor.`
+    : 'Bu filtrelere uyan staj bulunamadı. Filtreleri değiştirip tekrar deneyin.';
+  ozet.classList.toggle('sonuc-yok', durum.kayitlar.length === 0);
+}
+
+// ---------------------------------------------------------------------
 // 11. Sekme yükleme
 // ---------------------------------------------------------------------
 // Açık sekmenin ihtiyaç duyduğu seçim listelerini ve kayıtları API'den çeker,
@@ -513,11 +695,12 @@ async function sekmeyiYukle({ formuYenile = true } = {}) {
   const istek = ++listeIstegi;
   const kaynakAdi = durum.kaynakAdi;
   const kaynak = KAYNAKLAR[kaynakAdi];
-  const pasifler = kaynakAdi === 'stajlar' && $('#pasif-stajlari-goster').checked;
-  const adres = `/api/${kaynakAdi}${pasifler ? '?pasifleri_goster=true' : ''}`;
+  const parametreler = kaynakAdi === 'stajlar' ? filtreParametreleri() : new URLSearchParams();
+  const adres = `/api/${kaynakAdi}${parametreler.size ? `?${parametreler}` : ''}`;
   const gerekenSecimler = new Set(
     [...kaynak.alanlar, ...kaynak.sutunlar].map((a) => a.kaynak).filter(Boolean),
   );
+  if (kaynakAdi === 'stajlar') FILTRE_SECIMLERI.forEach((ad) => gerekenSecimler.add(ad));
 
   try {
     const [kayitlar, ...secimListeleri] = await Promise.all([
@@ -536,6 +719,11 @@ async function sekmeyiYukle({ formuYenile = true } = {}) {
 
   if (formuYenile) formuCiz();
   tabloyuCiz();
+  if (kaynakAdi === 'stajlar') {
+    filtreListeleriniDoldur();
+    duzeyFiltresiniAyarla();
+    filtreOzetiniYaz();
+  }
 }
 
 function sekmeyiAc() {
@@ -570,6 +758,18 @@ async function baglantiyiKontrolEt() {
 $('#kayit-formu').addEventListener('submit', formuGonder);
 $('#iptal-butonu').addEventListener('click', () => { mesajGizle(); formuDoldur(null); });
 $('#pasif-stajlari-goster').addEventListener('change', () => { sekmeyiYukle({ formuYenile: false }); });
+$('#staj-filtre-formu').addEventListener('submit', (olay) => {
+  olay.preventDefault();
+  mesajGizle();
+  sekmeyiYukle({ formuYenile: false });
+});
+$('#filtre-temizle').addEventListener('click', () => {
+  $('#staj-filtre-formu').reset();
+  duzeyFiltresiniAyarla();
+  sekmeyiYukle({ formuYenile: false });
+});
+$('#filtre-yetkinlik').addEventListener('change', duzeyFiltresiniAyarla);
+$('#filtre-kategori').addEventListener('change', () => { filtreListeleriniDoldur(); duzeyFiltresiniAyarla(); });
 window.addEventListener('hashchange', sekmeyiAc);
 
 baglantiyiKontrolEt();
