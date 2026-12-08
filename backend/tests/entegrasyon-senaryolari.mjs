@@ -16,6 +16,36 @@
 //
 // Çalıştırma:
 //   node backend/tests/entegrasyon-senaryolari.mjs
+//
+// ---------------------------------------------------------------------
+// TEK TEK KURAL SINAMAKLA AKIŞ SINAMAK ARASINDAKİ FARK
+//
+// api-testleri.mjs her kuralı tek başına sınar: "Boş ad reddediliyor mu?",
+// "404 dönüyor mu?". Hepsi geçebilir ama kullanıcı yine de işini
+// bitiremeyebilir — çünkü adımlar arasındaki bağlantı kopuk olabilir.
+//
+// Bu dosya o yüzden AKIŞ sınar. Örnek S1: Firma temsilcisi önce sektör
+// listesini görür, firma ekler, eklediği firmayı staj formunda seçer, staj
+// ekler, stajı listede görür. Her adım bir öncekinin çıktısını kullanır.
+// Tek tek testler geçse bile bu zincir kopabilir.
+//
+// ÜÇ SONUÇ, VE "ENGELLENDİ" NEDEN AYRI BİR SONUÇ?
+//
+//   TAMAM       Bütün adımlar uygulama üzerinden tamamlandı
+//   HATALI      Bir adım yanlış sonuç verdi  -> bu bir HATADIR, düzeltilmeli
+//   ENGELLENDİ  Gereken uç nokta henüz yok   -> bu bir EKSİKTİR, yazılmalı
+//
+// Bu ayrım bilerek yapıldı. "Çalışmıyor" ile "henüz yazılmamış" aynı şey
+// değildir ve rapora aynı şekilde yazılamaz. Hatalı olan düzeltilir;
+// engellenen ise plana alınır. Karıştırılırsa ya var olmayan bir hata
+// aranır ya da gerçek bir eksik gözden kaçar.
+//
+// BU AYRIMIN İŞE YARADIĞI YER: 3. haftada bu betik 9 senaryodan 6'sını
+// ENGELLENDİ olarak işaretledi, HATALI hiç çıkmadı. Yani yazılmış olan her
+// şey doğru çalışıyordu; eksik olan, hazır SQL sorgularının API uçlarına
+// bağlanmamış olmasıydı. Bu tespit doğrudan bir sonraki işin ne olduğunu
+// gösterdi (docs/10, 6. bölümdeki öncelik listesi).
+// ---------------------------------------------------------------------
 // =====================================================================
 
 const ADRES = process.env.API_ADRES ?? 'http://127.0.0.1:3000';

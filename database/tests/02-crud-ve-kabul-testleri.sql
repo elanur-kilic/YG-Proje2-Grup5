@@ -24,6 +24,43 @@
 --   psql -v ON_ERROR_STOP=1 -d <veritabani> -f database/tests/02-crud-ve-kabul-testleri.sql
 --
 -- Betik sonunda ROLLBACK eder; örnek veri bozulmaz.
+--
+-- ---------------------------------------------------------------------
+-- BU DOSYA NE YAPIYOR?
+--
+-- 01 numaralı dosya "hatalı veri giremiyor" der. Bu dosya ise "doğru veri
+-- giriyor ve gereksinimler beklenen sonucu üretiyor" der. İkisi birlikte
+-- resmin tamamını verir: Biri olmadan diğeri yanıltıcı olur. (Hiçbir şeyi
+-- kabul etmeyen bir veri tabanı da 01'in bütün testlerini geçerdi.)
+--
+-- Burada kabul kriterleri (AC) doğrudan SQL'e çevriliyor. Örnek, AC-08.1
+-- şöyle yazılmış:
+--
+--   "Java min 3, SQL min 3, Git min 2 isteyen staj ile Java 4, SQL 2
+--    düzeyindeki öğrenci karşılaştırıldığında Java karşılanan, SQL düzeyi
+--    yetersiz, Git eksik olarak listelenir."
+--
+-- D bölümündeki TC-08.1a/b/c tam olarak bunu sorguluyor ve üç durumu da
+-- karşılaştırıyor. Yani kriter metni ile test arasında birebir karşılık var;
+-- bir kriter değişirse hangi testin güncelleneceği bellidir.
+--
+-- TESTLERİN YAZIMINDA UYULAN İKİ KURAL:
+--
+-- 1. Beklenen değer, gerçekleşen değerden BAĞIMSIZ hesaplanır.
+--    Aynı sorguyu iki kez çalıştırıp birbiriyle karşılaştırmak hiçbir şey
+--    kanıtlamaz; kod bozuk olsa bile iki taraf aynı çıkar. Bu dosyada bir
+--    test tam olarak bu hataya düşmüştü: TC-09.6a koşulu
+--    "aktif_mi AND aktif_mi IS NOT TRUE" idi — mantık çelişkisi olduğu için
+--    veriden bağımsız her zaman 0 dönüyordu, yani filtre tamamen kaldırılsa
+--    bile test geçerdi. PR #17 incelemesinde yakalandı ve yeniden yazıldı
+--    (E bölümüne bakınız). Testin geçmesi yetmez, doğru şeyi sınaması gerekir.
+--
+-- 2. Sabit kimlik numarası yazılmaz.
+--    Testler kayıtları "ogrenci_no = 900001" gibi iş anahtarlarıyla bulur,
+--    "ogrenci_id = 1" gibi iç kimliklerle değil. Baştaki `kimlik` görünümü
+--    bu çevirmeyi tek yerde yapar. Böylece örnek veri değişse de testler
+--    çalışmaya devam eder.
+-- ---------------------------------------------------------------------
 -- =====================================================================
 
 \set ON_ERROR_STOP on

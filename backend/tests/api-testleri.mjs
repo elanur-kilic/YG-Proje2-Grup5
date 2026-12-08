@@ -21,6 +21,37 @@
 //
 // Betik oluşturduğu her kaydı sonunda siler (temizlik bölümü). Örnek veri
 // üzerinde kalıcı değişiklik bırakmaz.
+//
+// ---------------------------------------------------------------------
+// NEDEN AYRI BİR API TEST DOSYASI VAR?
+//
+// Veri tabanı testleri (01 ve 02) kuralın veri tabanında çalıştığını
+// gösteriyor. Ama kullanıcı veri tabanıyla konuşmuyor; uygulamayla
+// konuşuyor. Arada bir çeviri katmanı var ve o katman bozulabilir:
+//
+//   * Veri tabanı kaydı reddeder ama uygulama bunu 500 "sunucu hatası"
+//     diye gösterirse, kullanıcı neyi yanlış yaptığını anlamaz (NFR-04).
+//   * Veri tabanı "ck_staj_sehir ihlal edildi" der; uygulamanın bunu
+//     "sehir" alanına çevirip formda o alanın yanında göstermesi gerekir.
+//   * Veri tabanı silmeyi engeller ama uygulamanın "bu firmaya bağlı 3
+//     staj var" diye SAYIYI da söylemesi isteniyor (AC-05.3).
+//
+// Bu dosya tam olarak o çeviriyi sınar: Doğru HTTP durum kodu dönüyor mu,
+// doğru alan işaretleniyor mu, mesaj Türkçe ve anlaşılır mı.
+//
+// ÖRNEK — TC-API-02e: Staj şehrine '   ' gönderiliyor. Zincir şu:
+//   form -> API -> veri tabanı (ck_staj_sehir reddeder)
+//        -> API hatayı 'sehir' alanına eşler -> 400 + alan adı
+// Zincirin herhangi bir halkası kopsa test kalır.
+//
+// NEDEN NODE İLE YAZILDI, POWERSHELL/BASH İLE DEĞİL?
+// Ekipte hem Windows hem macOS kullanılıyor. Node zaten projenin bağımlılığı
+// ve 22. sürümden beri `fetch` içinde geliyor; ek paket kurulmadan herkeste
+// aynı şekilde çalışıyor.
+//
+// ÇIKIŞ KODU: Tüm testler geçerse 0, bir tanesi bile kalırsa 1 döner.
+// Böylece ileride otomatik çalıştırılmak istenirse (CI) hazırdır.
+// ---------------------------------------------------------------------
 // =====================================================================
 
 const ADRES = process.env.API_ADRES ?? 'http://127.0.0.1:3000';
