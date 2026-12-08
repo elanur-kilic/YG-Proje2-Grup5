@@ -47,6 +47,7 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 | [06-test-plani.md](docs/06-test-plani.md) | Test planı, pozitif/negatif senaryolar, gereksinim incelemesi |
 | [07-veri-butunlugu-kontrol-listesi.md](docs/07-veri-butunlugu-kontrol-listesi.md) | 50 maddelik bütünlük kontrol listesi, ilişki denetimi |
 | [08-test-sonuclari.md](docs/08-test-sonuclari.md) | Veri tabanı test sonuçları ve açık bulgular |
+| [09-sorgular.md](docs/09-sorgular.md) | JOIN sorguları, filtre senaryoları, karşılaştırma ve rapor sorguları (3. hafta) |
 | [10-api-test-sonuclari.md](docs/10-api-test-sonuclari.md) | API testleri ve entegrasyon turu sonuçları (3. hafta) |
 | [11-parametreli-sorgu-ve-veri-incelemesi.md](docs/11-parametreli-sorgu-ve-veri-incelemesi.md) | SQL enjeksiyonu ve sentetik veri incelemesi (NFR-05, NFR-06) |
 | [12-izlenebilirlik-matrisi.md](docs/12-izlenebilirlik-matrisi.md) | Gereksinim – test – sonuç matrisi |
