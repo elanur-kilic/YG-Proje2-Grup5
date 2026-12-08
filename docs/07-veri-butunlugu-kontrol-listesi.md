@@ -27,6 +27,15 @@ Kontrol üç kaynağın karşılaştırılmasıyla yapıldı:
 
 ## 2. ER diyagramı ve kardinalite denetimi
 
+> **Güncelleme (firma–sektör çoktan çoğa):** Bu bölüm 2. haftadaki şemanın
+> denetimidir. Sonrasında öğretim elemanının geri bildirimiyle Firma–Sektör
+> ilişkisi 1 : N'den **M : N**'ye çevrildi: `firma.sektor_id` kaldırıldı,
+> `firma_sektor (firma_id, sektor_id)` ara tablosu eklendi, `staj` tablosuna
+> `sektor_id` ve bileşik yabancı anahtar `fk_staj_firma_sektor` eklendi. Aşağıda
+> `firma.sektor_id`, "stajda `sektor_id` yok" ve 8 tablo/7 FK geçen satırlar o
+> tarihteki durumu anlatır. Güncel yapı: [04-iliskisel-sema.md](04-iliskisel-sema.md),
+> [er-sema.md](er-sema.md); yeni kurallar TC-05.4–TC-05.9 ve TC-API-20a–f ile sınanır.
+
 ### 2.1 Denetimin durumu
 
 [Issue #1](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/1) (P2-04,

@@ -126,6 +126,11 @@ kalır · Düşük = belirsiz, karar gerekir.
 - `staj` tablosunda `sektor_id` bulunmaması (geçişli bağımlılığın önlenmesi)
   AC-05.4 testiyle doğrulandı: Firmanın sektörü değişince stajın sektörü de
   anında değişiyor, ikinci bir güncelleme gerekmiyor.
+  > **Güncelleme:** Öğretim elemanının geri bildirimiyle firma–sektör ilişkisi
+  > çoktan çoğa yapıldı (`firma_sektor`). Stajın sektörü artık firmadan
+  > türetilemediği için `staj.sektor_id` eklendi ve bileşik yabancı anahtarla
+  > (`fk_staj_firma_sektor`) firmanın sektörlerine bağlandı. AC-05.4 buna göre
+  > yeniden yazıldı; testleri TC-05.4–TC-05.9 ve TC-API-20a–f.
 - AC-08.1'deki sayısal örnek (Java 4 / SQL 2 / Git yok → %33) doğrudan teste
   çevrilebilecek kadar belirgin yazılmış.
 

@@ -16,7 +16,7 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 ## 1. Adlandırma kuralları
 
 - Tablo ve alan adları **küçük harf, Türkçe karaktersiz ve alt çizgili** yazılır (`ogrenci_yetkinlik`, `son_basvuru_tarihi`). Bazı veri tabanları ve araçlar `ö`, `ç`, `ş` gibi karakterleri tanımlayıcılarda sorunlu işler.
-- Her tablonun birincil anahtarı `<tablo>_id` biçimindedir. Yabancı anahtar, başvurduğu alanla aynı adı taşır (`firma.sektor_id` → `sektor.sektor_id`).
+- Her tablonun birincil anahtarı `<tablo>_id` biçimindedir. Yabancı anahtar, başvurduğu alanla aynı adı taşır (`staj.firma_id` → `firma.firma_id`).
 - Veri türleri PostgreSQL türleriyle yazılmıştır. "Otomatik artan" alanlar `GENERATED ALWAYS AS IDENTITY` ile tanımlanır. Bu alanlara elle değer verilemez, değeri veri tabanı üretir.
 
 ## 2. Varlık listesi
@@ -51,12 +51,22 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | Alan | Veri türü | Anahtar | Zorunlu | Kısıt / varsayılan | Açıklama | Örnek |
 | --- | --- | --- | --- | --- | --- | --- |
 | `firma_id` | INTEGER | PK | Evet | Otomatik artan | Firma kimliği | 1 |
-| `sektor_id` | INTEGER | FK → `sektor` | Evet | ON DELETE RESTRICT | Firmanın sektörü | 1 |
 | `ad` | VARCHAR(120) | UQ | Evet | Boş olamaz, büyük/küçük harf duyarsız benzersiz | Firma adı (sentetik) | Örnek Yazılım A.Ş. |
 | `sehir` | VARCHAR(60) | | Evet | Boş olamaz | Firmanın bulunduğu şehir | Trabzon |
 | `web_sitesi` | VARCHAR(200) | | Hayır | | Web adresi | ornekyazilim.example |
 | `eposta` | VARCHAR(120) | | Hayır | Boş bırakılabilir, doluysa `x@y` biçiminde | İletişim e-postası | ik@ornekyazilim.example |
 | `olusturma_tarihi` | TIMESTAMP | | Evet | Varsayılan: şimdiki zaman | Kaydın oluşturulma anı | 2026-12-01 10:00 |
+
+Firmanın sektörleri `firma` tablosunda değil, `firma_sektor` ara tablosunda tutulur (3.2a).
+
+### 3.2a `firma_sektor`
+
+| Alan | Veri türü | Anahtar | Zorunlu | Kısıt / varsayılan | Açıklama | Örnek |
+| --- | --- | --- | --- | --- | --- | --- |
+| `firma_id` | INTEGER | PK, FK → `firma` | Evet | ON DELETE CASCADE | Firma | 1 |
+| `sektor_id` | INTEGER | PK, FK → `sektor` | Evet | ON DELETE RESTRICT | Firmanın faaliyet gösterdiği sektör | 1 |
+
+Birincil anahtar **bileşiktir**: `(firma_id, sektor_id)`. Aynı sektör bir firmaya iki kez bağlanamaz. Örnek: Örnek Yazılım A.Ş. hem Finans (1) hem E-ticaret (4) sektöründedir.
 
 ### 3.3 `staj`
 
@@ -64,6 +74,7 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | --- | --- | --- | --- | --- | --- | --- |
 | `staj_id` | INTEGER | PK | Evet | Otomatik artan | Staj kimliği | 1 |
 | `firma_id` | INTEGER | FK → `firma` | Evet | ON DELETE RESTRICT | Stajı açan firma | 1 |
+| `sektor_id` | INTEGER | FK → `firma_sektor` (`firma_id`, `sektor_id`) | Evet | ON DELETE RESTRICT | İlanın ait olduğu sektör; firmanın sektörlerinden biri | 1 |
 | `baslik` | VARCHAR(120) | | Evet | Boş olamaz | Pozisyon başlığı | Backend Stajyeri |
 | `aciklama` | TEXT | | Hayır | | Pozisyon açıklaması | Java ile REST API geliştirme |
 | `sehir` | VARCHAR(60) | | Hayır | Uzaktan stajda boş bırakılabilir (NULL), doluysa yalnızca boşluktan oluşamaz | Stajın yapılacağı şehir | Trabzon |
@@ -75,7 +86,7 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | `aktif_mi` | BOOLEAN | | Evet | Varsayılan: doğru | İlan yayında mı | true |
 | `olusturma_tarihi` | TIMESTAMP | | Evet | Varsayılan: şimdiki zaman | Kaydın oluşturulma anı | 2026-12-01 10:05 |
 
-> `staj` tablosunda `sektor_id` **yoktur**. Stajın sektörü firması üzerinden bulunur (`staj → firma → sektor`). Aynı bilgiyi iki yerde tutmak, firmanın sektörü değiştiğinde tutarsızlık doğurur (bkz. AC-05.4 ve [normalizasyon analizi, 5. bölüm](05-normalizasyon.md)).
+> Bir firma birden fazla sektörde olabildiği için stajın sektörü firmasından tek başına çıkarılamaz; bu yüzden `staj.sektor_id` tutulur. Bileşik yabancı anahtar `(firma_id, sektor_id) → firma_sektor`, stajın yalnızca firmanın faaliyet gösterdiği bir sektöre açılabilmesini veri tabanı düzeyinde garanti eder (AC-05.4). Bu bir geçişli bağımlılık değildir, çünkü `firma_id` sektörü belirlemez ([normalizasyon analizi, 5. bölüm](05-normalizasyon.md)).
 
 ### 3.4 `kategori`
 
@@ -134,13 +145,14 @@ Birincil anahtar **bileşiktir**: `(staj_id, yetkinlik_id)` (AC-07.2).
 
 | İlişki | Kardinalite | Nasıl kurulur | Silme davranışı | Gerekçe |
 | --- | --- | --- | --- | --- |
-| Sektör – Firma | 1 : N | `firma.sektor_id` | RESTRICT | Firması olan sektör silinirse firmalar sektörsüz kalır |
+| Sektör – Firma | **M : N** | `firma_sektor` ara tablosu | Firma silinince CASCADE, sektör silinince RESTRICT | Bir firma birden fazla sektörde faaliyet gösterebilir. Bağlantı firmaya aittir; firması olan sektör ise silinemez |
+| Sektör – Staj | 1 : N | `staj.sektor_id`, bileşik FK ile `firma_sektor`'e | RESTRICT | Stajın sektörü firmanın sektörlerinden biri olmalı; stajı olan sektör firmadan çıkarılamaz (AC-05.5) |
 | Firma – Staj | 1 : N | `staj.firma_id` | RESTRICT | Stajları olan firma yanlışlıkla silinmesin (API'deki `409`) |
 | Kategori – Yetkinlik | 1 : N | `yetkinlik.kategori_id` | RESTRICT | Yetkinlikler kategorisiz kalmasın |
 | Öğrenci – Yetkinlik | **M : N** | `ogrenci_yetkinlik` ara tablosu | Öğrenci silinince CASCADE, yetkinlik silinince RESTRICT | Öğrencinin yetkinlik kayıtları öğrenciye aittir. Kullanılan yetkinlik ise sözlükten silinmemeli |
 | Staj – Yetkinlik | **M : N** | `staj_yetkinlik` ara tablosu | Staj silinince CASCADE, yetkinlik silinince RESTRICT | Beklenti kayıtları staja aittir |
 
-**Katılım:** Her firmanın bir sektörü, her stajın bir firması ve her yetkinliğin bir kategorisi olmak zorundadır (zorunlu katılım). Bir sektörün hiç firması, bir firmanın hiç stajı, bir öğrencinin hiç yetkinliği olmayabilir (isteğe bağlı katılım).
+**Katılım:** Her firmanın en az bir sektörü (uygulama ve API düzeyinde zorunlu), her stajın bir firması ve bir sektörü ve her yetkinliğin bir kategorisi olmak zorundadır (zorunlu katılım). Bir sektörün hiç firması, bir firmanın hiç stajı, bir öğrencinin hiç yetkinliği olmayabilir (isteğe bağlı katılım).
 
 Kavramsal ER diyagramı (P2-04) bu tablo esas alınarak çizilir: [Issue #1](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/1).
 

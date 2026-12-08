@@ -77,7 +77,7 @@ Biçim: *"Bir [persona] olarak, [ne] istiyorum, böylece [neden]."*
 3. Sistem profili kategori bazında özetler (FR-13).
 
 **S2 · Staj / pozisyon beklentisi** (US-05, US-06)
-1. Firma kaydı (yoksa) oluşturulur ve bir sektöre bağlanır.
+1. Firma kaydı (yoksa) oluşturulur ve faaliyet gösterdiği bir veya birden fazla sektöre bağlanır.
 2. Staj pozisyonu oluşturulur.
 3. Pozisyonun beklediği yetkinlikler ve minimum düzeyler eklenir. Kayıtlar veri tabanında saklanır.
 

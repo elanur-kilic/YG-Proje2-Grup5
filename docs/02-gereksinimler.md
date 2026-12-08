@@ -73,12 +73,13 @@ Sistem sektörleri (ör. Finans, Sağlık, Oyun, E-ticaret) eklemeyi, listelemey
 - **AC-04.3** Bağlı firması olan bir sektör silinemez ve kullanıcıya bağlı firma sayısı gösterilir.
 
 ### FR-05 · Firma yönetimi
-Sistem firma kaydı oluşturmayı, listelemeyi, görüntülemeyi, güncellemeyi ve silmeyi sağlamalıdır. Her firma bir sektöre bağlıdır.
+Sistem firma kaydı oluşturmayı, listelemeyi, görüntülemeyi, güncellemeyi ve silmeyi sağlamalıdır. Bir firma bir veya birden fazla sektörde faaliyet gösterebilir.
 
-- **AC-05.1** Ad, sektör ve şehir girilerek kaydedilen firma listede görünür. Ad, sektör veya şehir boşsa (yalnızca boşluk içeriyorsa da) kayıt oluşmaz. Aynı adla ikinci firma kaydedilemez (büyük/küçük harf farkı aynı ad sayılır).
+- **AC-05.1** Ad, en az bir sektör ve şehir girilerek kaydedilen firma listede görünür. Ad veya şehir boşsa ya da hiç sektör seçilmemişse (yalnızca boşluk içeriyorsa da) kayıt oluşmaz. Aynı adla ikinci firma kaydedilemez (büyük/küçük harf farkı aynı ad sayılır).
 - **AC-05.2** Var olmayan bir sektör kimliğiyle firma kaydı veri tabanı tarafından reddedilir.
 - **AC-05.3** Bağlı stajı olan bir firma silinmek istendiğinde silme engellenir ve "Bu firmaya bağlı N staj var" mesajı gösterilir (API taslağındaki `409` yanıtı).
-- **AC-05.4** Firmanın sektörü değiştirildiğinde, o firmanın tüm stajları filtrelemede yeni sektör altında görünür.
+- **AC-05.4** Bir firma birden fazla sektöre bağlanabilir ve her birinin listesinde görünür. Staj açılırken firmanın sektörlerinden biri seçilir; firmanın faaliyet göstermediği bir sektörde staj açılamaz.
+- **AC-05.5** Firmanın bir sektöründe stajı varsa o sektör firmadan çıkarılamaz ve kullanıcıya bu sektördeki staj sayısı gösterilir.
 
 ### FR-06 · Staj pozisyonu yönetimi
 Sistem bir firmaya bağlı staj pozisyonu oluşturmayı, listelemeyi, görüntülemeyi, güncellemeyi ve silmeyi sağlamalıdır.
@@ -187,5 +188,5 @@ Bir öğrenci, bir yetkinlikte **eksik** sayılır: Yetkinliğe hiç sahip deği
 
 1. **Hedef yetkinlik takibi:** Hoca belgesinde öğrencinin "geliştirmek istediği alanları takip etmesi" bekleniyor. Şu an bunu FR-08'deki eksik yetkinlik listesi karşılıyor. İstenirse 3. haftada `ogrenci_yetkinlik` tablosuna "hedef düzey" alanı ya da hocanın önerdiği isteğe bağlı "düzey geçmişi" tablosu eklenebilir.
 2. **Kimlik doğrulama:** Giriş/rol sistemi bu sürümde kapsam dışı kabul edildi. Ekip eklemek isterse yeni FR yazılmalıdır.
-3. **Firma–sektör ilişkisi:** Her firma tek bir sektöre bağlı kabul edildi. Bir firma birden çok sektörde olabilirse ara tablo gerekir.
+3. **Firma–sektör ilişkisi:** İlk sürümde her firma tek bir sektöre bağlıydı. Öğretim elemanının "bir firma birden fazla sektörde olabilir" geri bildirimi üzerine ilişki çoktan çoğa yapıldı (`firma_sektor` ara tablosu). Bir stajın hangi sektöre ait olduğu artık firmasından tek başına çıkarılamadığı için stajın sektörü stajda tutulur ve firmanın sektörlerinden biri olmak zorundadır.
 4. **FR-12'deki "eksik" tanımı:** Sektördeki ilanların istediği en düşük minimum düzey esas alındı. Aynı tanım AC-08.5'te de kullanılır. Ekip en yüksek veya ortalama düzeyi tercih ederse iki kabul kriteri birlikte güncellenmelidir.

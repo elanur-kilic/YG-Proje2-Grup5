@@ -4,7 +4,7 @@
 **Hazırlayan:** Muhammet Cihan Bayram (Analist)
 **Sürüm:** v1 · 2. hafta
 
-Bu belge, [ilişkisel şemadaki](04-iliskisel-sema.md) 8 tablonun neden bu şekilde ayrıldığını gösterir. Analiz, verinin hiç düzenlenmemiş halinden başlar ve 1NF, 2NF, 3NF adımlarıyla son şemaya ulaşır.
+Bu belge, [ilişkisel şemadaki](04-iliskisel-sema.md) 9 tablonun neden bu şekilde ayrıldığını gösterir. Analiz, verinin hiç düzenlenmemiş halinden başlar ve 1NF, 2NF, 3NF adımlarıyla son şemaya ulaşır.
 
 ## 0. Kavramlar
 
@@ -12,7 +12,7 @@ Bu belge, [ilişkisel şemadaki](04-iliskisel-sema.md) 8 tablonun neden bu şeki
 | --- | --- | --- |
 | **İşlevsel bağımlılık (FD)** `X → Y` | X'in değeri biliniyorsa Y'nin değeri tek türlü belirlenir. | `firma_id → sehir`: Firmayı bilirsen şehri bellidir. |
 | **Kısmi bağımlılık** | Bileşik anahtarın yalnızca bir parçasına bağımlılık. 2NF bunu yasaklar. | Anahtar `(staj_id, yetkinlik_id)` iken `baslik` yalnızca `staj_id`'ye bağlıdır. |
-| **Geçişli bağımlılık** | Anahtar olmayan bir alanın, anahtar olmayan başka bir alan üzerinden anahtara bağlanması. 3NF bunu yasaklar. | `staj_id → firma_id → sektor_id`: Stajın sektörü firması üzerinden belirlenir. |
+| **Geçişli bağımlılık** | Anahtar olmayan bir alanın, anahtar olmayan başka bir alan üzerinden anahtara bağlanması. 3NF bunu yasaklar. | `staj_id → firma_ad → firma_sehir`: Firmanın şehri, stajdan firma adı üzerinden belirlenir (2NF'deki `staj_2nf` tablosunda). |
 | **1NF** | Her hücrede tek (atomik) değer, tekrarlayan grup yok, her satır bir anahtarla ayırt edilir. | |
 | **2NF** | 1NF + anahtar olmayan her alan anahtarın **tamamına** bağlı. | |
 | **3NF** | 2NF + anahtar olmayan alanlar birbirine bağlı değil, yalnızca anahtara bağlı. | |
@@ -75,8 +75,8 @@ Aşağıdaki bağımlılıklar yalnızca örnek tablolardaki sütunları değil,
 
 | No | İşlevsel bağımlılık | Açıklama |
 | --- | --- | --- |
-| FD-1 | `staj_id → firma_id, baslik, aciklama, sehir, calisma_sekli, kontenjan, baslangic_tarihi, bitis_tarihi, son_basvuru_tarihi, aktif_mi, olusturma_tarihi` | Bir stajın bilgileri stajın kendisine bağlıdır |
-| FD-2 | `firma_id → sektor_id, ad, sehir, web_sitesi, eposta, olusturma_tarihi` | Firma bilgileri firmaya bağlıdır |
+| FD-1 | `staj_id → firma_id, sektor_id, baslik, aciklama, sehir, calisma_sekli, kontenjan, baslangic_tarihi, bitis_tarihi, son_basvuru_tarihi, aktif_mi, olusturma_tarihi` | Bir stajın bilgileri stajın kendisine bağlıdır |
+| FD-2 | `firma_id → ad, sehir, web_sitesi, eposta, olusturma_tarihi` | Firma bilgileri firmaya bağlıdır. Sektör bu listede **yoktur**: Bir firma birden fazla sektörde olabildiği için `firma_id` sektörü tek türlü belirlemez |
 | FD-3 | `sektor_id → ad, aciklama` | Sektör adı sektöre bağlıdır |
 | FD-4 | `yetkinlik_id → kategori_id, ad, aciklama` | Her yetkinliğin tek kategorisi vardır |
 | FD-5 | `kategori_id → ad` | Kategori adı kategoriye bağlıdır |
@@ -88,6 +88,8 @@ Aşağıdaki bağımlılıklar yalnızca örnek tablolardaki sütunları değil,
 
 **Bağımlılık olmayanlar da önemlidir:**
 - `staj.sehir` ile `firma.sehir` farklı bilgilerdir. Firma Trabzon'da olabilir, stajı İstanbul şubesinde yapılabilir. Bu yüzden `staj.sehir` bir geçişli bağımlılık değil, staja ait bağımsız bir bilgidir ve `staj` tablosunda kalır.
+- `firma_id → sektor_id` bağımlılığı **yoktur** (firma ↔ sektör çoktan çoğa). Bu yüzden firmanın sektörleri `firma_sektor (firma_id, sektor_id)` ara tablosuna ayrılır; tablonun anahtarı iki alanın tamamıdır ve anahtar dışı alanı yoktur.
+- `staj.sektor_id`, stajın hangi sektöre ait olduğunu belirtir ve yalnızca `staj_id`'ye bağlıdır (FD-1). Firmadan türetilemediği için geçişli bağımlılık değildir.
 - `min_duzey` yalnızca yetkinliğe bağlı değildir. Aynı "SQL" yetkinliği bir stajda 3, diğerinde 4 olarak istenebilir. Bu nedenle `yetkinlik` tablosuna değil, ara tabloya aittir.
 
 ## 4. İkinci normal form (2NF)
@@ -129,18 +131,18 @@ R2 →  ogrenci            (ogrenci_id, ogrenci_no, ad, soyad, eposta, bolum, si
 | Tablo | Geçişli bağımlılık | Sorun |
 | --- | --- | --- |
 | `staj_2nf` | `staj_id → firma_ad → firma_sehir` | Firma şehri her stajda tekrar eder (güncelleme anomalisi) |
-| `staj_2nf` | `staj_id → firma_ad → sektor_ad` | Firmanın sektörü her stajda tekrar eder. Bir sektördeki son staj silinince o sektörün bilgisi de kaybolur |
-| `firma` (ilk ayrıştırmadan sonra) | `firma_id → sektor_ad → sektor_aciklama` | Sektör açıklaması her firmada tekrar eder |
+| `staj_2nf` | `staj_id → sektor_ad → sektor_aciklama` | Sektör açıklaması her stajda tekrar eder. Bir sektördeki son staj silinince o sektörün bilgisi de kaybolur |
 
 **Yapılan:** Geçişli bağımlılıklar kendi tablolarına çıkarıldı ve yerlerine FK bırakıldı:
 
 ```text
-staj_2nf  →  staj   (staj_id, firma_id → firma, baslik, sehir, calisma_sekli, ...)
-             firma  (firma_id, sektor_id → sektor, ad, sehir, ...)
-             sektor (sektor_id, ad, aciklama)
+staj_2nf  →  staj         (staj_id, firma_id → firma, (firma_id, sektor_id) → firma_sektor, baslik, sehir, ...)
+             firma        (firma_id, ad, sehir, ...)
+             firma_sektor ((firma_id, sektor_id))      -- firmanın faaliyet gösterdiği sektörler (M : N)
+             sektor       (sektor_id, ad, aciklama)
 ```
 
-**Sonuç:** Firma şehri ve sektörü tek yerde tutulur (güncelleme anomalisi çözüldü). Firma, stajı olmadan da var olabilir. Son stajı silinse bile firma ve sektör korunur (silme anomalisi çözüldü).
+**Sonuç:** Firma şehri ve sektör bilgileri tek yerde tutulur (güncelleme anomalisi çözüldü). Bir firma birden fazla sektörde olabildiği için firmanın sektörleri tek bir FK ile değil, `firma_sektor` ara tablosuyla tutulur. Firma, stajı olmadan da var olabilir. Son stajı silinse bile firma ve sektör korunur (silme anomalisi çözüldü).
 
 **`yetkinlik_2nf (yetkinlik_id, ad, kategori_ad)` zaten 3NF'dedir.** `kategori_ad` doğrudan anahtara bağlıdır, arada başka bir alan yoktur. Kategorinin `kategori` tablosuna ayrılması normalizasyon zorunluluğu değil, bilinçli bir **tasarım kararıdır** (bkz. 7. bölüm). Bu ayrım sayesinde "Veri Tabanı" / "Veritabanı" gibi yazım farkları önlenir ve kategori filtrede seçim listesi olarak kullanılır:
 
@@ -149,7 +151,7 @@ yetkinlik_2nf  →  yetkinlik (yetkinlik_id, kategori_id → kategori, ad, acikl
                   kategori  (kategori_id, ad)
 ```
 
-> Bu yüzden `staj` tablosunda `sektor_id` alanı **yoktur**. Stajın sektörü `staj → firma → sektor` yolundan bulunur. `staj` içine ayrıca `sektor_id` koymak, `staj_id → firma_id → sektor_id` geçişli bağımlılığını geri getirir. Firmanın sektörü değiştiğinde iki yerdeki bilgi çelişebilir.
+> **Neden `staj` tablosunda `sektor_id` var?** İlk sürümde her firmanın tek sektörü vardı ve stajın sektörü `staj → firma → sektor` yolundan bulunuyordu; o modelde `staj.sektor_id` geçişli bağımlılık olurdu. Öğretim elemanının geri bildirimiyle bir firma birden fazla sektörde olabildiğinde bu yol tek bir sektör vermez: Finans ve E-ticaret'te çalışan bir firmanın ilanı bunlardan birine aittir. Bu bilgi yalnızca stajın kendisine bağlıdır (FD-1), dolayısıyla 3NF'yi bozmaz. Tutarlılığı bileşik yabancı anahtar sağlar: `(firma_id, sektor_id) → firma_sektor`, stajın yalnızca firmanın sektörlerinden birine açılmasına izin verir.
 
 ## 6. Son şema: Normal form gerekçe tablosu
 
@@ -158,8 +160,9 @@ yetkinlik_2nf  →  yetkinlik (yetkinlik_id, kategori_id → kategori, ad, acikl
 | `sektor` | `sektor_id` | FD-3 | ✓ | ✓ | ✓ | Tek alanlı anahtar, kısmi bağımlılık olamaz. `ad` ve `aciklama` yalnızca anahtara bağlı |
 | `kategori` | `kategori_id` | FD-5 | ✓ | ✓ | ✓ | Tek anahtar dışı alan (`ad`) |
 | `yetkinlik` | `yetkinlik_id` | FD-4 | ✓ | ✓ | ✓ | Kategori adı ayrı tabloda. Burada yalnızca FK var |
-| `firma` | `firma_id` | FD-2 | ✓ | ✓ | ✓ | Sektör adı ayrı tabloda. `sehir`, `eposta` firmanın kendi bilgisi |
-| `staj` | `staj_id` | FD-1 | ✓ | ✓ | ✓ | Firma ve sektör bilgisi FK ile. `sehir` staja ait bağımsız bilgi |
+| `firma` | `firma_id` | FD-2 | ✓ | ✓ | ✓ | Sektörler ayrı tabloda. `sehir`, `eposta` firmanın kendi bilgisi |
+| `firma_sektor` | `(firma_id, sektor_id)` | — | ✓ | ✓ | ✓ | Anahtar dışı alan yok; yalnızca firma ↔ sektör bağlantısını tutar |
+| `staj` | `staj_id` | FD-1 | ✓ | ✓ | ✓ | Firma ve sektör bilgisi FK ile. `sektor_id` stajın kendi bilgisi (firmadan türetilemez). `sehir` staja ait bağımsız bilgi |
 | `ogrenci` | `ogrenci_id` | FD-7, FD-8 | ✓ | ✓ | ✓ | `ad`/`soyad` ayrıldı (atomik). Aday anahtarlar UNIQUE ile korunuyor |
 | `ogrenci_yetkinlik` | `(ogrenci_id, yetkinlik_id)` | FD-9 | ✓ | ✓ | ✓ | `duzey` anahtarın tamamına bağlı. Öğrenci ve yetkinlik bilgisi tekrarlanmıyor |
 | `staj_yetkinlik` | `(staj_id, yetkinlik_id)` | FD-6 | ✓ | ✓ | ✓ | `min_duzey` anahtarın tamamına bağlı |

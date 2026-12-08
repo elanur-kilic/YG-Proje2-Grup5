@@ -14,8 +14,9 @@ Gösterim: Her tablonun ilk alanı birincil anahtardır (PK). İç içe parantez
 sektor            (sektor_id, ad [UQ], aciklama)
 kategori          (kategori_id, ad [UQ])
 yetkinlik         (yetkinlik_id, kategori_id → kategori, ad [UQ], aciklama)
-firma             (firma_id, sektor_id → sektor, ad [UQ], sehir, web_sitesi, eposta, olusturma_tarihi)
-staj              (staj_id, firma_id → firma, baslik, aciklama, sehir, calisma_sekli, kontenjan,
+firma             (firma_id, ad [UQ], sehir, web_sitesi, eposta, olusturma_tarihi)
+firma_sektor      ((firma_id → firma, sektor_id → sektor))
+staj              (staj_id, firma_id → firma, (firma_id, sektor_id) → firma_sektor, baslik, aciklama, sehir, calisma_sekli, kontenjan,
                    baslangic_tarihi, bitis_tarihi, son_basvuru_tarihi, aktif_mi, olusturma_tarihi)
 ogrenci           (ogrenci_id, ogrenci_no [UQ], ad, soyad, eposta [UQ], bolum, sinif, olusturma_tarihi)
 ogrenci_yetkinlik ((ogrenci_id → ogrenci, yetkinlik_id → yetkinlik), duzey, guncelleme_tarihi)
@@ -27,15 +28,16 @@ staj_yetkinlik    ((staj_id → staj, yetkinlik_id → yetkinlik), min_duzey, zo
 | `sektor` | **sektor_id** | — | `ad` |
 | `kategori` | **kategori_id** | — | `ad` |
 | `yetkinlik` | **yetkinlik_id** | *kategori_id* | `ad` |
-| `firma` | **firma_id** | *sektor_id* | `ad` |
-| `staj` | **staj_id** | *firma_id* | — |
+| `firma` | **firma_id** | — | `ad` |
+| `firma_sektor` | **(firma_id, sektor_id)** | *firma_id*, *sektor_id* | — |
+| `staj` | **staj_id** | *firma_id*, *(firma_id, sektor_id)* | — |
 | `ogrenci` | **ogrenci_id** | — | `ogrenci_no`, `eposta` |
 | `ogrenci_yetkinlik` | **(ogrenci_id, yetkinlik_id)** | *ogrenci_id*, *yetkinlik_id* | — |
 | `staj_yetkinlik` | **(staj_id, yetkinlik_id)** | *staj_id*, *yetkinlik_id* | — |
 
 **Neden yapay (surrogate) anahtar?** Asıl tablolarda PK olarak otomatik artan bir tamsayı (`*_id`) kullanılır. Ad, okul numarası gibi doğal anahtarlar değişebilir. Bunlar değişince bağlı tüm FK'lerin de güncellenmesi gerekir. Doğal anahtarlar yine de `UNIQUE` ile korunur, yani tekrar kayıt engellenir.
 
-**Neden ara tablolarda bileşik anahtar?** `ogrenci_yetkinlik` ve `staj_yetkinlik` tablolarında ayrı bir `id` yerine iki FK'nin birleşimi PK yapılır. Böylece "bir öğrenciye aynı yetkinlik bir kez" kuralını (AC-02.2, AC-07.2) ek bir kısıt yazmadan veri tabanı kendisi uygular.
+**Neden ara tablolarda bileşik anahtar?** `firma_sektor`, `ogrenci_yetkinlik` ve `staj_yetkinlik` tablolarında ayrı bir `id` yerine iki FK'nin birleşimi PK yapılır. Böylece "bir öğrenciye aynı yetkinlik bir kez" kuralını (AC-02.2, AC-07.2) ek bir kısıt yazmadan veri tabanı kendisi uygular.
 
 ## 2. Kısıtlar
 
@@ -45,8 +47,10 @@ Kısıt adları `pk_`, `fk_`, `uq_`, `ck_` önekiyle verilir. Böylece bir kayı
 
 | Kısıt adı | Alan | Başvurduğu | ON DELETE | Gerekçe |
 | --- | --- | --- | --- | --- |
-| `fk_firma_sektor` | `firma.sektor_id` | `sektor.sektor_id` | RESTRICT | Firması olan sektör silinemez (AC-04.3) |
+| `fk_fs_firma` | `firma_sektor.firma_id` | `firma.firma_id` | CASCADE | Firma silinince sektör bağlantıları da silinir |
+| `fk_firma_sektor` | `firma_sektor.sektor_id` | `sektor.sektor_id` | RESTRICT | Firması olan sektör silinemez (AC-04.3) |
 | `fk_staj_firma` | `staj.firma_id` | `firma.firma_id` | RESTRICT | Stajı olan firma silinemez (AC-05.3, API `409`) |
+| `fk_staj_firma_sektor` | `staj.(firma_id, sektor_id)` | `firma_sektor.(firma_id, sektor_id)` | RESTRICT | Staj yalnızca firmanın sektörlerinden birine açılır (AC-05.4); stajı olan sektör firmadan çıkarılamaz (AC-05.5, API `409`) |
 | `fk_yetkinlik_kategori` | `yetkinlik.kategori_id` | `kategori.kategori_id` | RESTRICT | Yetkinlikler kategorisiz kalmaz |
 | `fk_oy_ogrenci` | `ogrenci_yetkinlik.ogrenci_id` | `ogrenci.ogrenci_id` | CASCADE | Öğrenci silinince yetkinlik kayıtları da silinir (AC-01.4) |
 | `fk_oy_yetkinlik` | `ogrenci_yetkinlik.yetkinlik_id` | `yetkinlik.yetkinlik_id` | RESTRICT | Kullanılan yetkinlik sözlükten silinemez (AC-03.3) |
@@ -64,8 +68,8 @@ Kısıt adları `pk_`, `fk_`, `uq_`, `ck_` önekiyle verilir. Böylece bir kayı
 | `sektor` | `ad` | `uq_sektor_ad` (`ad`, büyük/küçük harf duyarsız) | `ck_sektor_ad`: boş metin olamaz | — |
 | `kategori` | `ad` | `uq_kategori_ad` (`ad`, büyük/küçük harf duyarsız) | `ck_kategori_ad`: boş metin olamaz | — |
 | `yetkinlik` | `kategori_id`, `ad` | `uq_yetkinlik_ad` (`ad`, büyük/küçük harf duyarsız) | `ck_yetkinlik_ad`: boş metin olamaz | — |
-| `firma` | `sektor_id`, `ad`, `sehir`, `olusturma_tarihi` | `uq_firma_ad` (`ad`, büyük/küçük harf duyarsız) | `ck_firma_ad`, `ck_firma_sehir`: boş metin olamaz<br>`ck_firma_eposta`: NULL veya boş metin geçerli, doluysa `x@y` biçiminde | `olusturma_tarihi` = şimdi |
-| `staj` | `firma_id`, `baslik`, `calisma_sekli`, `kontenjan`, `aktif_mi`, `olusturma_tarihi` | — | `ck_staj_baslik`: boş metin olamaz<br>`ck_staj_sehir`: NULL olabilir, doluysa boş metin olamaz<br>`ck_staj_calisma_sekli`: `Yerinde`, `Uzaktan`, `Hibrit`<br>`ck_staj_kontenjan`: `kontenjan >= 1`<br>`ck_staj_tarih`: `bitis_tarihi >= baslangic_tarihi`<br>`ck_staj_basvuru`: `son_basvuru_tarihi <= baslangic_tarihi` | `kontenjan` = 1, `aktif_mi` = doğru, `olusturma_tarihi` = şimdi |
+| `firma` | `ad`, `sehir`, `olusturma_tarihi` | `uq_firma_ad` (`ad`, büyük/küçük harf duyarsız) | `ck_firma_ad`, `ck_firma_sehir`: boş metin olamaz<br>`ck_firma_eposta`: NULL veya boş metin geçerli, doluysa `x@y` biçiminde | `olusturma_tarihi` = şimdi |
+| `staj` | `firma_id`, `sektor_id`, `baslik`, `calisma_sekli`, `kontenjan`, `aktif_mi`, `olusturma_tarihi` | — | `ck_staj_baslik`: boş metin olamaz<br>`ck_staj_sehir`: NULL olabilir, doluysa boş metin olamaz<br>`ck_staj_calisma_sekli`: `Yerinde`, `Uzaktan`, `Hibrit`<br>`ck_staj_kontenjan`: `kontenjan >= 1`<br>`ck_staj_tarih`: `bitis_tarihi >= baslangic_tarihi`<br>`ck_staj_basvuru`: `son_basvuru_tarihi <= baslangic_tarihi` | `kontenjan` = 1, `aktif_mi` = doğru, `olusturma_tarihi` = şimdi |
 | `ogrenci` | `ogrenci_no`, `ad`, `soyad`, `eposta`, `bolum`, `sinif`, `olusturma_tarihi` | `uq_ogrenci_no` (`ogrenci_no`)<br>`uq_ogrenci_eposta` (`eposta`, büyük/küçük harf duyarsız, `COLLATE "C"`) | `ck_ogrenci_no`: yalnızca rakam<br>`ck_ogrenci_ad`, `ck_ogrenci_soyad`, `ck_ogrenci_bolum`: boş metin olamaz<br>`ck_ogrenci_sinif`: `sinif` 1–4<br>`ck_ogrenci_eposta`: `x@y` biçiminde | `olusturma_tarihi` = şimdi |
 | `ogrenci_yetkinlik` | tüm alanlar | (PK ile sağlanır) | `ck_oy_duzey`: `duzey` 1–5 | `guncelleme_tarihi` = şimdi, her güncellemede `tg_oy_guncelleme` tetikleyicisiyle yenilenir |
 | `staj_yetkinlik` | tüm alanlar | (PK ile sağlanır) | `ck_sy_min_duzey`: `min_duzey` 1–5 | `zorunlu_mu` = doğru |
@@ -95,13 +99,14 @@ PK ve UNIQUE alanlar zaten indekslidir. Filtre ve rapor sorgularında birleştir
 
 | İndeks | Alan | Kullanan gereksinim |
 | --- | --- | --- |
-| `ix_firma_sektor` | `firma.sektor_id` | FR-09, FR-11, FR-12 (sektöre göre filtre ve rapor) |
+| `ix_firma_sektor` | `firma_sektor.sektor_id` | FR-04 (sektörün firmaları), AC-04.3 |
 | `ix_staj_firma` | `staj.firma_id` | FR-06, FR-09 |
+| `ix_staj_sektor` | `staj.sektor_id` | FR-09, FR-11, FR-12 (sektöre göre filtre ve rapor) |
 | `ix_yetkinlik_kategori` | `yetkinlik.kategori_id` | FR-09, FR-13 |
 | `ix_oy_yetkinlik` | `ogrenci_yetkinlik.yetkinlik_id` | FR-10, FR-11, FR-12 (yetkinliğe göre öğrenci arama) |
 | `ix_sy_yetkinlik` | `staj_yetkinlik.yetkinlik_id` | FR-09, FR-11 (yetkinliğe göre staj arama) |
 
-Bileşik PK'nin ilk sütunu (`ogrenci_id`, `staj_id`) PK indeksiyle zaten kapsandığı için ayrıca indekslenmez.
+Bileşik PK'nin ilk sütunu (`firma_id`, `ogrenci_id`, `staj_id`) PK indeksiyle zaten kapsandığı için ayrıca indekslenmez.
 
 ## 3. İlişki matrisi
 
@@ -109,9 +114,9 @@ Satırdaki tablo ile sütundaki tablo arasındaki ilişkiyi gösterir. Hücredek
 
 | | sektor | firma | staj | kategori | yetkinlik | ogrenci |
 | --- | --- | --- | --- | --- | --- | --- |
-| **sektor** | — | 1 : N | dolaylı (firma üzerinden) | — | — | — |
-| **firma** | N : 1 | — | 1 : N | — | — | — |
-| **staj** | dolaylı (firma üzerinden) | N : 1 | — | — | **M : N** (`staj_yetkinlik`) | — |
+| **sektor** | — | **M : N** (`firma_sektor`) | 1 : N | — | — | — |
+| **firma** | **M : N** (`firma_sektor`) | — | 1 : N | — | — | — |
+| **staj** | N : 1 | N : 1 | — | — | **M : N** (`staj_yetkinlik`) | — |
 | **kategori** | — | — | — | — | 1 : N | — |
 | **yetkinlik** | — | — | **M : N** (`staj_yetkinlik`) | N : 1 | — | **M : N** (`ogrenci_yetkinlik`) |
 | **ogrenci** | — | — | — | — | **M : N** (`ogrenci_yetkinlik`) | — |
@@ -122,8 +127,10 @@ Satırdaki tablo ile sütundaki tablo arasındaki ilişkiyi gösterir. Hücredek
 
 | FK tutan tablo (çocuk) | FK alanı | Başvurulan tablo (ebeveyn) | Kardinalite | Katılım (çocuk tarafı) |
 | --- | --- | --- | --- | --- |
-| `firma` | `sektor_id` | `sektor` | N : 1 | Zorunlu |
+| `firma_sektor` | `firma_id` | `firma` | N : 1 | Zorunlu |
+| `firma_sektor` | `sektor_id` | `sektor` | N : 1 | Zorunlu |
 | `staj` | `firma_id` | `firma` | N : 1 | Zorunlu |
+| `staj` | `(firma_id, sektor_id)` | `firma_sektor` | N : 1 | Zorunlu |
 | `yetkinlik` | `kategori_id` | `kategori` | N : 1 | Zorunlu |
 | `ogrenci_yetkinlik` | `ogrenci_id` | `ogrenci` | N : 1 | Zorunlu |
 | `ogrenci_yetkinlik` | `yetkinlik_id` | `yetkinlik` | N : 1 | Zorunlu |

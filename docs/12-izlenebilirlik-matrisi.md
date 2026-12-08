@@ -19,7 +19,7 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 | Zorunlu işlevsel gereksinim | 12 (FR-01 – FR-12) |
 | İsteğe bağlı gereksinim | 1 (FR-13) |
 | Testle eşleşen gereksinim | **13 / 13** |
-| Otomatik test | **204** (55 + 52 + 97) |
+| Otomatik test | **217** (61 + 53 + 103) |
 | Entegrasyon senaryosu | 9 · 6 tamam, 3 engellendi |
 | **Başarısız test** | **0** |
 | Uygulamadan çalıştırılamayan kabul kriteri | 4 · hepsi [Issue #16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
@@ -95,9 +95,12 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 | AC-05.1 | TC-API-01a–d, S1 | Firma oluştur → oku → güncelle | 201 → 200 → 200 | Geçti |
 | AC-05.1 | TC-API-02a/b/d, S2 | Boş ad/şehir reddedilir | 400 · hatalı alan bildirildi | Geçti |
 | AC-05.1 | TC-API-04a/b, S2 | Aynı ad harf farkıyla eklenemez | 409 | Geçti |
-| AC-05.2 | TC-API-03a, S2 | Var olmayan sektöre bağlanamaz | 400 · `sektor_id` | Geçti |
+| AC-05.2 | TC-05.2, TC-API-03a, S2 | Var olmayan sektöre bağlanamaz | `fk_firma_sektor` · 400 · `sektorler` | Geçti |
 | AC-05.3 | TC-API-05b/c, S3 | Bağlı stajı olan firma silinemez, sayı bildirilir | 409 · "N staj var" | Geçti |
-| AC-05.4 | TC-05.4 | Sektör değişince stajlar yeni sektörde görünür | Sağlık | Geçti (VT) |
+| AC-05.4 | TC-05.4, TC-05.4b, TC-05.8, TC-API-20a/d | Firma birden fazla sektörde; staj firmanın sektörlerinden birine açılır, sektör eklemek stajı etkilemez | 3 sektör · staj Finans'ta kaldı · 201 | Geçti |
+| AC-05.4 | TC-05.6, TC-API-20c | Firmanın sektörü olmayan sektörde staj açılamaz | `fk_staj_firma_sektor` · 400 · `sektor_id` | Geçti |
+| AC-05.5 | TC-05.7, TC-API-20e | Stajı olan sektör firmadan çıkarılamaz | `fk_staj_firma_sektor` · 409 | Geçti |
+| — | TC-05.5, TC-05.8b, TC-05.9, TC-API-20b/f | Aynı sektör iki kez bağlanamaz; stajsız sektör çıkarılabilir; firma silinince bağlantılar silinir; boş sektör listesi reddedilir | `pk_firma_sektor` · CASCADE · 400 | Geçti |
 
 ### FR-06 · Staj pozisyonu yönetimi
 
@@ -195,7 +198,7 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 
 ## 3. Başarısız testler ve ilişkili issue'lar
 
-**Başarısız test yoktur.** Çalıştırılan 204 otomatik testin tamamı geçti.
+**Başarısız test yoktur.** Çalıştırılan 217 otomatik testin tamamı geçti.
 
 Aşağıdaki kabul kriterleri uygulamadan çalıştırılamıyor. Hiçbiri hatalı davranış
 değildir; eksik işlevdir. Hepsi aynı issue'ya bağlıdır.

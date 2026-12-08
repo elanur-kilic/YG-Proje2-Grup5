@@ -1,11 +1,13 @@
 # Güncel ER Diyagramı
 
-Bu diyagram PostgreSQL şemasındaki sekiz tabloyu gösterir. `staj` kendi `staj_id` anahtarına sahip bir varlıktır. Her staj bir firmaya, her firma bir sektöre, her yetkinlik bir kategoriye bağlıdır. Stajın sektörü firması üzerinden bulunur.
+Bu diyagram PostgreSQL şemasındaki dokuz tabloyu gösterir. `staj` kendi `staj_id` anahtarına sahip bir varlıktır. Bir firma birden fazla sektörde faaliyet gösterebilir (`FIRMA_SEKTOR` ara tablosu, çoktan çoğa). Her staj bir firmaya ve o firmanın sektörlerinden birine bağlıdır: `STAJ`'ın `(firma_id, sektor_id)` ikilisi `FIRMA_SEKTOR`'e bileşik yabancı anahtarla bağlanır. Her yetkinlik bir kategoriye bağlıdır.
 
 ```mermaid
 erDiagram
-    SEKTOR ||..o{ FIRMA : icerir
+    FIRMA ||--|{ FIRMA_SEKTOR : faaliyet_gosterir
+    SEKTOR ||--o{ FIRMA_SEKTOR : icerir
     FIRMA ||..o{ STAJ : acar
+    FIRMA_SEKTOR ||..o{ STAJ : sektorunde_acilir
     KATEGORI ||..o{ YETKINLIK : gruplar
     OGRENCI ||--o{ OGRENCI_YETKINLIK : kaydeder
     YETKINLIK ||--o{ OGRENCI_YETKINLIK : tanimlar
@@ -17,11 +19,15 @@ erDiagram
     }
     FIRMA {
         int firma_id PK
-        int sektor_id FK
+    }
+    FIRMA_SEKTOR {
+        int firma_id PK, FK
+        int sektor_id PK, FK
     }
     STAJ {
         int staj_id PK
         int firma_id FK
+        int sektor_id FK
     }
     KATEGORI {
         int kategori_id PK

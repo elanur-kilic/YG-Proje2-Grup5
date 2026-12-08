@@ -146,7 +146,7 @@ Dokuz sorgunun tamamı `PREPARE ad(türler) AS ...` biçimindedir ve değerleri
 İsteğe bağlı filtre kalıbı bu ayrımı filtre birleşimlerinde de korur:
 
 ```sql
-WHERE ($1::int IS NULL OR f.sektor_id = $1)
+WHERE ($1::int IS NULL OR s.sektor_id = $1)
   AND ($2::int IS NULL OR s.firma_id  = $2)
 ```
 

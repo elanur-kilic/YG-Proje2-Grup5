@@ -18,8 +18,8 @@ Express `frontend/` klasöründeki sayfaları ve API’yi aynı adresten sunar. 
 
 - `GET /api/ogrenciler/{ogrenciNo}`, yerel demoda öğrenci profilini ve kayıtlı yetkinlik düzeylerini görüntüler. Yanıt e-posta içermez. Geçersiz numara `400`, bulunmayan numara `404` döndürür.
 
-- Firma oluşturmak için `sektor_id`, `ad` ve `sehir` gönder. `GET /api/sektorler`, sektör seçeneklerini döndürür.
-- Staj oluşturmak için `firma_id`, `baslik` ve `calisma_sekli` gönder. Çalışma şekli `Yerinde`, `Uzaktan` veya `Hibrit` olabilir. Kontenjanın ve aktif durumunun varsayılanları şemadan gelir.
+- Firma oluşturmak için `sektorler` (en az bir sektör kimliği içeren dizi, ör. `[1, 4]`), `ad` ve `sehir` gönder. `GET /api/sektorler`, sektör seçeneklerini döndürür. Firma yanıtlarında `sektorler` dizisi de döner. `PATCH` ile `sektorler` gönderilirse firmanın sektör listesi bu diziyle değiştirilir; stajı bulunan bir sektör çıkarılmak istenirse `409` döner (AC-05.5).
+- Staj oluşturmak için `firma_id`, `sektor_id`, `baslik` ve `calisma_sekli` gönder. `sektor_id` firmanın sektörlerinden biri olmalıdır; değilse `400` ve `sektor_id` alanına hata döner (AC-05.4). Çalışma şekli `Yerinde`, `Uzaktan` veya `Hibrit` olabilir. Kontenjanın ve aktif durumunun varsayılanları şemadan gelir.
 - `GET /api/stajlar` yayındaki ilanları listeler. `?pasifleri_goster=true` ile pasif ilanlar da listelenir.
 - Yetkinlik oluşturmak için `kategori_id` ve `ad` gönder. `GET /api/kategoriler`, kategori seçeneklerini döndürür.
 - `PATCH` isteğinde değişen alanları gönder. Kimlik ve oluşturma tarihi güncellenemez.

@@ -59,14 +59,21 @@ Issue #21'in istediği **CRUD akışı** budur.
 
 | # | Yapılacak | Beklenen |
 | --- | --- | --- |
-| 1 | Firma sekmesinde yeni firma ekle: ad, sektör (Finans), şehir | Kayıt listeye düşer |
+| 1 | Firma sekmesinde yeni firma ekle: ad, şehir; Sektörler listesinden Finans'ı seçip **Ekle**, sonra E-ticaret'i seçip **Ekle** | Kayıt listeye düşer, Sektörler sütununda iki sektör görünür |
 | 2 | Sayfayı yenile | Kayıt hâlâ listede · *veri tabanında, bellekte değil* |
 | 3 | Şehri değiştir, kaydet | Yeni değer listede |
-| 4 | Staj sekmesinde bu firmaya staj ekle | Staj listesinde **firma adıyla** görünür |
+| 4 | Staj sekmesinde bu firmaya staj ekle; Sektör listesinde yalnızca firmanın iki sektörü çıkar, Finans'ı seç | Staj listesinde **firma ve sektör adıyla** görünür |
 
 > **Söylenecek:** "Ekranda firma adını görüyorsunuz ama veri tabanında orada
 > `firma_id` var. İsim, firma tablosundan çözülüyor. Böylece firma adı
 > değiştiğinde tüm stajlarda tek seferde değişiyor."
+
+> **Söylenecek (hocanın geri bildirimi):** "Önceki sunumda bir firmanın birden
+> fazla sektörde olabileceğini söylemiştiniz. Firma–sektör ilişkisini çoktan
+> çoğa yaptık: `firma_sektor` ara tablosu. Stajın sektörü de firmanın
+> sektörlerinden biri olmak zorunda; bunu bileşik yabancı anahtar
+> veri tabanında garanti ediyor. Firmanın sektörü olmayan bir sektörü
+> seçmeye çalışırsanız veri tabanı reddeder."
 
 ### Adım 2 · Veri doğrulama ve bütünlük (2,5 dk) · *Yunus*
 
@@ -98,7 +105,7 @@ seçildi.
 >
 > | Yol | Nasıl | Ne zaman |
 > | --- | --- | --- |
-> | **A · Ekrandan** | Karşılaştırma ekranı | Ekran yetişirse — en iyisi |
+> | **A · Ekrandan** | `http://127.0.0.1:3000/karsilastirma.html?ogrenci_no=900001&staj_id=1` (sektör için `&sektor_id=1`) | Ekran hazır — en iyisi |
 > | **B · Tarayıcıdan** | `http://127.0.0.1:3000/api/karsilastirma?ogrenci_no=900001&staj_id=1` | Ekran yoksa; JSON ham görünür ama canlıdır |
 > | **C · Terminalden** | Aşağıdaki `psql` komutları | Uygulama açılmazsa yedek |
 >
@@ -151,7 +158,7 @@ Aynı üç yol burada da geçerli:
 
 | Yol | Nasıl |
 | --- | --- |
-| A · Ekrandan | Rapor ekranı |
+| A · Ekrandan | `http://127.0.0.1:3000/raporlar.html` → "Sektöre göre yetkinlik boşluğu", Finans |
 | B · Tarayıcıdan | `http://127.0.0.1:3000/api/raporlar/sektor-boslugu?sektor_id=1` |
 | C · Terminalden | Adım 3'te açılan **aynı psql oturumunda**: `EXECUTE rapor_sektor_boslugu(1);` |
 
@@ -167,12 +174,11 @@ node backend/tests/api-testleri.mjs
 node backend/tests/entegrasyon-senaryolari.mjs
 ```
 
-> **Söylenecek:** "204 otomatik test, hepsi geçiyor. Daha önemlisi: iki gerçek
+> **Söylenecek:** "217 otomatik test, hepsi geçiyor. Daha önemlisi: iki gerçek
 > hatayı testler yakaladı, ben gözle bulmadım."
 
-> **Sayı kontrolü.** PR #23 birleştirilmişse API paketi **97/97** gösterir,
-> toplam 204 olur. Birleştirilmemişse **54 geçti + 5 atlandı** görünür ve
-> toplam 161'dir; atlananlar hata değil, "uç nokta henüz yok" demektir.
+> **Sayı kontrolü.** Firma–sektör çoktan çoğa değişikliğinden sonra paketler
+> **61 + 53 + 103 = 217** test gösterir (önceki ölçüm 55 + 52 + 97 = 204).
 > Provada hangisini gördüysen sunumda onu söyle.
 
 ## 3. Üyelerin sunum bölümleri
@@ -237,7 +243,7 @@ kaldırılsa bile test geçerdi.
 
 | | |
 | --- | --- |
-| Otomatik test | 204, hepsi geçiyor |
+| Otomatik test | 217, hepsi geçiyor |
 | Başarısız test | 0 |
 | Veri tabanı katmanı | Zorunlu gereksinimlerin tamamı karşılanıyor |
 | Uygulama katmanı | 4 kabul kriteri henüz uç noktası olmadığı için çalıştırılamıyor |
@@ -252,6 +258,46 @@ kaldırılsa bile test geçerdi.
 
 Ayrıntı: [12-izlenebilirlik-matrisi.md](12-izlenebilirlik-matrisi.md) ve
 [10-api-test-sonuclari.md](10-api-test-sonuclari.md), 6. bölüm.
+
+## 4b. Dokümantasyon/Sunum bölümü · konuşma notları · *Murat*
+
+**Süre:** 3 dakika. Bir cümlelik özet: *Veri modelini çizdik, hocanın geri bildirimiyle düzelttik ve kullanıcının gördüğü ekranlara taşıdık.*
+
+### 4b.1 ER diyagramı (1 dk)
+
+Gösterilecek: `docs/erdiagram.png`.
+
+> "Beş temel varlık var: Sektör, Firma, Staj, Öğrenci, Yetkinlik; bir de
+> Kategori. Üç tane çoktan çoğa ilişki var. Öğrenci–yetkinlik ilişkisinin
+> özniteliği `duzey`: bu bilgi ne öğrenciye ne yetkinliğe ait, ikisinin
+> birleşimine ait. Bu yüzden ara tabloda duruyor."
+
+> "İlk sürümde her firmanın tek sektörü vardı. Önceki sunumda bir firmanın
+> birden fazla sektörde olabileceğini söylemiştiniz. Firma–sektör ilişkisini
+> çoktan çoğa yaptık. Bu bir soru doğurdu: Stajın sektörü hangisi? Cevap:
+> stajın kendi sektörü var ve bu sektör, firmanın sektörlerinden biri olmak
+> zorunda. Bunu bileşik yabancı anahtar veri tabanında garanti ediyor."
+
+### 4b.2 Ekranlar (1,5 dk)
+
+Demo Adım 1'de CRUD gösterildikten sonra kısaca:
+
+- **Filtreler** (Stajlar sekmesi): Sektör = Finans → 10 staj. Yetkinlik = SQL + Düzeyim = 3 → başvurabileceğim 7 staj.
+- **Karşılaştırma:** Zeynep × Backend Stajyeri → %33; Java ✓, SQL !, Git ✗.
+- **Raporlar:** Finans'ta en büyük açık C#, öğrencilerin %87'si beklentiyi karşılamıyor.
+
+> "Hata mesajları iki yerde: alanla ilgili olanlar alanın altında, böylece
+> hangi alanı düzelteceğinizi görüyorsunuz. Bağlı kayıt gibi genel hatalar
+> pencerede. Ekrandaki her sonucu SQL çıktısıyla karşılaştırdık; 22 adımın
+> hepsi aynı çıktı."
+
+### 4b.3 Belgeler (30 sn)
+
+> "Kurulumu boş bir veri tabanında baştan sona denedik ve README'ye yazdık.
+> Kullanım kılavuzunda her ekranın ekran görüntüsü var; teknik rapor bütün
+> belgeleri tek PDF'te topluyor."
+
+Ayrıntı: [14-ekran-senaryolari.md](14-ekran-senaryolari.md), [teknik-rapor.pdf](teknik-rapor.pdf).
 
 ## 5. Prova kontrol listesi
 

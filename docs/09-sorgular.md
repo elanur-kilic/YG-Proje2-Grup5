@@ -6,18 +6,20 @@
 
 Bu belge [`database/sorgular.sql`](../database/sorgular.sql) dosyasındaki sorguları açıklar. Her sorgu bir gereksinime bağlıdır ([gereksinimler](02-gereksinimler.md)). Sorgular örnek veriyle ([`seed.sql`](../database/seed.sql)) çalıştırılmış, çıktıları aşağıya eklenmiştir.
 
+> **Firma–sektör çoktan çoğa (son güncelleme):** Bir firma artık birden fazla sektörde olabilir. Sektöre göre filtre ve raporlar stajın kendi sektörünü (`staj.sektor_id`) kullanır; firma üzerinden sektöre gitmek tek bir sektör vermez. Örnek veride sektör sayısı 16'ya çıkarıldı; 32 firmanın 20'si birden fazla sektörde ve her 4. staj firmanın ana sektörü dışındaki bir sektörüne açılıyor. Önceki ve yeni veriyle bütün `EXECUTE` çıktıları karşılaştırıldı: Bu belgedeki raporlar ve karşılaştırmalar aynı kaldı, yalnızca S-01 örneğindeki 26 numaralı stajın sektörü Lojistik yerine Turizm oldu (firması Lojistik + Turizm).
+
 ## 1. Sorgu listesi
 
 | Kimlik | Sorgu adı | Gereksinim | Birleştirilen tablolar | Parametreler |
 | --- | --- | --- | --- | --- |
-| S-01 | `staj_filtrele` | FR-09 · AC-09.1–09.6 | staj ⋈ firma ⋈ sektor (+ staj_yetkinlik, yetkinlik) | sektor_id, firma_id, sehir, calisma_sekli, kategori_id, yetkinlik_id, düzeyim, pasifleri_goster |
+| S-01 | `staj_filtrele` | FR-09 · AC-09.1–09.6 | staj ⋈ firma, staj ⋈ sektor (+ staj_yetkinlik, yetkinlik) | sektor_id, firma_id, sehir, calisma_sekli, kategori_id, yetkinlik_id, düzeyim, pasifleri_goster |
 | S-02 | `staj_karsilastir` | FR-08 · AC-08.1–08.2 | staj_yetkinlik ⋈ yetkinlik ⋈ kategori ⟕ ogrenci_yetkinlik | ogrenci_no, staj_id |
 | S-03 | `staj_uyum_ozeti` | FR-08 · AC-08.3–08.4 | staj_yetkinlik ⟕ ogrenci_yetkinlik | ogrenci_no, staj_id |
-| S-04 | `sektor_karsilastir` | FR-08 · AC-08.5 | staj_yetkinlik ⋈ staj ⋈ firma, yetkinlik ⟕ ogrenci_yetkinlik | ogrenci_no, sektor_id |
+| S-04 | `sektor_karsilastir` | FR-08 · AC-08.5 | staj_yetkinlik ⋈ staj, yetkinlik ⟕ ogrenci_yetkinlik | ogrenci_no, sektor_id |
 | S-05 | `ogrenci_filtrele` | FR-10 · AC-10.1–10.2 | ogrenci_yetkinlik ⋈ ogrenci ⋈ yetkinlik | yetkinlik_id, en düşük düzey, bolum, sinif |
-| S-06 | `rapor_en_cok_talep` | FR-11 · AC-11.1–11.3 | staj_yetkinlik ⋈ staj ⋈ firma ⋈ yetkinlik ⋈ kategori | sektor_id (isteğe bağlı) |
-| S-07 | `rapor_sektor_boslugu` | FR-12 · AC-12.1–12.2 | staj_yetkinlik ⋈ staj ⋈ firma, yetkinlik ⟕ ogrenci_yetkinlik | sektor_id |
-| S-08 | `rapor_eksik_ogrenciler` | FR-12 · AC-12.3 | ogrenci ⟕ ogrenci_yetkinlik (+ staj_yetkinlik ⋈ staj ⋈ firma) | sektor_id, yetkinlik_id |
+| S-06 | `rapor_en_cok_talep` | FR-11 · AC-11.1–11.3 | staj_yetkinlik ⋈ staj ⋈ yetkinlik ⋈ kategori | sektor_id (isteğe bağlı) |
+| S-07 | `rapor_sektor_boslugu` | FR-12 · AC-12.1–12.2 | staj_yetkinlik ⋈ staj, yetkinlik ⟕ ogrenci_yetkinlik | sektor_id |
+| S-08 | `rapor_eksik_ogrenciler` | FR-12 · AC-12.3 | ogrenci ⟕ ogrenci_yetkinlik (+ staj_yetkinlik ⋈ staj) | sektor_id, yetkinlik_id |
 | S-09 | `profil_ozeti` | FR-13 · AC-13.1–13.2 | ogrenci ⋈ ogrenci_yetkinlik ⋈ yetkinlik ⋈ kategori | ogrenci_no |
 
 ⋈ iç birleştirme (JOIN), ⟕ sol dış birleştirme (LEFT JOIN).
@@ -43,7 +45,7 @@ psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/sorgular.sql
 
 Bu kararlar sorguların neden bu şekilde yazıldığını açıklar.
 
-1. **İsteğe bağlı filtre kalıbı:** `($1::int IS NULL OR f.sektor_id = $1)`. Parametre `NULL` gönderilirse o filtre devre dışı kalır. Tek bir sorgu, filtrelerin her birleşimini karşılar ve seçilen filtreler VE ile birleşir (AC-09.3). Backend'in SQL metnini parça parça birleştirmesine gerek kalmaz. Bu, SQL enjeksiyonu riskini de ortadan kaldırır.
+1. **İsteğe bağlı filtre kalıbı:** `($1::int IS NULL OR s.sektor_id = $1)`. Parametre `NULL` gönderilirse o filtre devre dışı kalır. Tek bir sorgu, filtrelerin her birleşimini karşılar ve seçilen filtreler VE ile birleşir (AC-09.3). Backend'in SQL metnini parça parça birleştirmesine gerek kalmaz. Bu, SQL enjeksiyonu riskini de ortadan kaldırır.
 2. **Yetkinlik/kategori filtresinde JOIN değil EXISTS:** Bir staj aynı kategoriden birkaç yetkinlik bekleyebilir. Örneğin 9 numaralı staj, "Backend" alanından hem Java hem REST API ister. `staj_yetkinlik` tablosu JOIN ile eklenseydi bu staj listede iki kez görünürdü. EXISTS yalnızca "böyle bir satır var mı?" diye sorar, satır çoğaltmaz.
 3. **LEFT JOIN'de öğrenci koşulu ON içinde:** Karşılaştırmada (S-02, S-03, S-04) öğrencinin hiç sahip olmadığı yetkinlik de satır olarak gelmelidir (`oy.duzey` NULL → "Eksik"). Öğrenci koşulu WHERE'e yazılsaydı NULL satırlar elenir, LEFT JOIN fiilen iç birleştirmeye dönüşür ve eksik yetkinlikler kaybolurdu.
 4. **Raporda sahip öğrenci sayısı alt sorguyla:** S-06'da `ogrenci_yetkinlik` JOIN ile eklenseydi her staj satırı o yetkinliğe sahip öğrenci sayısı kadar çoğalırdı. Bu durumda talep sayısı ve ortalama yanlış çıkardı. Alt sorgu her yetkinlik için ayrı sayar.
@@ -72,7 +74,7 @@ SQL bekleyen 9 yayındaki stajdan **7'si** listelenir. Dışarıda kalan ikisi S
 | --- | --- | --- | --- | --- |
 | 1 | Backend Stajyeri | Örnek Yazılım A.Ş. | Finans | Trabzon |
 | 20 | Veri Tabanı Stajyeri | Anadolu Yazılım A.Ş. | Telekomünikasyon | Antalya |
-| 26 | Mobil Stajyeri | Deniz Teknoloji A.Ş. | Lojistik | İstanbul |
+| 26 | Mobil Stajyeri | Deniz Teknoloji A.Ş. | Turizm | İstanbul |
 | 32 | Siber Güvenlik Stajyeri | Ege Bilişim A.Ş. | E-ticaret | Eskişehir |
 | 3 | Backend Stajyeri | Örnek Yazılım A.Ş. | Finans | Trabzon |
 | 15 | Veri Stajyeri | Kuzey Yazılım A.Ş. | Oyun | Trabzon |

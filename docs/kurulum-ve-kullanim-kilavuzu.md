@@ -67,7 +67,7 @@ cd YG-Proje2-Grup5
 PostgreSQL sunucusunun çalıştığından emin olun, ardından proje kökünde:
 
 ```bash
-createdb staj_yetkinlik
+createdb -E UTF8 --locale-provider=icu --icu-locale=tr-TR -T template0 staj_yetkinlik
 psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/schema.sql
 psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/seed.sql
 ```
@@ -75,7 +75,9 @@ psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/seed.sql
 - `schema.sql` tabloları, kısıtları, indeksleri ve tetikleyiciyi oluşturur. Betik tekrar çalıştırılabilir; önce eski tabloları siler.
 - `seed.sql` sentetik örnek verileri yükler. Sonunda her tablo için `TAMAM` durumunu gösteren bir özet tablosu yazdırır.
 
-Windows'ta komutlara kullanıcı adı eklenmelidir: `createdb -U postgres staj_yetkinlik`, `psql -U postgres ...`
+> **Yerel ayar neden önemli?** Firma, sektör, kategori ve yetkinlik adlarında büyük/küçük harf farkı aynı ad sayılır ("Finans" = "finans"). Bu kural `lower()` fonksiyonuna dayanır. Veri tabanı `C` yerel ayarıyla kurulursa `lower()` Türkçe harfleri (İ, I, Ş, Ğ …) küçültmez ve kural **hata vermeden** çalışmaz. Bu yüzden veri tabanı ICU `tr-TR` yerel ayarıyla oluşturulur. PostgreSQL'iniz ICU desteklemiyorsa: `createdb -E UTF8 --locale=tr_TR.UTF-8 -T template0 staj_yetkinlik`.
+
+Windows'ta komutlara kullanıcı adı eklenmelidir: `createdb -U postgres …`, `psql -U postgres ...`
 
 ### 3.3 Backend'i yapılandırma
 
@@ -128,7 +130,7 @@ psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/tests/02-crud-ve-kabul-tes
 
 ### 4.1 Ekran düzeni
 
-Üst menüde **Firmalar**, **Stajlar**, **Yetkinlikler** ve **Öğrenci profili** yer alır. İlk üç yönetim ekranında:
+Üst menüde **Firmalar**, **Stajlar**, **Yetkinlikler**, **Öğrenci profili**, **Karşılaştırma** ve **Raporlar** yer alır. İlk üç yönetim ekranında:
 
 - üstte **kayıt formu** (yeni kayıt ekleme veya seçili kaydı düzenleme),
 - altta **kayıt tablosu** (tüm kayıtlar, her satırda **Düzenle** ve **Sil** düğmeleri) bulunur.
@@ -141,21 +143,25 @@ Kırmızı yıldızla (`*`) işaretli alanlar zorunludur. Sayfanın adresi açı
 
 | Ekran | Zorunlu alanlar | İsteğe bağlı alanlar |
 | --- | --- | --- |
-| Firmalar | Firma adı, Sektör, Şehir | Web sitesi, E-posta |
-| Stajlar | Pozisyon başlığı, Firma, Çalışma şekli, Kontenjan | Şehir, Son başvuru, Başlangıç, Bitiş, İlan aktif, Açıklama |
+| Firmalar | Firma adı, Sektörler (en az bir), Şehir | Web sitesi, E-posta |
+| Stajlar | Pozisyon başlığı, Firma, Sektör, Çalışma şekli, Kontenjan | Şehir, Son başvuru, Başlangıç, Bitiş, İlan aktif, Açıklama |
 | Yetkinlikler | Yetkinlik adı, Kategori | Açıklama |
 
-Sektör, Firma ve Kategori alanları açılır listeden seçilir. Listeler veri tabanındaki kayıtlardan doldurulur; tabloda da numara yerine adlar gösterilir.
+Firma, Sektör ve Kategori alanları açılır listeden seçilir. Listeler veri tabanındaki kayıtlardan doldurulur; tabloda da numara yerine adlar gösterilir.
+
+Bir firma birden fazla sektörde faaliyet gösterebilir; firma formundaki *Sektörler* bölümünde hazır sektör listesinden seçilip **Ekle** ile birden çok sektör eklenebilir. Listede yalnızca henüz eklenmemiş sektörler görünür. Staj formunda önce firma seçilir; *Sektör* listesinde yalnızca o firmanın sektörleri görünür. Firma tek sektörlüyse sektör kendiliğinden seçilir.
 
 ### 4.3 Temel senaryo: firma ekleme, güncelleme ve silme
 
 1. **Firmalar** sekmesini açın.
-2. Formda *Firma adı*, *Sektör* ve *Şehir* alanlarını doldurup **Ekle** düğmesine basın. "Firma eklendi." mesajı görünür ve firma tablonun sonuna eklenir.
+2. Formda *Firma adı* ve *Şehir* alanlarını doldurun, *Sektörler* bölümünde listeden bir sektör seçip yanındaki **Ekle** düğmesine basın; firma birden fazla sektörde faaliyet gösteriyorsa bunu her sektör için tekrarlayın. Eklenen sektörler etiket olarak görünür, **×** ile çıkarılır. Son olarak formun altındaki **Ekle** düğmesine basın. "Firma eklendi." mesajı görünür ve firma tablonun sonuna eklenir.
 3. Sayfayı yenileyin (macOS: **Cmd + R**, Windows: **F5**). Firma tabloda kalmaya devam eder; kayıt veri tabanına yazılmıştır.
 4. Firmanın satırındaki **Düzenle** düğmesine basın. Form firmanın bilgileriyle dolar ve başlık "Firma düzenle: …" olur. Bir alanı değiştirip **Değişiklikleri kaydet** düğmesine basın. Düzenlemeden çıkmak için **Vazgeç**.
 5. **Sil** düğmesine basın. Açılan onay penceresinde **Sil** seçilirse kayıt silinir, **Vazgeç** seçilirse hiçbir şey değişmez.
 
 Stajlar ve Yetkinlikler ekranları aynı şekilde kullanılır.
+
+![Firma formu: Sektörler listesinden iki sektör eklenmiş](ekran-goruntuleri/01-firma-formu.png)
 
 ### 4.4 Hata mesajları
 
@@ -171,6 +177,9 @@ Uygulama hatalı girişleri iki şekilde bildirir:
 | Stajın bitişi başlangıçtan önce | "Bitiş tarihi başlangıçtan önce olamaz." | Alanın altında |
 | Son başvuru başlangıçtan sonra | "Son başvuru tarihi başlangıçtan sonra olamaz." | Alanın altında |
 | Kontenjan 1'den küçük | "Kontenjan en az 1 olmalıdır." | Alanın altında |
+| Firmada hiç sektör seçilmemiş | "En az bir sektör seçin." | Alanın altında |
+| Staj, firmanın faaliyet göstermediği sektöre açılmak isteniyor | "Stajın sektörü, firmanın faaliyet gösterdiği sektörlerden biri olmalıdır." | Alanın altında |
+| Stajı olan bir sektör firmadan çıkarılmak isteniyor | "Firmanın … sektöründe N stajı var. Bu sektörü çıkarmadan önce stajların sektörünü değiştirin." | Pencere |
 | Aynı adla ikinci kayıt | "Bu değerle bir kayıt zaten var." | Pencere |
 | Stajı olan firmayı silme | "Bu firmaya bağlı N staj var. Önce bağlı kayıtları silin." | Pencere |
 | Kayıt başkası tarafından silinmiş | "Kayıt bulunamadı. … liste yenilendi." | Pencere |
@@ -180,6 +189,55 @@ Uygulama hatalı girişleri iki şekilde bildirir:
 Tarayıcıdaki kontroller yalnızca hızlı geri bildirim içindir. Asıl güvence backend doğrulaması ve veri tabanı kısıtlarıdır; hatalı bir kayıt API'ye veya doğrudan SQL ile gönderilse bile veri tabanına girmez.
 
 ---
+
+### 4.5 Staj filtreleri
+
+**Stajlar** sekmesinde, staj tablosunun üstünde bir filtre çubuğu bulunur. Filtreler birlikte uygulanır (VE): Seçilen her koşulu sağlayan stajlar listelenir, boş bırakılan filtre uygulanmaz.
+
+| Filtre | Ne yapar |
+| --- | --- |
+| Sektör, Firma, Şehir, Çalışma şekli | Stajı bu değerlere göre süzer |
+| Kategori | Seçilen alanda (ör. Veri Tabanı) en az bir yetkinlik bekleyen stajları getirir; yetkinlik listesini de o kategoriye daraltır |
+| Yetkinlik | Bu yetkinliği bekleyen stajları getirir |
+| Düzeyim | Yalnızca yetkinlik seçilince açılır. O yetkinlikteki düzeyinizle başvurabileceğiniz, yani beklenen en düşük düzeyi bu değeri aşmayan stajları getirir |
+| Pasif ilanları da göster | Yayından kaldırılmış ilanları da listeye ekler |
+
+1. Filtreleri seçin ve **Filtrele** düğmesine basın. Tablonun üstünde "Filtrelere uyan N staj listeleniyor." yazar.
+2. Hiçbir staj uymazsa "Bu filtrelere uyan staj bulunamadı." mesajı görünür.
+3. **Temizle** bütün filtreleri kaldırır.
+
+![Staj filtreleri: Sektör = Finans](ekran-goruntuleri/05-staj-filtresi.png)
+
+### 4.6 Yetkinlik karşılaştırması
+
+**Karşılaştırma** sayfası, bir öğrencinin yetkinliklerini bir staj ilanının ya da bir sektörün beklentileriyle karşılaştırır.
+
+1. *Neyle karşılaştırılsın?* bölümünden **Bir staj ilanıyla** ya da **Bir sektörün beklentileriyle** seçeneğini işaretleyin.
+2. Öğrenci numarasını girin (ör. `900001`), staj ya da sektör seçin ve **Karşılaştır** düğmesine basın.
+3. Üstte uyum oranı ve özet, altta yetkinlik tablosu görünür. Her yetkinliğin durumu:
+   - **✓ Karşılanan:** Öğrencinin düzeyi beklenen düzeye eşit ya da üstünde.
+   - **! Düzeyi yetersiz:** Öğrencide yetkinlik var ama düzeyi düşük.
+   - **✗ Eksik:** Öğrencide bu yetkinlik hiç yok.
+4. Zorunlu bir yetkinlik karşılanmıyorsa kırmızı bir uyarı görünür.
+
+Sektörle karşılaştırmada sektörün beklentisi, o sektördeki yayında ilanların bu yetkinlik için istediği **en düşük** düzeydir; tabloda kaç ilanın bu yetkinliği istediği de görünür. Sayfanın adresi seçimi saklar (ör. `/karsilastirma.html?ogrenci_no=900001&staj_id=1`); bu adres paylaşıldığında aynı karşılaştırma açılır.
+
+![Staj karşılaştırması: 900001 × Backend Stajyeri, uyum %33](ekran-goruntuleri/06-karsilastirma-staj.png)
+
+### 4.7 Raporlar
+
+**Raporlar** sayfasında iki rapor bulunur:
+
+- **En çok talep edilen yetkinlikler:** Yayındaki ilanların en çok istediği yetkinlikler, isteyen ilan sayısı, ortalama beklenen düzey ve bu yetkinliğe sahip öğrenci sayısı. Üstteki *Sektör* listesiyle tek bir sektöre daraltılabilir.
+- **Sektöre göre yetkinlik boşluğu:** Seçilen sektörün beklediği her yetkinlik için beklentiyi karşılamayan öğrenci sayısı ve oranı. Satırlar eksik oranına göre sıralıdır; çubuk rengi oranı gösterir (kırmızı ≥ %75, turuncu ≥ %50, yeşil < %50). Tablonun üstündeki cümle en büyük açığı söyler.
+
+![Raporlar](ekran-goruntuleri/08-raporlar.png)
+
+### 4.8 Öğrenci profili
+
+**Öğrenci profili** sayfasında öğrenci numarası girilip **Profili getir** seçildiğinde öğrencinin bölümü, sınıfı ve kayıtlı yetkinlik düzeyleri görünür. Örnek numara: `900001`.
+
+![Öğrenci profili](ekran-goruntuleri/10-ogrenci-profili.png)
 
 ## 5. Sık karşılaşılan sorunlar
 

@@ -42,7 +42,8 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 | [02-gereksinimler.md](docs/02-gereksinimler.md) | 13 işlevsel gereksinim, kabul kriterleri, 7 işlevsel olmayan gereksinim |
 | [03-varliklar-ve-veri-sozlugu.md](docs/03-varliklar-ve-veri-sozlugu.md) | Varlıklar, alanlar, veri türleri, ilişkiler |
 | [04-iliskisel-sema.md](docs/04-iliskisel-sema.md) | Anahtarlar, kısıtlar, indeksler, ilişki matrisi |
-| [Güncel ER diyagramı](docs/er-sema.md) | Sekiz tablo, ilişkiler ve anahtarlar |
+| [Kavramsal ER diyagramı](docs/erdiagram.png) ([draw.io kaynağı](docs/er.drawio)) | Chen gösterimi: varlıklar, ilişkiler, kardinaliteler, anahtarlar |
+| [Mantıksal ER diyagramı](docs/er-sema.md) | Dokuz tablo, yabancı anahtarlar (Mermaid) |
 | [05-normalizasyon.md](docs/05-normalizasyon.md) | 1NF → 3NF analizi ve işlevsel bağımlılıklar |
 | [06-test-plani.md](docs/06-test-plani.md) | Test planı, pozitif/negatif senaryolar, gereksinim incelemesi |
 | [07-veri-butunlugu-kontrol-listesi.md](docs/07-veri-butunlugu-kontrol-listesi.md) | 50 maddelik bütünlük kontrol listesi, ilişki denetimi |
@@ -52,17 +53,31 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 | [11-parametreli-sorgu-ve-veri-incelemesi.md](docs/11-parametreli-sorgu-ve-veri-incelemesi.md) | SQL enjeksiyonu ve sentetik veri incelemesi (NFR-05, NFR-06) |
 | [12-izlenebilirlik-matrisi.md](docs/12-izlenebilirlik-matrisi.md) | Gereksinim – test – sonuç matrisi |
 | [13-sunum-ve-demo-akisi.md](docs/13-sunum-ve-demo-akisi.md) | Canlı demo koşu kağıdı ve sunum bölümleri |
+| [14-ekran-senaryolari.md](docs/14-ekran-senaryolari.md) | Ekran üzerinden işlevsel senaryolar, filtre ve rapor doğrulaması (ekran = SQL) |
 | [Kurulum ve kullanım kılavuzu](docs/kurulum-ve-kullanim-kilavuzu.md) | Web ekranlarını çalıştırma ve kullanma |
 
 ## Veri tabanını kurma ve testleri çalıştırma
 
-Gereken: PostgreSQL 14 veya üstü (17.6 ile test edildi) ve `psql`.
+Gereken: PostgreSQL 15 veya üstü ve `psql`. Kurulum PostgreSQL 16, 17.6 ve 18 ile denendi.
 
-**1. Veri tabanını oluştur.**
+**0. PostgreSQL'i kur ve başlat** (bir kez).
+
+| Sistem | Kurulum | Sunucuyu başlatma |
+| --- | --- | --- |
+| macOS (Homebrew) | `brew install postgresql@18` | `brew services start postgresql@18` |
+| macOS (Postgres.app) | [postgresapp.com](https://postgresapp.com/) → Applications'a taşı | Uygulamayı aç → **Initialize** / **Start** |
+| Windows | [postgresql.org/download/windows](https://www.postgresql.org/download/windows/) kurulum programı; `bin` klasörünü PATH'e ekle | Kurulumla hizmet olarak başlar |
+| Ubuntu / Debian | `sudo apt install postgresql` | `sudo systemctl start postgresql` |
+
+Kontrol: `psql --version` bir sürüm göstermeli, `pg_isready` "accepting connections" yazmalı.
+
+**1. Veri tabanını oluştur.** Türkçe büyük/küçük harf kuralları için ICU `tr-TR` yerel ayarı kullanılır:
 
 ```bash
-createdb -E UTF8 staj_yetkinlik
+createdb -E UTF8 --locale-provider=icu --icu-locale=tr-TR -T template0 staj_yetkinlik
 ```
+
+PostgreSQL ICU desteği olmadan derlendiyse (`--locale-provider` hatası verirse) işletim sisteminin Türkçe yerel ayarını kullan: `createdb -E UTF8 --locale=tr_TR.UTF-8 -T template0 staj_yetkinlik`. Windows'ta komutlara `-U postgres` ekle.
 
 > **Önemli — yerel ayar (locale).** Sektör, firma, kategori ve yetkinlik
 > adlarının büyük/küçük harf duyarsız benzersizliği `lower(ad)` üzerine kurulu
@@ -92,7 +107,7 @@ Her betik sonunda bir özet tablo basar. Test betikleri tüm işlerini tek bir
 işlem içinde yapıp `ROLLBACK` eder; **örnek veriyi değiştirmezler**, istenildiği
 kadar tekrar çalıştırılabilirler.
 
-107 testin tamamı geçmelidir (55 + 52). Özet tablosunda `BASARISIZ` satırı
+114 testin tamamı geçmelidir (61 + 53). Özet tablosunda `BASARISIZ` satırı
 görünüyorsa [08-test-sonuclari.md](docs/08-test-sonuclari.md) ile karşılaştır;
 farklı bir yerel ayar kullanıyor olabilirsin.
 
@@ -105,7 +120,7 @@ node backend/tests/api-testleri.mjs
 node backend/tests/entegrasyon-senaryolari.mjs
 ```
 
-İlki 97 testin tamamını geçmelidir. 3. hafta sorgu uçları henüz yoksa bir
+İlki 103 testin tamamını geçmelidir. 3. hafta sorgu uçları henüz yoksa bir
 kısmı `ATLANDI` olarak işaretlenir; bu hata değildir, uç nokta eksikliğidir
 ve özet çıktısında ayrıca listelenir. İkincisi kullanıcı akışlarını çalıştırır;
 hangi senaryonun hangi eksik uç nokta yüzünden tamamlanamadığını listeler
@@ -115,12 +130,13 @@ oluşturduğu kayıtları siler, örnek veriyi bozmaz.
 | Dosya | İçerik |
 | --- | --- |
 | `database/schema.sql` | Tablolar, kısıtlar, indeksler, tetikleyici |
-| `database/seed.sql` | Sentetik örnek veri (123 öğrenci, 32 firma, 62 staj) |
+| `database/seed.sql` | Sentetik örnek veri (123 öğrenci, 16 sektör, 32 firma, 62 staj) |
 | `database/tests/00-yardimcilar.sql` | Ortak test yardımcıları (tek başına çalıştırılmaz) |
-| `database/tests/01-butunluk-testleri.sql` | Bütünlük (negatif) testleri · 55 test |
-| `database/tests/02-crud-ve-kabul-testleri.sql` | CRUD ve kabul kriteri testleri · 52 test |
-| `backend/tests/api-testleri.mjs` | API veri doğrulama, filtre, karşılaştırma ve rapor testleri · 97 test |
+| `database/tests/01-butunluk-testleri.sql` | Bütünlük (negatif) testleri · 61 test |
+| `database/tests/02-crud-ve-kabul-testleri.sql` | CRUD ve kabul kriteri testleri · 53 test |
+| `backend/tests/api-testleri.mjs` | API veri doğrulama, filtre, karşılaştırma ve rapor testleri · 103 test |
 | `backend/tests/entegrasyon-senaryolari.mjs` | Uçtan uca işlevsel senaryolar · 9 senaryo |
+| `frontend/tests/ekran-senaryolari.py` | Ekran üzerinden senaryolar (isteğe bağlı, Python + Playwright) · 22 adım · [14](docs/14-ekran-senaryolari.md) |
 
 ## Teknoloji
 
@@ -142,3 +158,20 @@ Ekip kararı ([02-gereksinimler.md](docs/02-gereksinimler.md), 5. bölüm):
 Express, `frontend/` içindeki sayfaları ve `/api/` uç noktalarını aynı adresten sunar. Frontend’i ayrı bir geliştirme sunucusunda çalıştırırsan `FRONTEND_ORIGIN` değerine o sunucunun tam adresini yaz.
 
 Geliştirme ve test için yalnızca sentetik örnek veriler kullanılır (NFR-06).
+
+Ekranların kullanımı ve sık karşılaşılan sorunlar için: [Kurulum ve kullanım kılavuzu](docs/kurulum-ve-kullanim-kilavuzu.md).
+
+## Kurulum doğrulaması (P2-17)
+
+Yukarıdaki adımlar boş bir veri tabanında baştan sona uygulanarak doğrulandı (PostgreSQL 16, ICU `tr-TR`; Node.js 22):
+
+| Adım | Sonuç |
+| --- | --- |
+| `createdb … --icu-locale=tr-TR` | Veri tabanı oluştu |
+| `schema.sql` | Çıkış kodu 0 · 9 tablo |
+| `seed.sql` | Çıkış kodu 0 · özetin tamamı `TAMAM` |
+| `database/sorgular.sql` | Çıkış kodu 0 · örnek sorgular çalıştı |
+| `01-butunluk-testleri.sql` · `02-crud-ve-kabul-testleri.sql` | 61 + 53 test, hepsi geçti |
+| `npm install` · `npm start` | `/api/saglik` → `{"durum":"hazır"}` |
+| `api-testleri.mjs` · `entegrasyon-senaryolari.mjs` | 103 test geçti · 9 senaryo (6 tamam, 3 eksik uç nokta nedeniyle engellendi) |
+| `frontend/tests/ekran-senaryolari.py` | 22 adım, hepsi geçti |
