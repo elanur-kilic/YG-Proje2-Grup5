@@ -68,6 +68,23 @@ function kaydet(no, grup, aciklama, beklenen, gerceklesen) {
   sonuclar.push({ no, grup, aciklama, beklenen, gerceklesen, sonuc: gecti ? 'GECTI' : 'BASARISIZ' });
 }
 
+/**
+ * Uç nokta henüz yazılmamışsa testi BAŞARISIZ değil ATLANDI sayar.
+ *
+ * Neden böyle bir ayrım var? "Yanlış çalışıyor" ile "henüz yazılmamış" aynı
+ * şey değildir. Birincisi düzeltilmesi gereken bir hatadır, ikincisi plana
+ * alınacak bir eksiktir. Rapor ikisini karıştırırsa ya olmayan bir hata
+ * aranır ya da gerçek bir eksik hata sanılıp gözden kaçar.
+ *
+ * Pratik faydası: Bu paket, bir uç nokta eklenmeden önce de eklendikten
+ * sonra da çalışır. Testler önce yazılıp uç nokta sonra geldiğinde paket
+ * kırmızıya dönmez; uç nokta geldiği anda ATLANDI satırları kendiliğinden
+ * GECTI'ye döner.
+ */
+function atla(no, grup, aciklama, sebep) {
+  sonuclar.push({ no, grup, aciklama, beklenen: '(uc nokta gerekli)', gerceklesen: sebep, sonuc: 'ATLANDI' });
+}
+
 async function istek(yontem, yol, govde) {
   const secenekler = { method: yontem, headers: {} };
   if (govde !== undefined) {
@@ -111,10 +128,14 @@ async function calistir() {
   const kategoriler = await istek('GET', '/api/kategoriler');
   const finans = sektorler.veri?.find((s) => s.ad === 'Finans');
   const backend = kategoriler.veri?.find((k) => k.ad === 'Backend');
-  kaydet('TC-API-00c', '0 · Ön koşul', 'Örnek veri yüklü (Finans sektörü ve Backend kategorisi var)',
-    'ikisi de var', finans && backend ? 'ikisi de var' : 'eksik');
+  // SQL yetkinliği filtre testlerinde kullanılır. Kimlik numarası sabit
+  // yazılmaz, addan bulunur; örnek veri değişse de test çalışmaya devam eder.
+  const sqlId = (await istek('GET', '/api/yetkinlikler')).veri?.find((y) => y.ad === 'SQL')?.yetkinlik_id;
 
-  if (!finans || !backend) {
+  kaydet('TC-API-00c', '0 · Ön koşul', 'Örnek veri yüklü (Finans sektörü, Backend kategorisi, SQL yetkinliği)',
+    'ucu de var', finans && backend && sqlId ? 'ucu de var' : 'eksik');
+
+  if (!finans || !backend || !sqlId) {
     console.error('Ön koşul sağlanmadı: schema.sql + seed.sql yüklü değil. Testler durduruldu.');
     return;
   }
@@ -381,14 +402,283 @@ async function calistir() {
     true, firmalar.length > 0);
 
   // -------------------------------------------------------------------
-  // Temizlik: Testlerin oluşturduğu kayıtlar silinir.
+  // Ara temizlik: Yukarıdaki testlerin oluşturduğu kayıtlar silinir.
+  //
+  // Bundan sonraki bölümler (L–P) filtre ve rapor sayılarını KESİN
+  // değerlerle karşılaştırır (ör. "Finans sektöründe 10 aktif staj").
+  // Test kayıtları duruyorken bu sayılar kayar. Bu yüzden temizlik
+  // buraya alındı: L–P bölümleri bozulmamış örnek veri üzerinde çalışır.
   // -------------------------------------------------------------------
   for (const [yol, id] of temizlenecek) {
     await istek('DELETE', `${yol}${id}`);
   }
+  temizlenecek.length = 0;
   const kalan = (await istek('GET', '/api/firmalar')).veri?.filter((f) => f.ad.startsWith(ONEK)) ?? [];
+  kaydet('TC-API-12', 'L · Ara temizlik',
+    'Önceki bölümlerin kayıtları silindi, örnek veri bozulmadı', 0, kalan.length);
+
+  // ===================================================================
+  // L–P · 3. HAFTA SORGU UÇLARI  (PR #23 ile eklendi)
+  //
+  // Bu uçlar database/sorgular.sql'deki hazır sorguları sunar:
+  //   GET /api/stajlar?<filtreler>          FR-09   (S-01)
+  //   GET /api/karsilastirma                FR-08   (S-02 + S-03)
+  //   GET /api/karsilastirma/sektor         AC-08.5 (S-04)
+  //   GET /api/raporlar/en-cok-talep        FR-11   (S-06)
+  //   GET /api/raporlar/sektor-boslugu      FR-12   (S-07)
+  //
+  // UÇ NOKTA YOKSA NE OLUR? Bu bölümler BAŞARISIZ değil ATLANDI sayılır.
+  // Böylece paket, uçlar eklenmeden önce de sonra da yeşil kalır; uçlar
+  // geldiği anda ATLANDI satırları kendiliğinden GECTI'ye döner.
+  //
+  // Beklenen sayılar bozulmamış seed.sql verisinden gelir ve ayrıca
+  // doğrudan SQL ile bağımsız sayımla doğrulanmıştır
+  // (docs/09-sorgular.md 4–6. bölümler).
+  // ===================================================================
+
+  // Uçların varlığı tek seferde yoklanır. Uygulamanın /api yakalayıcısı
+  // tanımsız uçlar için {"hata":"Uç nokta bulunamadı."} döndürür; gerçek
+  // uç ise öğrenci/staj yoksa farklı bir 404 mesajı verir. Ayrım bu mesaja
+  // bakılarak yapılır.
+  const karsProbe = await istek('GET', '/api/karsilastirma?ogrenci_no=900001&staj_id=1');
+  const karsilastirmaVar = !(karsProbe.durum === 404 && karsProbe.veri?.hata === 'Uç nokta bulunamadı.');
+
+  // Filtre desteği ayrı yoklanır: Filtre uçları yokken /api/stajlar isteği
+  // sorgu parametrelerini yok sayıp eski CRUD listesine düşer. Fark, yeni
+  // ucun yanıta firma ve sektör ADINI eklemesidir.
+  const filtreProbe = await istek('GET', `/api/stajlar?sektor_id=${finans.sektor_id}`);
+  const filtreVar = (filtreProbe.veri?.length ?? 0) > 0
+    && filtreProbe.veri.every((s) => typeof s.sektor === 'string');
+
+  const YOK = 'uc nokta henuz yok (404)';
+
+  // -------------------------------------------------------------------
+  // L · Staj filtreleme (FR-09 · AC-09.1–AC-09.5)
+  // -------------------------------------------------------------------
+  if (!filtreVar) {
+    atla('TC-API-13', 'L · Filtre (FR-09)', 'Sektör, yetkinlik ve düzey filtreleri', YOK);
+  } else {
+    const finansStaj = filtreProbe.veri;
+    kaydet('TC-API-13a', 'L · Filtre (FR-09)',
+      'Sektör filtresi 10 aktif staj döndürür (AC-09.1)', 10, finansStaj.length);
+    kaydet('TC-API-13b', 'L · Filtre (FR-09)',
+      'Dönen kayıtların tamamı Finans sektöründendir',
+      0, finansStaj.filter((s) => s.sektor !== 'Finans').length);
+    kaydet('TC-API-13c', 'L · Filtre (FR-09)',
+      'Filtreli yanıt firma adını da içerir (AC-06.1)',
+      true, finansStaj.every((s) => typeof s.firma === 'string' && s.firma.length > 0));
+
+    const sql = await istek('GET', `/api/stajlar?yetkinlik_id=${sqlId}`);
+    kaydet('TC-API-13d', 'L · Filtre (FR-09)',
+      'Yetkinlik filtresi 9 staj döndürür (AC-09.2)', 9, sql.veri?.length);
+
+    const sqlDuzey = await istek('GET', `/api/stajlar?yetkinlik_id=${sqlId}&duzey=3`);
+    kaydet('TC-API-13e', 'L · Filtre (FR-09)',
+      'Yetkinlik + düzey 3 filtresi 7 staj döndürür (AC-09.5)', 7, sqlDuzey.veri?.length);
+    kaydet('TC-API-13f', 'L · Filtre (FR-09)',
+      'Düzey filtresi sonucu daraltır, alt küme üretir (AC-09.3)',
+      true, (sqlDuzey.veri?.length ?? 0) < (sql.veri?.length ?? 0));
+
+    const duzeyYalniz = await istek('GET', '/api/stajlar?duzey=3');
+    kaydet('TC-API-13g', 'L · Filtre (FR-09)',
+      'Yetkinlik seçilmeden gönderilen düzey yok sayılır (AC-09.5)',
+      54, duzeyYalniz.veri?.length);
+
+    const bos = await istek('GET', `/api/stajlar?sektor_id=${finans.sektor_id}&sehir=OlmayanSehir`);
+    kaydet('TC-API-13h', 'L · Filtre (FR-09)',
+      'Hiçbir kaydın uymadığı filtre boş dizi döndürür (AC-09.4)', 0, bos.veri?.length);
+
+    const pasifli = await istek('GET', `/api/stajlar?sektor_id=${finans.sektor_id}&pasifleri_goster=true`);
+    kaydet('TC-API-13i', 'L · Filtre (FR-09)',
+      'Pasifleri göster seçeneği filtreyle birlikte çalışır (AC-09.6)',
+      true, (pasifli.veri?.length ?? 0) > finansStaj.length);
+  }
+
+  // -------------------------------------------------------------------
+  // M · Öğrenci–staj karşılaştırması (FR-08 · AC-08.1–AC-08.4)
+  //     Projenin ana işlevi. Beklenen değerler AC-08.1'deki örnekten gelir.
+  // -------------------------------------------------------------------
+  if (!karsilastirmaVar) {
+    atla('TC-API-14', 'M · Karşılaştırma (FR-08)', 'Öğrenci–staj yetkinlik karşılaştırması', YOK);
+  } else {
+    const k = karsProbe.veri;
+    const satirlar = k?.yetkinlikler ?? [];
+    kaydet('TC-API-14a', 'M · Karşılaştırma (FR-08)',
+      'Karşılaştırma 200 döner ve stajın 3 beklentisini listeler', 3, satirlar.length);
+    kaydet('TC-API-14b', 'M · Karşılaştırma (FR-08)',
+      'Üç durum doğru ayrılır: Java karşılanan, SQL yetersiz, Git eksik (AC-08.1)',
+      'Java:Karşılanan|SQL:Düzeyi yetersiz|Git:Eksik',
+      satirlar.map((y) => `${y.yetkinlik}:${y.durum}`).join('|'));
+    kaydet('TC-API-14c', 'M · Karşılaştırma (FR-08)',
+      'Zorunlu yetkinlikler listede önce gelir (ekranda öncelik)',
+      true, satirlar.length > 0 && satirlar[0].zorunlu_mu === true);
+    kaydet('TC-API-14d', 'M · Karşılaştırma (FR-08)',
+      'Uyum oranı tam sayıya yuvarlanmış %33 döner (AC-08.3)',
+      '33', String(k?.ozet?.uyum_orani));
+    kaydet('TC-API-14e', 'M · Karşılaştırma (FR-08)',
+      'Zorunlu yetkinlik eksikse uyarı bayrağı doğrudur (AC-08.4)',
+      true, k?.ozet?.zorunlu_eksik_var);
+    kaydet('TC-API-14f', 'M · Karşılaştırma (FR-08)',
+      'Beklenen ve karşılanan sayıları özet içinde döner',
+      '3/1', `${k?.ozet?.beklenen}/${k?.ozet?.karsilanan}`);
+
+    // Cihan'ın PR #17'de bıraktığı G-03 bulgusu: Bulunmayan öğrenci no ile
+    // sorgu hata vermez, her satırı "Eksik" gösterirdi. API'nin önce
+    // varlık denetimi yapıp 404 döndürmesi gerekiyordu.
+    kaydet('TC-API-14g', 'M · Karşılaştırma (FR-08)',
+      'Bulunmayan öğrenci 404 döner, "her şey eksik" sonucu dönmez (G-03)',
+      404, (await istek('GET', '/api/karsilastirma?ogrenci_no=999999&staj_id=1')).durum);
+    kaydet('TC-API-14h', 'M · Karşılaştırma (FR-08)',
+      'Bulunmayan staj 404 döner',
+      404, (await istek('GET', '/api/karsilastirma?ogrenci_no=900001&staj_id=999999')).durum);
+    kaydet('TC-API-14i', 'M · Karşılaştırma (FR-08)',
+      'Eksik zorunlu parametre 400 döner',
+      400, (await istek('GET', '/api/karsilastirma?ogrenci_no=900001')).durum);
+  }
+
+  // -------------------------------------------------------------------
+  // N · Öğrenci–sektör karşılaştırması (AC-08.5)
+  // -------------------------------------------------------------------
+  if (!karsilastirmaVar) {
+    atla('TC-API-15', 'N · Sektör karşılaştırması (AC-08.5)', 'Öğrenci–sektör karşılaştırması', YOK);
+  } else {
+    const s = await istek('GET', `/api/karsilastirma/sektor?ogrenci_no=900136&sektor_id=${finans.sektor_id}`);
+    const d = s.veri?.yetkinlikler ?? [];
+    kaydet('TC-API-15a', 'N · Sektör karşılaştırması (AC-08.5)',
+      'Finans sektörünün beklediği 24 yetkinlik listelenir', 24, d.length);
+    kaydet('TC-API-15b', 'N · Sektör karşılaştırması (AC-08.5)',
+      '900136 için dağılım 8 karşılanan / 2 yetersiz / 14 eksik',
+      '8/2/14',
+      `${d.filter((x) => x.durum === 'Karşılanan').length}/`
+      + `${d.filter((x) => x.durum === 'Düzeyi yetersiz').length}/`
+      + `${d.filter((x) => x.durum === 'Eksik').length}`);
+    kaydet('TC-API-15c', 'N · Sektör karşılaştırması (AC-08.5)',
+      'Her satır yetkinliği isteyen staj sayısını içerir',
+      0, d.filter((x) => !(Number(x.talep_eden_staj) >= 1)).length);
+    kaydet('TC-API-15d', 'N · Sektör karşılaştırması (AC-08.5)',
+      'Bulunmayan sektör 404 döner',
+      404, (await istek('GET', '/api/karsilastirma/sektor?ogrenci_no=900001&sektor_id=999999')).durum);
+  }
+
+  // -------------------------------------------------------------------
+  // O · Raporlar (FR-11, FR-12)
+  // -------------------------------------------------------------------
+  const raporProbe = await istek('GET', '/api/raporlar/en-cok-talep');
+  if (raporProbe.durum === 404 && raporProbe.veri?.hata === 'Uç nokta bulunamadı.') {
+    atla('TC-API-16', 'O · Raporlar (FR-11, FR-12)', 'En çok talep ve sektör boşluğu raporları', YOK);
+  } else {
+    const r = raporProbe.veri ?? [];
+    kaydet('TC-API-16a', 'O · Raporlar (FR-11)',
+      'Rapor 34 yetkinliğin tamamını kapsar', 34, r.length);
+    kaydet('TC-API-16b', 'O · Raporlar (FR-11)',
+      'En çok talep edilen yetkinlik Git, 10 staj (AC-11.1)',
+      'Git/10', `${r[0]?.yetkinlik}/${r[0]?.talep_eden_staj}`);
+    kaydet('TC-API-16c', 'O · Raporlar (FR-11)',
+      'Rapor talep sayısına göre azalan sıralıdır',
+      true, r.every((x, i) => i === 0 || Number(r[i - 1].talep_eden_staj) >= Number(x.talep_eden_staj)));
+
+    const rFinans = await istek('GET', `/api/raporlar/en-cok-talep?sektor_id=${finans.sektor_id}`);
+    kaydet('TC-API-16d', 'O · Raporlar (FR-11)',
+      'Sektöre daraltılan rapor 24 yetkinlik döner, alt kümedir (AC-11.2)',
+      24, rFinans.veri?.length);
+
+    const bosluk = await istek('GET', `/api/raporlar/sektor-boslugu?sektor_id=${finans.sektor_id}`);
+    const b = bosluk.veri ?? [];
+    kaydet('TC-API-16e', 'O · Raporlar (FR-12)',
+      'Boşluk raporu 24 satır döner', 24, b.length);
+    kaydet('TC-API-16f', 'O · Raporlar (FR-12)',
+      'En büyük boşluk C#, %87.0 · eksik oranına göre azalan sıralı (AC-12.2)',
+      'C#/87.0', `${b[0]?.yetkinlik}/${b[0]?.eksik_orani}`);
+    kaydet('TC-API-16g', 'O · Raporlar (FR-12)',
+      'Toplam öğrenci sayısı tüm öğrencileri kapsar: 123 (AC-12.1)',
+      0, b.filter((x) => Number(x.toplam_ogrenci) !== 123).length);
+    kaydet('TC-API-16h', 'O · Raporlar (FR-12)',
+      'Zorunlu sektor_id parametresi eksikse 400 döner',
+      400, (await istek('GET', '/api/raporlar/sektor-boslugu')).durum);
+  }
+
+  // -------------------------------------------------------------------
+  // P · Yeni uçlarda hata yönetimi ve güvenlik (NFR-04, NFR-05)
+  // -------------------------------------------------------------------
+  if (!filtreVar) {
+    atla('TC-API-17', 'P · Yeni uç güvenliği', 'Filtre parametrelerinin doğrulanması', YOK);
+  } else {
+    kaydet('TC-API-17a', 'P · Yeni uç güvenliği',
+      'Aralık dışı düzey (9) 400 döner',
+      400, (await istek('GET', `/api/stajlar?yetkinlik_id=${sqlId}&duzey=9`)).durum);
+    const alanHata = await istek('GET', `/api/stajlar?yetkinlik_id=${sqlId}&duzey=9`);
+    kaydet('TC-API-17b', 'P · Yeni uç güvenliği',
+      'Hata yanıtı hangi parametrenin hatalı olduğunu söyler (NFR-04)',
+      'duzey', Object.keys(alanHata.veri?.alanlar ?? {}).join(','));
+    kaydet('TC-API-17c', 'P · Yeni uç güvenliği',
+      'Rakam olmayan sektor_id 400 döner',
+      400, (await istek('GET', '/api/stajlar?sektor_id=abc')).durum);
+    kaydet('TC-API-17d', 'P · Yeni uç güvenliği',
+      'Listede olmayan çalışma şekli 400 döner',
+      400, (await istek('GET', '/api/stajlar?calisma_sekli=Karma')).durum);
+    kaydet('TC-API-17e', 'P · Yeni uç güvenliği',
+      'Geçersiz pasifleri_goster değeri 400 döner',
+      400, (await istek('GET', '/api/stajlar?pasifleri_goster=xyz')).durum);
+    kaydet('TC-API-17f', 'P · Yeni uç güvenliği',
+      'Aynı parametre iki kez gönderilirse (dizi) 400 döner',
+      400, (await istek('GET', '/api/stajlar?sehir=a&sehir=b')).durum);
+
+    // NFR-05: Filtre değerleri SQL metnine eklenmiyorsa bu girdiler
+    // yalnızca birer metindir; eşleşme bulunmaz ve hata da üretmezler.
+    const enj = await istek('GET', `/api/stajlar?sehir=${encodeURIComponent("' OR '1'='1")}`);
+    kaydet('TC-API-17g', 'P · Yeni uç güvenliği',
+      'Şehir filtresine SQL yazılınca 0 satır döner, hata üretmez (NFR-05)',
+      0, enj.veri?.length);
+    kaydet('TC-API-17h', 'P · Yeni uç güvenliği',
+      'Rapor parametresine SQL yazılamaz (NFR-05)',
+      400, (await istek('GET', `/api/raporlar/sektor-boslugu?sektor_id=${encodeURIComponent('1; DROP TABLE staj')}`)).durum);
+    kaydet('TC-API-17i', 'P · Yeni uç güvenliği',
+      'Denemelerden sonra staj tablosu duruyor',
+      true, ((await istek('GET', '/api/stajlar')).veri?.length ?? 0) > 0);
+  }
+
+  if (karsilastirmaVar) {
+    kaydet('TC-API-17j', 'P · Yeni uç güvenliği',
+      'Öğrenci numarası alanına SQL yazılamaz (NFR-05)',
+      400, (await istek('GET',
+        `/api/karsilastirma?ogrenci_no=${encodeURIComponent("900001' OR '1'='1")}&staj_id=1`)).durum);
+  }
+
+  // -------------------------------------------------------------------
+  // AC-08.3 uç durumu: Beklenen yetkinliği olmayan staj
+  //
+  // Örnek veride her stajın en az bir beklentisi var, bu yüzden test
+  // kendi kaydını üretir. Sıfıra bölme olmamalı; oran yerine mesaj dönmeli.
+  // -------------------------------------------------------------------
+  if (karsilastirmaVar) {
+    const gFirma = await istek('POST', '/api/firmalar', {
+      sektor_id: finans.sektor_id, ad: `${ONEK} Beklentisiz Firma`, sehir: 'Trabzon',
+    });
+    const gStaj = await istek('POST', '/api/stajlar', {
+      firma_id: gFirma.veri?.firma_id, baslik: `${ONEK} Beklentisiz Staj`, calisma_sekli: 'Uzaktan',
+    });
+    const bosKars = await istek('GET',
+      `/api/karsilastirma?ogrenci_no=900001&staj_id=${gStaj.veri?.staj_id}`);
+    kaydet('TC-API-18a', 'P · Yeni uç güvenliği',
+      'Beklentisiz stajda yetkinlik listesi boş döner (AC-08.3)',
+      0, bosKars.veri?.yetkinlikler?.length);
+    kaydet('TC-API-18b', 'P · Yeni uç güvenliği',
+      'Beklentisiz stajda uyum oranı hesaplanmaz, sıfıra bölme hatası yok (AC-08.3)',
+      'null', String(bosKars.veri?.ozet?.uyum_orani));
+    kaydet('TC-API-18c', 'P · Yeni uç güvenliği',
+      'Oran yerine kullanıcıya gösterilecek mesaj döner (AC-08.3)',
+      'Bu staj için beklenen yetkinlik tanımlanmamış', bosKars.veri?.mesaj);
+
+    await istek('DELETE', `/api/stajlar/${gStaj.veri?.staj_id}`);
+    await istek('DELETE', `/api/firmalar/${gFirma.veri?.firma_id}`);
+  }
+
+  // -------------------------------------------------------------------
+  // Son denetim: Hiçbir test kaydı geride kalmamalı.
+  // -------------------------------------------------------------------
+  const sonKalan = (await istek('GET', '/api/firmalar')).veri?.filter((f) => f.ad.startsWith(ONEK)) ?? [];
   kaydet('TC-API-99', 'Z · Temizlik',
-    'Testlerin oluşturduğu kayıtlar silindi, örnek veri bozulmadı', 0, kalan.length);
+    'Testlerin oluşturduğu kayıtların tamamı silindi, örnek veri bozulmadı', 0, sonKalan.length);
 }
 
 function yazdir() {
@@ -405,15 +695,26 @@ function yazdir() {
   }
 
   const gecen = sonuclar.filter((s) => s.sonuc === 'GECTI').length;
-  const kalan = sonuclar.length - gecen;
+  const atlanan = sonuclar.filter((s) => s.sonuc === 'ATLANDI').length;
+  const kalan = sonuclar.filter((s) => s.sonuc === 'BASARISIZ').length;
   console.log('');
   console.log('=== OZET ===');
-  console.log(`Toplam: ${sonuclar.length}   GECTI: ${gecen}   BASARISIZ: ${kalan}`);
+  console.log(`Toplam: ${sonuclar.length}   GECTI: ${gecen}   BASARISIZ: ${kalan}   ATLANDI: ${atlanan}`);
+
+  // Atlanan testler sessizce geçmemeli: Hangi uç nokta eksik olduğu için
+  // atlandıkları açıkça yazılır, yoksa "her şey yolunda" izlenimi doğar.
+  if (atlanan > 0) {
+    console.log('');
+    console.log('=== ATLANANLAR (uc nokta henuz yok, hata degil) ===');
+    for (const s of sonuclar.filter((x) => x.sonuc === 'ATLANDI')) {
+      console.log(`${s.no} · ${s.aciklama}  ->  ${s.gerceklesen}`);
+    }
+  }
 
   if (kalan > 0) {
     console.log('');
     console.log('=== BASARISIZ OLANLAR ===');
-    for (const s of sonuclar.filter((x) => x.sonuc !== 'GECTI')) {
+    for (const s of sonuclar.filter((x) => x.sonuc === 'BASARISIZ')) {
       console.log(`${s.no} · ${s.aciklama}`);
       console.log(`    beklenen   : ${s.beklenen}`);
       console.log(`    gerceklesen: ${s.gerceklesen}`);
