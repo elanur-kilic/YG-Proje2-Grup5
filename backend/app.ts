@@ -1,6 +1,7 @@
 import express from 'express';
 import type { ErrorRequestHandler } from 'express';
 import type { Pool } from 'pg';
+import { registerQueryRoutes } from './sorgular.js';
 
 type Database = Pick<Pool, 'query'>;
 type Validator = (value: unknown) => boolean;
@@ -179,6 +180,7 @@ export function createApp(db: Database, frontendDirectory: string, frontendOrigi
     if (!rows.length) return res.status(404).json({ hata: 'Öğrenci bulunamadı.' });
     res.json(rows[0]);
   });
+  registerQueryRoutes(app, db);
   for (const resource of resources) app.use(`/api/${resource.path}`, crudRouter(db, resource));
   app.use('/api', (_req, res) => res.status(404).json({ hata: 'Uç nokta bulunamadı.' }));
   app.use(express.static(frontendDirectory, { index: 'index.html' }));
