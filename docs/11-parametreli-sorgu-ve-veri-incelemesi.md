@@ -3,7 +3,12 @@
 **Görev:** P2-14 · [Issue #15](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/15)
 **Hazırlayan:** Yunus Emre Demirci (Test/Kalite)
 **Sürüm:** v1 · 3. hafta
-**İncelenen sürüm:** `main` · `backend/app.ts`, `frontend/app.js`, `database/sorgular.sql`
+**İncelenen sürüm:** `main` · `backend/app.ts`, `backend/sorgular.ts`, `frontend/app.js`, `database/sorgular.sql`
+
+| Sürüm | Değişiklik |
+| --- | --- |
+| v1 | CRUD uçlarının incelenmesi (`app.ts`), sentetik veri denetimi |
+| v1.1 | [PR #23](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/23) sonrası: Filtre, karşılaştırma ve rapor uçları (`sorgular.ts`) eklendi — 2.2. bölüm |
 
 İki soruyu yanıtlar:
 
@@ -64,7 +69,76 @@ koyarak SQL'e metin sokmak mümkün olurdu.
 Çalıştırarak doğrulandı: `TC-API-06f`, gövdeye `firma_id` eklenen isteğin `400`
 ile reddedildiğini ve hatanın o alana işaret ettiğini gösteriyor.
 
-### 2.2 `database/sorgular.sql`
+### 2.2 `backend/sorgular.ts` · filtre, karşılaştırma ve rapor uçları
+
+> Bu bölüm [PR #23](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/23)
+> sonrasında eklendi. İlk inceleme yapıldığında bu uçlar henüz yazılmamıştı.
+
+Bu dosya, `database/sorgular.sql`'deki hazır sorguları beş uç noktada sunar.
+Kullanıcıdan **sorgu parametresi** (`?sektor_id=...`) aldığı için NFR-05
+açısından en dikkat edilmesi gereken yer burasıdır.
+
+| Uç nokta | Kullanıcıdan alınan | Çalıştırılan sorgu |
+| --- | --- | --- |
+| `GET /api/stajlar` | 8 filtre parametresi | `staj_filtrele` |
+| `GET /api/karsilastirma` | `ogrenci_no`, `staj_id` | `staj_karsilastir` + `staj_uyum_ozeti` |
+| `GET /api/karsilastirma/sektor` | `ogrenci_no`, `sektor_id` | `sektor_karsilastir` |
+| `GET /api/raporlar/en-cok-talep` | `sektor_id` | `rapor_en_cok_talep` |
+| `GET /api/raporlar/sektor-boslugu` | `sektor_id` | `rapor_sektor_boslugu` |
+
+**Girdi üç aşamadan geçiyor:**
+
+1. **Tür denetimi** — `value()` yalnızca metin kabul eder. Aynı parametre iki
+   kez gönderilirse (`?sehir=a&sehir=b`) Express bunu diziye çevirir;
+   fonksiyon diziyi reddedip `400` döndürür. Bu, beklenmedik türlerin
+   aşağıya sızmasını baştan keser.
+2. **Biçim denetimi** — `numberFilter()` değerin yalnızca rakamlardan
+   oluştuğunu (`/^[0-9]+$/`) ve aralıkta olduğunu doğrular. Öğrenci numarası
+   için ayrıca `/^[0-9]{1,12}$/`. Liste değerleri (`calisma_sekli`,
+   `pasifleri_goster`) sabit kümeyle karşılaştırılır.
+3. **Parametre olarak gönderim** — Doğrulamayı geçen değerler SQL metnine
+   **eklenmez**, `db.query(sorgu, [...])` ile `$1, $2 ...` parametresi olarak
+   verilir.
+
+**SQL metnine giren tek şey, deponun kendi dosyasıdır.** `/api/stajlar`
+ucunda şöyle bir birleştirme var:
+
+```ts
+`SELECT s.*, secim.firma, secim.sektor
+ FROM (${querySource('staj_filtrele')}) secim
+ JOIN staj s USING (staj_id) ...`
+```
+
+Buradaki `querySource('staj_filtrele')`, `database/sorgular.sql` dosyasından
+okunan sabit metindir; istekle hiçbir ilgisi yoktur. Sorgu adı da kodun
+içinde sabittir, kullanıcıdan gelmez. Dolayısıyla bu birleştirme bir
+enjeksiyon yüzeyi oluşturmaz.
+
+**Değerlendirme: Güvenli.** Kullanıcıdan gelen hiçbir değer SQL metnine
+ulaşmıyor; üçü de parametre olarak gidiyor. Doğrulamayı geçemeyen istek
+`400` ile ve hangi parametrenin hatalı olduğu söylenerek reddediliyor
+(NFR-04).
+
+**Ek güvenlik kazancı:** Karşılaştırma uçları sorguyu çalıştırmadan önce
+`EXISTS` ile öğrenci/staj/sektör varlığını denetleyip yoksa `404` döndürüyor.
+Bu, [PR #17](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/17)
+incelemesinde analistin bıraktığı G-03 bulgusunun karşılığıdır: Önceden
+bulunmayan bir öğrenci numarası verildiğinde sorgu hata vermiyor, her satırı
+"Eksik" gösteriyordu; yani kullanıcı var olmayan bir öğrenci için gerçekmiş
+gibi bir sonuç görebiliyordu.
+
+#### Çalıştırarak doğrulama
+
+| Test | Deneme | Sonuç |
+| --- | --- | --- |
+| TC-API-17g | `?sehir=' OR '1'='1` | 0 satır · değer metin olarak arandı |
+| TC-API-17h | `?sektor_id=1; DROP TABLE staj` | `400` |
+| TC-API-17j | `?ogrenci_no=900001' OR '1'='1` | `400` |
+| TC-API-17i | Denemeler sonrası `staj` tablosu | Duruyor |
+| TC-API-17a–f | Aralık dışı düzey, harf içeren kimlik, geçersiz liste değeri, dizi parametre | Hepsi `400` |
+| TC-API-17b | Hata yanıtı hangi parametrenin hatalı olduğunu söylüyor mu | `alanlar: { duzey: ... }` |
+
+### 2.3 `database/sorgular.sql`
 
 Dokuz sorgunun tamamı `PREPARE ad(türler) AS ...` biçimindedir ve değerleri
 `$1, $2 ...` ile alır. SQL metni ile veri kesin olarak ayrılmıştır.
@@ -81,14 +155,14 @@ filtre için `NULL` gönderilir. Metin birleştirme olmadığı için enjeksiyon
 yüzeyi de yoktur. Bu, sorguları yazan analistin bilinçli bir kararıdır
 ([09-sorgular.md](09-sorgular.md), 3. bölüm, 1. karar).
 
-### 2.3 Frontend
+### 2.4 Frontend
 
 `frontend/app.js` ve `ogrenci.js` SQL üretmez; yalnızca HTTP çağrısı yapar.
 Adresler `/api/${kaynakAdi}/${id}` biçiminde kurulur; `kaynakAdi` kod içindeki
 `KAYNAKLAR` tanımından, kimlik ise listelenen kayıttan gelir. Öğrenci numarası
 `encodeURIComponent` ile kodlanır.
 
-### 2.4 Çalıştırarak doğrulama (NFR-05)
+### 2.5 Çalıştırarak doğrulama (NFR-05)
 
 | Test | Deneme | Sonuç |
 | --- | --- | --- |
