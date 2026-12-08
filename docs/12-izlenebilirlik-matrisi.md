@@ -1,0 +1,226 @@
+# Gereksinim – Test – Sonuç Matrisi
+
+**Görev:** P2-16 · [Issue #18](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/18)
+**Hazırlayan:** Yunus Emre Demirci (Test/Kalite)
+**Sürüm:** v1 · 4. hafta
+
+Her zorunlu işlevsel gereksinimi en az bir test senaryosuyla eşleştirir ve
+sonucunu kaydeder. Kimlik düzeni [gereksinimler belgesindeki](02-gereksinimler.md)
+düzeni sürdürür:
+
+```
+FR-08  →  AC-08.1  →  TC-08.1a / TC-API-xx / S7
+```
+
+## 1. Özet
+
+| | Adet |
+| --- | --- |
+| Zorunlu işlevsel gereksinim | 12 (FR-01 – FR-12) |
+| İsteğe bağlı gereksinim | 1 (FR-13) |
+| Testle eşleşen gereksinim | **13 / 13** |
+| Otomatik test | **160** (55 + 52 + 53) |
+| Entegrasyon senaryosu | 9 |
+| **Başarısız test** | **0** |
+| Uygulamadan çalıştırılamayan kabul kriteri | 11 · hepsi [Issue #16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+
+### Test paketleri
+
+| Paket | Katman | Test | Sonuç |
+| --- | --- | --- | --- |
+| `database/tests/01-butunluk-testleri.sql` | Veri tabanı · negatif | 55 | 55 geçti |
+| `database/tests/02-crud-ve-kabul-testleri.sql` | Veri tabanı · pozitif | 52 | 52 geçti |
+| `backend/tests/api-testleri.mjs` | REST API | 53 | 53 geçti |
+| `backend/tests/entegrasyon-senaryolari.mjs` | Uçtan uca akış | 9 senaryo | 3 tamam · 6 engellendi |
+
+### Durum değerleri
+
+| Durum | Anlamı |
+| --- | --- |
+| **Geçti** | Test çalıştırıldı, beklenen sonuç alındı |
+| **Geçti (VT)** | Veri tabanı seviyesinde doğrulandı; uygulama uç noktası henüz yok |
+| **Engellendi** | Gereken uç nokta/ekran olmadığı için çalıştırılamadı · Issue #16 |
+
+## 2. Matris
+
+### FR-01 · Öğrenci profili yönetimi
+
+| AC | Test | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| AC-01.1 | TC-API-08a, S4 | Kayıtlı öğrenci okunabilir | 200, ad/bölüm/yetkinlikler döndü | Geçti |
+| AC-01.1 | — | Form ile öğrenci kaydı | Yazma uç noktası yok | Engellendi |
+| AC-01.2 | TC-01.2a | Aynı öğrenci no ile ikinci kayıt engellenir | `uq_ogrenci_no` ihlali | Geçti (VT) |
+| AC-01.2 | TC-01.2b | E-postada harf farkı aynı adres sayılır | `uq_ogrenci_eposta` ihlali | Geçti (VT) |
+| AC-01.3 | TC-01.3a–e | Boş alan ve 1–4 dışı sınıf reddedilir | `ck_ogrenci_*` ihlalleri | Geçti (VT) |
+| AC-01.4 | TC-01.4 | Öğrenci silinince yetkinlikleri de silinir | önce > 0, sonra 0 | Geçti (VT) |
+
+### FR-02 · Öğrenci yetkinliklerinin yönetimi
+
+| AC | Test | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| AC-02.1 | TC-API-08b, S4 | Yetkinlik düzeyiyle listelenir | `Java:4, SQL:2` | Geçti |
+| AC-02.2 | TC-02.2 | Aynı yetkinlik ikinci kez eklenemez | `pk_ogrenci_yetkinlik` ihlali | Geçti (VT) |
+| AC-02.3 | TC-02.3a/b/c | Düzey 1–5 dışına çıkamaz, sınırlar kabul edilir | `ck_oy_duzey` ihlali / kabul | Geçti (VT) |
+| AC-02.4 | TC-02.4, TC-02.4b | Güncellemede tarih yenilenir, yanlış değer ezilir | yenilendi / ezildi | Geçti (VT) |
+| — | — | Yetkinlik ekleme/güncelleme uç noktası | Uç nokta yok | Engellendi |
+
+### FR-03 · Yetkinlik sözlüğü ve kategori yönetimi
+
+| AC | Test | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| AC-03.1 | TC-API-03c, TC-03.1, S6 | Kategorisiz yetkinlik kaydedilemez | 400 · `kategori_id` | Geçti |
+| AC-03.2 | TC-API-04c, TC-03.2a/b | Aynı ad harf farkıyla eklenemez | 409 | Geçti |
+| AC-03.3 | TC-API-05d/e, TC-03.3a–d | Kullanılan yetkinlik silinemez, sayı bildirilir | 409 · "N kayıtta kullanılıyor" | Geçti |
+| — | S6 | Kategori yönetimi | `/api/kategoriler` CRUD yok | Engellendi |
+
+### FR-04 · Sektör yönetimi
+
+| AC | Test | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| AC-04.1 | TC-API-00c, S1 | Sektör listesi firma formunda görünür | Liste dolu geldi | Geçti |
+| AC-04.2 | TC-04.2 | Aynı adla ikinci sektör eklenemez | `uq_sektor_ad` ihlali | Geçti (VT) |
+| AC-04.3 | TC-04.3 | Bağlı firması olan sektör silinemez | `fk_firma_sektor` ihlali | Geçti (VT) |
+| AC-04.3 | — | Bağlı firma sayısı gösterilir | Sektör silme ucu yok | Engellendi |
+
+### FR-05 · Firma yönetimi
+
+| AC | Test | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| AC-05.1 | TC-API-01a–d, S1 | Firma oluştur → oku → güncelle | 201 → 200 → 200 | Geçti |
+| AC-05.1 | TC-API-02a/b/d, S2 | Boş ad/şehir reddedilir | 400 · hatalı alan bildirildi | Geçti |
+| AC-05.1 | TC-API-04a/b, S2 | Aynı ad harf farkıyla eklenemez | 409 | Geçti |
+| AC-05.2 | TC-API-03a, S2 | Var olmayan sektöre bağlanamaz | 400 · `sektor_id` | Geçti |
+| AC-05.3 | TC-API-05b/c, S3 | Bağlı stajı olan firma silinemez, sayı bildirilir | 409 · "N staj var" | Geçti |
+| AC-05.4 | TC-05.4 | Sektör değişince stajlar yeni sektörde görünür | Sağlık | Geçti (VT) |
+
+### FR-06 · Staj pozisyonu yönetimi
+
+| AC | Test | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| AC-06.1 | TC-API-05a, S1 | Staj kaydedilir ve listede görünür | 201, listede | Geçti |
+| AC-06.1 | S1 | Firma adıyla birlikte görünür | Kimlik firma adına çözüldü (ekran gösterir) | Geçti |
+| AC-06.2 | TC-API-06a/c/d, S2 | Kontenjan < 1 ve tutarsız tarih reddedilir | 400 · ilgili alan | Geçti |
+| AC-06.3 | TC-API-06b | Çalışma şekli üç değerden biri olmalı | 400 · `calisma_sekli` | Geçti |
+| AC-06.4 | TC-06.4 | Staj silinince beklentileri de silinir | önce > 0, sonra 0 | Geçti (VT) |
+
+### FR-07 · Staj için beklenen yetkinlik tanımlama
+
+| AC | Test | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| AC-07.1 | TC-07.1 | Beklenti düzey ve zorunlulukla listelenir | `Java/3/true` | Geçti (VT) |
+| AC-07.2 | TC-07.2 | Aynı yetkinlik iki kez eklenemez | `pk_staj_yetkinlik` ihlali | Geçti (VT) |
+| AC-07.3 | TC-07.3 | Minimum düzey 1–5 dışına çıkamaz | `ck_sy_min_duzey` ihlali | Geçti (VT) |
+| AC-07.4 | TC-07.4a/b | Güncelleme staj ve sözlüğü etkilemez | `4/false`, Java yerinde | Geçti (VT) |
+| — | S1 | Uygulamadan beklenti eklenmesi | `staj_yetkinlik` ucu yok | Engellendi |
+
+### FR-08 · Öğrenci – staj yetkinlik karşılaştırması
+
+| AC | Test | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| AC-08.1 | TC-08.1a/b/c | Java karşılanan, SQL yetersiz, Git eksik | Birebir aynı | Geçti (VT) |
+| AC-08.2 | TC-08.2 | Eksikler ayrı satırlarda | 3 satır / 3 eksik | Geçti (VT) |
+| AC-08.3 | TC-08.3 | Uyum oranı %33 | 33 | Geçti (VT) |
+| AC-08.3 | TC-08.3b | Beklentisiz stajda oran hesaplanmaz | `beklenen=0, oran=NULL` | Geçti (VT) |
+| AC-08.4 | TC-08.4 | Zorunlu eksikse uyarı verilir | uyarı var | Geçti (VT) |
+| AC-08.5 | TC-08.5a | 900136 × Finans → 24 / 8 / 2 / 14 | Birebir aynı | Geçti (VT) |
+| AC-08.5 | TC-08.5b/c/d | Satır kaybı yok, talep sayısı var, eşik FR-12 ile aynı | 0 fark / 24 eşleşme | Geçti (VT) |
+| — | S7 | Uygulamadan karşılaştırma | `/api/karsilastirma` yok | Engellendi |
+
+### FR-09 · Staj filtreleme
+
+| AC | Test | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| AC-09.1 | TC-09.1 | Sektör = Finans → hepsi Finans | hepsi Finans | Geçti (VT) |
+| AC-09.2 | TC-09.2 | Yetkinlik = SQL → hepsi SQL bekliyor | hepsi SQL bekliyor | Geçti (VT) |
+| AC-09.3 | TC-09.3 | Çoklu filtre alt küme üretir | alt küme | Geçti (VT) |
+| AC-09.4 | TC-09.4 | Uymayan filtre boş küme döndürür | 0 | Geçti (VT) |
+| AC-09.5 | TC-09.5 | Düzey seçilince min ≤ düzey olanlar gelir | hepsi min ≤ 3 | Geçti (VT) |
+| AC-09.6 | TC-09.6a, TC-API-07a/b/c, S5 | Varsayılan yalnızca yayındaki ilanlar | pasif 0, liste genişliyor | Geçti |
+| — | S8 | Sektör/yetkinlik filtresi uygulamadan | Yalnızca `pasifleri_goster` var | Engellendi |
+
+### FR-10 · Yetkinlik ve düzeye göre öğrenci filtreleme
+
+| AC | Test | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| AC-10.1 | TC-10.1 | Python ≥ 3 → hepsi ≥ 3 | hepsi ≥ 3 | Geçti (VT) |
+| AC-10.2 | TC-10.2 | Düzeye göre azalan sıralı | sıralı | Geçti (VT) |
+| — | — | Uygulamadan öğrenci filtreleme | Uç nokta yok | Engellendi |
+
+### FR-11 · Rapor: En çok talep edilen yetkinlikler
+
+| AC | Test | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| AC-11.1 | TC-11.1 | Talep, ortalama düzey, sahip öğrenci sütunları | eksiksiz | Geçti (VT) |
+| AC-11.1 | TC-11.1b | Yalnızca yayındaki stajlar sayılır | evet | Geçti (VT) |
+| AC-11.2 | TC-11.2 | Sektöre daraltma alt küme verir | alt küme | Geçti (VT) |
+| AC-11.3 | TC-11.3 | Rapor sayısı elle sayımla aynı | 9 = 9 | Geçti (VT) |
+| — | S9 | Uygulamadan rapor | `/api/raporlar/...` yok | Engellendi |
+
+### FR-12 · Rapor: Sektöre göre yetkinlik boşluğu
+
+| AC | Test | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| AC-12.1 | TC-12.1, TC-12.1b | Toplam/eksik/oran sütunları, oran 0–100 | eksiksiz, 0 aykırı | Geçti (VT) |
+| AC-12.2 | TC-12.2 | Eksik oranına göre azalan sıralı | sıralı | Geçti (VT) |
+| AC-12.3 | TC-12.3 | Eksik öğrenciler listelenebilir | listelenebilir | Geçti (VT) |
+| — | S9 | Uygulamadan rapor | `/api/raporlar/...` yok | Engellendi |
+
+### FR-13 · Öğrenci yetkinlik profili özeti *(isteğe bağlı)*
+
+| AC | Test | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| AC-13.1 | TC-13.1 | Kategori bazında adet ve ortalama | `Backend:1/4.00 Veri Tabanı:1/2.00` | Geçti (VT) |
+| AC-13.2 | TC-13.2, TC-API-08c, S4 | Yetkinliği olmayan öğrencide boş liste | 0 | Geçti |
+| — | S4 | Uygulamadan kategori özeti | `/ozet` ucu yok | Engellendi |
+
+### İşlevsel olmayan gereksinimler
+
+| NFR | Test | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| NFR-01 · Veri bütünlüğü | TC-N01.1–TC-N01.16 | Hatalı kayıt doğrudan SQL ile bile giremez | 16/16 reddedildi | Geçti |
+| NFR-02 · Silme davranışı | TC-01.4, TC-06.4, TC-03.3a–d, TC-04.3, TC-05.3 | RESTRICT/CASCADE kurallara uyar | 7 FK'nin tamamı uygun | Geçti |
+| NFR-03 · Performans | TC-N03.1–TC-N03.5 | Rapor ve filtreler < 2 sn | en yüksek 0,8 ms | Geçti |
+| NFR-04 · Kullanılabilirlik | TC-API-02a–e, S2 | Hangi alanın hatalı olduğu bildirilir | Alan adıyla Türkçe mesaj | Geçti |
+| NFR-05 · Güvenlik | TC-API-10a–e | Girdiler SQL metnine eklenmez | 5/5 geçti, kod incelemesi uygun | Geçti |
+| NFR-06 · Gizlilik | TC-API-11a–e | Sentetik veri, gereksiz kişisel alan yok | 0 gerçek adres, e-posta dönmüyor | Geçti |
+| NFR-07 · Kurulabilirlik | [08-test-sonuclari.md](08-test-sonuclari.md), 3. bölüm | Betikler boş veritabanında çalışır | 4 adım da çıkış kodu 0 | Geçti |
+
+## 3. Başarısız testler ve ilişkili issue'lar
+
+**Başarısız test yoktur.** Çalıştırılan 160 otomatik testin tamamı geçti.
+
+Aşağıdaki kabul kriterleri uygulamadan çalıştırılamadı. Hiçbiri hatalı davranış
+değildir; eksik işlevdir. Hepsi aynı issue'ya bağlıdır.
+
+| Kabul kriteri | Engel | Issue |
+| --- | --- | --- |
+| AC-01.1 (form ile kayıt) | Öğrenci yazma ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| FR-02 ekleme/güncelleme | `ogrenci_yetkinlik` ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| FR-03 kategori yönetimi | `/api/kategoriler` CRUD yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| AC-04.3 mesajı | Sektör silme ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| AC-07.1–07.4 (uygulamadan) | `staj_yetkinlik` ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| AC-08.1–08.5 (uygulamadan) | `/api/karsilastirma` yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| AC-09.1–09.5 (uygulamadan) | Filtre parametreleri yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| AC-10.1–10.2 (uygulamadan) | Öğrenci filtreleme ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| AC-11.1–11.3 (uygulamadan) | Rapor ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| AC-12.1–12.3 (uygulamadan) | Rapor ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| AC-13.1 (uygulamadan) | Özet ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+
+Öncelik sırası ve gerekçesi: [10-api-test-sonuclari.md](10-api-test-sonuclari.md), 6. bölüm.
+
+## 4. Düzeltilen hatalar
+
+Testlerin yakaladığı ve kapatılan hatalar:
+
+| Hata | Nasıl bulundu | Durum |
+| --- | --- | --- |
+| `uq_ogrenci_eposta` AC-01.2'yi sağlamıyordu (B-01) | TC-01.2b | Düzeltildi · `COLLATE "C"` |
+| `staj.sehir` boş metin kabul ediyordu (B-10) | Kontrol listesi incelemesi | Düzeltildi · `ck_staj_sehir` |
+| AC-03.3 / AC-05.3 sayı mesajı yoktu (B-03) | 2. hafta API incelemesi | Düzeltildi · TC-API-05c/e doğruluyor |
+| AC-09.6 varsayılan filtresi yoktu (B-05) | 2. hafta API incelemesi | Düzeltildi · TC-API-07a doğruluyor |
+| TC-09.6a totolojik koşul içeriyordu (G-06) | [PR #17](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/17) incelemesi | Düzeltildi · test yeniden yazıldı |
+| TC-API-11c totolojik koşul içeriyordu | Öz inceleme | Düzeltildi · `.example` denetimine çevrildi |
+
+> **Not.** AC-08.5 ve AC-08.3'ün uç durum kuralı [PR #17](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/17)
+> ile gelir. TC-08.5a–d ve TC-08.3b testleri bu kriterlere karşılık yazılmıştır;
+> davranışı sınadıkları için PR birleşmeden de geçerler.
