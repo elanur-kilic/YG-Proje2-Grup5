@@ -197,9 +197,10 @@ Aşağıdakiler **diyagramda** düzeltilmelidir; şemada değişiklik gerektirme
 
 | # | Kontrol | Nasıl test edilir | Beklenen | Test | Durum |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Her tabloda PK var | 8 tablo, 8 PK kısıtı | `pk_*` | envanter | Tamam |
+| 1 | Her tabloda PK var | 9 tablo, 9 PK kısıtı | `pk_*` | envanter | Tamam |
 | 2 | Ara tablolarda PK bileşik | Aynı ikili iki kez eklenir | `pk_ogrenci_yetkinlik` | TC-02.2 | Tamam |
 | 3 | Ara tablolarda PK bileşik | Aynı ikili iki kez eklenir | `pk_staj_yetkinlik` | TC-07.2 | Tamam |
+| 3b | Ara tablolarda PK bileşik | Aynı firma–sektör ikilisi iki kez bağlanır | `pk_firma_sektor` | TC-05.5 | Tamam |
 | 4 | Öğrenci no benzersiz | Aynı `ogrenci_no` ile ikinci kayıt | `uq_ogrenci_no` | TC-01.2a | Tamam |
 | 5 | Öğrenci e-postası benzersiz, harf duyarsız | Büyük harfli aynı adres | `uq_ogrenci_eposta` | TC-01.2b | Tamam (B-01 düzeltmesinden sonra) |
 | 6 | Sektör adı benzersiz, harf duyarsız | `'finans'` eklenir | `uq_sektor_ad` | TC-04.2 | Tamam |
@@ -219,7 +220,18 @@ Aşağıdakiler **diyagramda** düzeltilmelidir; şemada değişiklik gerektirme
 | 15 | `fk_oy_yetkinlik` | TC-N01.12 | RESTRICT · öğrencide kullanılan yetkinlik silinemez | TC-03.3a | Tamam |
 | 16 | `fk_sy_staj` | TC-N01.13 | CASCADE · staj silinince beklentileri silinir | TC-06.4 | Tamam |
 | 17 | `fk_sy_yetkinlik` | TC-N01.14 | RESTRICT · stajda kullanılan yetkinlik silinemez | TC-03.3b | Tamam |
+| 17b | `fk_fs_firma` | — | CASCADE · firma silinince sektör bağlantıları da silinir, sektörlerin kendisi kalır | TC-05.9 | Tamam |
+| 17c | `fk_staj_firma_sektor` | TC-05.6 | RESTRICT · stajı olan sektör firmadan çıkarılamaz | TC-05.7 | Tamam |
 | 18 | ON UPDATE | — | Hiçbir FK'de yayılım yok (NO ACTION). PK'ler yapay ve değişmez | envanter | Tamam |
+
+> **`fk_staj_firma_sektor` neden bileşik?** Firma birden çok sektörde
+> olabildiği için stajın sektörü artık firmadan türetilemiyor; stajda
+> tutuluyor. Ama keyfî bir sektör yazılabilseydi veri tutarsız olurdu.
+> Bileşik yabancı anahtar `(firma_id, sektor_id)` ikilisini `firma_sektor`
+> tablosuna bağlayarak **stajın sektörünün, firmanın gerçekten faaliyet
+> gösterdiği sektörlerden biri olmasını** veri tabanı seviyesinde garanti
+> ediyor. TC-05.6 firmanın sektörü olmayan bir sektörde staj açılamadığını,
+> TC-05.7 ise stajı olan bir sektörün firmadan çıkarılamadığını gösteriyor.
 
 **Silme davranışı kuralının tutarlılığı.** [04-iliskisel-sema.md](04-iliskisel-sema.md)
 2.1'deki kural "bir kayıt başka bir kayda *aitse* CASCADE, ona *başvuruyorsa*
@@ -284,13 +296,17 @@ AC-05.1'de açıkça isteniyor ("yalnızca boşluk içeriyorsa da kayıt oluşma
 - **Testlerin çalıştırılması:** [06-test-plani.md](06-test-plani.md) 6. bölümdeki
   komutlar. Betikler örnek veriyi değiştirmez, istenildiği kadar tekrarlanabilir.
 
-**Özet:** 51 kontrol maddesinin tamamı karşılanıyor. İki madde ilk
+**Özet:** 54 kontrol maddesinin tamamı karşılanıyor. İki madde ilk
 çalıştırmada açıktı ve düzeltildi:
 
 - 5 numaralı madde hatalıydı (B-01, Yüksek) — `uq_ogrenci_eposta` ASCII
   karşılaştırmaya alındı, yeniden doğrulandı.
 - 38 numaralı madde için kısıt yoktu (B-10, Düşük) — `ck_staj_sehir` eklendi,
   TC-N01.15 ve TC-N01.16 ile sınandı.
+
+Üç madde, firma–sektör ilişkisi çoktan çoğaya çevrildikten sonra eklendi
+(3b, 17b, 17c). Kurulan veri tabanındaki güncel envanter: **9 tablo, 9 birincil
+anahtar, 9 yabancı anahtar, 20 CHECK, 6 benzersizlik, 6 başarım indeksi.**
 
 Ayrıca kavramsal ER diyagramı denetlendi; 2.5'te altı bulgu kayıtlıdır.
 Bunlar diyagramda düzeltilecektir, şemayı etkilemezler.

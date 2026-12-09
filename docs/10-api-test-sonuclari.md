@@ -20,11 +20,17 @@ Test planı: [06-test-plani.md](06-test-plani.md) · İzlenebilirlik: [12-izlene
 | Bulunan hata | **0** |
 | Engel | 6 senaryo, eksik API uç noktası nedeniyle tamamlanamadı |
 
-> **Bu bölüm ilk ölçümdür.** [PR #23](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/23)
-> ile eksik uç noktalar eklendikten sonra yeniden ölçüldü ve engellerin yarısı
-> kapandı. Güncel durum için [7. bölüme](#7-ikinci-ölçüm--pr-23-sonrası) bakın.
-> Önceki ölçüm, bulguların nasıl kapandığı izlenebilsin diye olduğu gibi
-> bırakılmıştır.
+> **Bu bölüm ilk ölçümdür.** Belge dört ölçüm içerir ve her biri yazıldığı
+> gibi bırakılmıştır; böylece bulguların nasıl kapandığı izlenebilir.
+>
+> | Ölçüm | Bölüm | Sonuç |
+> | --- | --- | --- |
+> | 1 · İlk tur | 1–6 | 53 API testi · 3 tamam / 6 engellendi |
+> | 2 · PR #23 sonrası | 7 | 97 API testi · 6 tamam / 3 engellendi |
+> | 3 · Firma–sektör M:N sonrası (`teslim-v1`) | 8 | 217 test · 6 tamam / 3 engellendi |
+> | **4 · Issue #16 sonrası (güncel)** | **9** | **251 test · 9 tamam / 0 engellendi** |
+>
+> Güncel durum için [9. bölüme](#9-dördüncü-ölçüm--issue-16-sonrası-güncel) bakın.
 
 **Sonuç.** Uygulamada yazılmış olan her şey doğru çalışıyor: Veri doğrulama,
 referans bütünlüğü, silme kuralları, tekrarlı kayıt engeli ve yayın durumu
@@ -90,7 +96,7 @@ Oluşturdukları kayıtları sonunda silerler, örnek veriyi bozmazlar
 | Boş zorunlu alan | TC-API-02a/b/c/d/e | 400, hatalı alan adıyla |
 | Tekrarlı kayıt | TC-API-04a/b/c | 409 |
 | **En az bir geçerli kayıt senaryosu** | TC-API-01a–d | 201 → 200 → 200 |
-| Veri tabanı üzerinden sınama | `01-butunluk-testleri.sql` · 55 test | Geçti |
+| Veri tabanı üzerinden sınama | `01-butunluk-testleri.sql` · 61 test | Geçti |
 
 ### 3.2 Dikkate değer doğrulamalar
 
@@ -285,25 +291,88 @@ kullanılmıyor:
 | `rapor_eksik_ogrenciler` | AC-12.3 | `GET /api/raporlar/sektor-boslugu/{yetkinlik_id}/ogrenciler` |
 | `profil_ozeti` | AC-13.1 | `GET /api/ogrenciler/{no}/ozet` |
 
-Ayrıca karşılaştırma ve rapor uçlarının **ekranı henüz yok**; şu an yalnızca
-doğrudan adresten ham JSON olarak görülebiliyorlar.
+Ayrıca karşılaştırma ve rapor uçlarının ekranı bu ölçüm sırasında henüz yoktu;
+sonradan eklendi (`karsilastirma.html`, `raporlar.html`).
 
-## 8. Üçüncü ölçüm · Issue #16 sonrası
+> 7.6'daki üç sorgunun tamamı Issue #16 kapsamında bağlandı. Bağlanan uçların
+> adları buradaki önerilerden farklıdır; güncel liste 9. bölümdedir.
+
+## 8. Üçüncü ölçüm · Firma–sektör çoktan çoğa sonrası
+
+Öğretim elemanının geri bildirimiyle Firma–Sektör ilişkisi **1 : N**'den
+**M : N**'ye çevrildi (`3a256c8`). Veri modeli değiştiği için test paketleri
+genişletildi ve hepsi yeniden çalıştırıldı.
+
+| Paket | #23 sonrası | Şimdi |
+| --- | --- | --- |
+| `01-butunluk-testleri.sql` | 55 | **61** |
+| `02-crud-ve-kabul-testleri.sql` | 52 | **53** |
+| `api-testleri.mjs` | 97 | **103** |
+| **Toplam** | 204 | **217** |
+| Entegrasyon senaryosu | 6 tamam · 3 engellendi | 6 tamam · 3 engellendi |
+| **Başarısız test** | 0 | **0** |
+
+**Ne değişti:** `firma.sektor_id` kaldırıldı, yerine `firma_sektor` ara tablosu
+geldi. Firma artık birden çok sektörde olabiliyor. Stajın sektörü firmadan
+türetilemediği için `staj.sektor_id` eklendi; keyfî değer yazılmasın diye
+bileşik yabancı anahtar `fk_staj_firma_sektor` ile `firma_sektor` tablosuna
+bağlandı. Yani stajın sektörü, firmanın gerçekten faaliyet gösterdiği
+sektörlerden biri olmak zorunda — bunu veri tabanı garanti ediyor.
+
+**API tarafında** firma oluşturma ve güncelleme artık tek `sektor_id` yerine
+`sektorler` dizisi alıyor; staj oluştururken `sektor_id` zorunlu ve firmanın
+sektörleriyle sınırlı. Yeni uç davranışları `TC-API-20a–f` ile sınanıyor.
+
+Yeni kuralların tamamı ve hangi testle sınandıkları:
+[12-izlenebilirlik-matrisi.md](12-izlenebilirlik-matrisi.md), 6. bölüm.
+Kontrol listesine eklenen üç madde:
+[07-veri-butunlugu-kontrol-listesi.md](07-veri-butunlugu-kontrol-listesi.md),
+3. ve 4. bölüm.
+
+**Teslim sürümü.** Bu ölçüm `teslim-v1` etiketindeki sürüme aittir
+(`660798a`). Etiketli sürümde 217 otomatik testin tamamı geçiyor, 9
+senaryonun 6'sı tamamlanıyor, 3'ü eksik uç noktalar nedeniyle bekliyor.
+
+> **Bu bölüm tarihsel kayıttır.** Buradaki 6 tamam / 3 engellendi sonucu
+> `teslim-v1` anındaki durumu anlatır. Kalan üç engel
+> [PR #30](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/30) ile
+> kapandı; güncel ölçüm 9. bölümdedir. Bölüm, firma–sektör değişikliğinin
+> testlere etkisi izlenebilsin diye olduğu gibi bırakılmıştır.
+
+## 9. Dördüncü ölçüm · Issue #16 sonrası (güncel)
 
 7.6'daki kalan işlerin tamamı yapıldı: Üç sorgu (`ogrenci_filtrele`,
 `rapor_eksik_ogrenciler`, `profil_ozeti`) uç noktalara bağlandı; öğrenci,
 kategori ve sektör CRUD'u, öğrenci yetkinlikleri ve staj beklentileri için
 yazma uçları eklendi. Karşılaştırma ve rapor ekranları da hazır.
 
-| Ölçüm | PR #23 sonrası | Issue #16 sonrası |
+| Paket | Firma–sektör sonrası (8. bölüm) | Şimdi |
 | --- | --- | --- |
-| API testi | 97 / 97 (sonra 103 / 103) | **137 / 137** |
-| Entegrasyon senaryosu | 6 tamam, 3 engellendi | **9 tamam, 0 engellendi** |
-| Hatalı senaryo | 0 | **0** |
+| `01-butunluk-testleri.sql` | 61 | **61** |
+| `02-crud-ve-kabul-testleri.sql` | 53 | **53** |
+| `api-testleri.mjs` | 103 | **137** |
+| **Toplam** | 217 | **251** |
+| Entegrasyon senaryosu | 6 tamam · 3 engellendi | **9 tamam · 0 engellendi** |
+| **Başarısız test** | 0 | **0** |
 
 Yeni testler: TC-API-21 (öğrenci), 22 (öğrenci yetkinliği ve profil özeti),
 23 (sektör), 24 (kategori), 25 (staj beklentisi), 26 (öğrenci filtresi),
-27 (rapor ayrıntısı). Uç adları 7.6'daki önerilerden biraz farklıdır;
-güncel liste [api-taslagi.md](api-taslagi.md) ve
+27 (rapor ayrıntısı). Uç adları 7.6'daki önerilerden farklıdır; güncel liste
+[api-taslagi.md](api-taslagi.md) ve
 [12-izlenebilirlik-matrisi.md](12-izlenebilirlik-matrisi.md), 6.2'dedir.
+
+**Engellerin kapanışı.** 4.2'de "eksik uç nokta" diye kaydedilen üç engel,
+test dosyalarında tek satır değişiklik yapılmadan kapandı. Senaryo betiği
+zaten doğru adresleri çağırıyordu; uçlar yazılınca `ENGELLENDI` kendiliğinden
+`TAMAM`'a döndü. `ENGELLENDI`/`HATALI` ayrımının amacı tam olarak buydu.
+
+| Engel | Kapatan uç |
+| --- | --- |
+| S1 · FR-07 beklenen yetkinlik | `POST /api/stajlar/{id}/yetkinlikler` |
+| S4 · AC-13.1 profil özeti | `GET /api/ogrenciler/{no}/ozet` |
+| S6 · FR-03 kategori yönetimi | `POST /api/kategoriler` |
+
+**Doğrulama.** Yukarıdaki sayılar bu belge yazılırken temiz bir veri tabanında
+(`schema.sql` + `seed.sql`) yeniden ölçülmüştür: 61 + 53 + 137 = 251 test,
+0 başarısız; 9 senaryo, 0 engel, 0 hatalı.
 

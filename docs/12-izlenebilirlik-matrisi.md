@@ -23,22 +23,22 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 | Entegrasyon senaryosu | 9 · **9 tamam**, 0 engellendi |
 | Ekran senaryosu (tarayıcı) | 44 adım · hepsi geçti ([14](14-ekran-senaryolari.md)) |
 | **Başarısız test** | **0** |
-| Uygulamadan çalıştırılamayan kabul kriteri | **0** · Issue #16'nın eksik uçları ve ekranları eklendi (6. bölüm) |
+| Uygulamadan çalıştırılamayan kabul kriteri | **0** · Issue #16'nın eksik uçları ve ekranları eklendi (7. bölüm) |
 
-> **Matris güncel durumu gösterir** ([PR #23](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/23)
-> birleştirildikten sonraki ölçüm). #23 ile açılan satırlar
-> "**Geçti** · #23 ile açıldı" biçiminde işaretlidir; böylece hangi kriterin
-> ne zaman ve neyle karşılandığı izlenebilir. Önceki ölçümle karşılaştırma
-> [5. bölümdedir](#5-pr-23-sonrası-güncelleme).
+> **Matris güncel durumu gösterir.** Satırlar hangi kriterin ne zaman ve
+> neyle karşılandığını taşır: "#23 ile açıldı", "#30 ile açıldı" gibi.
+> Ölçümlerin karşılaştırması 5. (PR #23), 6. (firma–sektör M:N) ve
+> 7. (Issue #16) bölümlerdedir.
 
 ### Test paketleri
 
 | Paket | Katman | Test | Sonuç |
 | --- | --- | --- | --- |
-| `database/tests/01-butunluk-testleri.sql` | Veri tabanı · negatif | 55 | 55 geçti |
-| `database/tests/02-crud-ve-kabul-testleri.sql` | Veri tabanı · pozitif | 52 | 52 geçti |
+| `database/tests/01-butunluk-testleri.sql` | Veri tabanı · negatif | 61 | 61 geçti |
+| `database/tests/02-crud-ve-kabul-testleri.sql` | Veri tabanı · pozitif | 53 | 53 geçti |
 | `backend/tests/api-testleri.mjs` | REST API | 137 | 137 geçti |
-| `backend/tests/entegrasyon-senaryolari.mjs` | Uçtan uca akış | 9 senaryo | 9 tamam |
+| **Otomatik test toplamı** | | **251** | **251 geçti · 0 başarısız** |
+| `backend/tests/entegrasyon-senaryolari.mjs` | Uçtan uca akış | 9 senaryo | 9 tamam · 0 engellendi |
 | `frontend/tests/ekran-senaryolari.py` | Tarayıcı · ekran = SQL | 44 adım | 44 geçti |
 
 ### Durum değerleri
@@ -46,8 +46,14 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 | Durum | Anlamı |
 | --- | --- |
 | **Geçti** | Test çalıştırıldı, beklenen sonuç alındı |
-| **Geçti (VT)** | Veri tabanı seviyesinde doğrulandı; uygulama uç noktası henüz yok |
-| **Engellendi** | Gereken uç nokta/ekran olmadığı için çalıştırılamadı · Issue #16 |
+| **Geçti (VT)** | Kuralın **veri tabanı katmanında** sınandığı satır (SQL testi) |
+| **Geçti** · #23 / #16 ile açıldı | O PR'da uç nokta veya ekran gelince çalışır hale gelen satır |
+| **Engellendi** | Gereken uç nokta/ekran olmadığı için çalıştırılamıyordu — *artık hiçbir satırda yok*, yalnızca 4. ve 5. bölümlerdeki tarihsel kayıtlarda geçer |
+
+Bir kabul kriterinin hem "Geçti (VT)" hem "Geçti" satırı olması normaldir:
+Aynı kural iki katmanda ayrı ayrı sınanır. Test planının temel savı budur —
+formda engellenen bir şey veri tabanında engellenmiyorsa, formu atlayan ilk
+istek veriyi bozar ([06-test-plani.md](06-test-plani.md), 2. bölüm).
 
 ## 2. Matris
 
@@ -204,18 +210,20 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 
 **Başarısız test yoktur.** Çalıştırılan 251 otomatik testin ve 44 ekran adımının tamamı geçti.
 
-> **Güncel durum:** Aşağıdaki tablo #16 öncesini gösterir; bu kriterlerin hepsi
-> artık uygulamadan çalışıyor (6. bölüm).
+> **Güncel durum: bu listede açık madde kalmadı.** Aşağıdaki tablo #16
+> öncesini gösterir; kriterlerin hepsi artık uygulamadan çalışıyor
+> ([7. bölüm](#7-issue-16-sonrası-güncelleme)). Tablo, hangi eksiğin neyle
+> kapandığı izlenebilsin diye bırakılmıştır.
 
 Aşağıdaki kabul kriterleri uygulamadan çalıştırılamıyordu. Hiçbiri hatalı davranış
-değildir; eksik işlevdir. Hepsi aynı issue'ya bağlıdır.
+değildir; eksik işlevdir. Hepsi aynı issue'ya bağlıydı.
 
-| Kabul kriteri | Engel | Issue |
-| --- | --- | --- |
-| AC-01.1 · FR-02 | Öğrenci ve `ogrenci_yetkinlik` yazma ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
-| AC-07.1–07.4 | `staj_yetkinlik` ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
-| FR-03 kategori · FR-04 sektör (AC-04.3) | CRUD ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
-| AC-10.1–10.2 · AC-12.3 · AC-13.1 | Sorgular hazır (S-05, S-08, S-09), uç bağlanmamış | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| Kabul kriteri | Engel | Issue | Kapandı |
+| --- | --- | --- | --- |
+| AC-01.1 · FR-02 | Öğrenci ve `ogrenci_yetkinlik` yazma ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) | #30 · TC-API-21, 22 |
+| AC-07.1–07.4 | `staj_yetkinlik` ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) | #30 · TC-API-25 |
+| FR-03 kategori · FR-04 sektör (AC-04.3) | CRUD ucu yok | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) | #30 · TC-API-23, 24 |
+| AC-10.1–10.2 · AC-12.3 · AC-13.1 | Sorgular hazır (S-05, S-08, S-09), uç bağlanmamış | [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) | #30 · TC-API-26, 27, 22f–h |
 
 **#23 ile kapananlar:** AC-08.1–08.5, AC-09.1–09.5, AC-11.1–11.2 ve
 AC-12.1–12.2 daha önce bu listedeydi; karşılaştırma, filtre ve rapor uçları
@@ -255,6 +263,10 @@ satırlarının çoğu bununla kapandı.
 | Başarısız test | 0 | **0** |
 | Uygulamadan çalıştırılamayan kabul kriteri | 11 | **4** |
 
+> Bu tablo #23'ün etkisini gösterir. Sonrasında firma–sektör ilişkisi çoktan
+> çoğaya çevrildiğinde paketler **217** teste çıktı (61 + 53 + 103, 6. bölüm),
+> Issue #16 ile de **251**'e (61 + 53 + 137, 7. bölüm).
+
 ### 5.2 Durumu değişen gereksinimler
 
 | Gereksinim | Kabul kriteri | Yeni durum | Yeni test |
@@ -270,7 +282,11 @@ Bu kriterler daha önce yalnızca "Geçti (VT)" idi; yani kural veri tabanında
 doğruydu ama kullanıcı uygulamadan erişemiyordu. Artık her iki katmanda da
 doğrulanmış durumdalar.
 
-### 5.3 Hâlâ uygulamadan çalıştırılamayanlar
+### 5.3 O tarihte hâlâ uygulamadan çalıştırılamayanlar
+
+> Bu liste **PR #23 anındaki** durumu anlatır. Tamamı
+> [PR #30](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/30) ile
+> kapandı; bkz. 7.2.
 
 | Kabul kriteri | Engel | Issue |
 | --- | --- | --- |
@@ -297,14 +313,76 @@ biçimde yazıldı. Bunun iki faydası oldu:
 Bu, matrisin de kendiliğinden güncellenmesini sağladı: Yukarıdaki 5.2
 tablosundaki her satır, zaten yazılmış bir testin durum değiştirmesidir.
 
-## 6. Issue #16 sonrası güncelleme
+## 6. Firma–sektör çoktan çoğa değişikliği sonrası
 
-5.3'te listelenen eksik uç noktalar ve ekranlar eklendi. Matristeki son
-"Engellendi" satırları da kapandı.
+Öğretim elemanının geri bildirimiyle Firma–Sektör ilişkisi **1 : N**'den
+**M : N**'ye çevrildi (`3a256c8`). Bu, veri modelini doğrudan etkilediği için
+test paketleri de genişletildi.
 
-### 6.1 Sayılar
+### 6.1 Ne değişti
 
-| | PR #23 sonrası | Issue #16 sonrası |
+| | Önce | Sonra |
+| --- | --- | --- |
+| Firma–sektör | `firma.sektor_id` · firma tek sektörde | `firma_sektor` ara tablosu · firma çok sektörde |
+| Stajın sektörü | Firmadan türetiliyordu (`staj`'da alan yoktu) | `staj.sektor_id` · bileşik FK ile firmanın sektörlerinden biri olmak zorunda |
+| Tablo sayısı | 8 | **9** |
+| Yabancı anahtar | 7 | **9** |
+
+**Stajda `sektor_id` neden geri geldi?** Firma tek sektördeyken stajın
+sektörü firmadan türetilebiliyordu; bu yüzden alanı eklemek geçişli
+bağımlılık olurdu ve normalizasyon analizinde bilerek dışarıda bırakılmıştı.
+Firma çok sektörlü olunca türetme imkânsızlaştı — "hangi sektör?" sorusunun
+yanıtı artık stajın kendisinde. Keyfî bir değer yazılmasın diye
+`fk_staj_firma_sektor` bileşik yabancı anahtarı, `(firma_id, sektor_id)`
+ikilisini `firma_sektor` tablosuna bağlıyor. Yani geçişli bağımlılık
+oluşmuyor, veri tabanı tutarlılığı kendisi garanti ediyor.
+
+### 6.2 Test sayıları
+
+| Paket | #23 sonrası | Çoktan çoğa sonrası |
+| --- | --- | --- |
+| `01-butunluk-testleri.sql` | 55 | **61** |
+| `02-crud-ve-kabul-testleri.sql` | 52 | **53** |
+| `api-testleri.mjs` | 97 | **103** |
+| **Toplam** | 204 | **217** |
+| Entegrasyon senaryosu | 6 tamam · 3 engellendi | 6 tamam · 3 engellendi |
+| **Başarısız test** | 0 | **0** |
+
+### 6.3 Yeni kurallar ve testleri
+
+| Kural | Test |
+| --- | --- |
+| Firma birden çok sektörde olabilir | TC-05.4, TC-05.8, TC-API-20a/d |
+| Aynı sektör aynı firmaya iki kez bağlanamaz (`pk_firma_sektor`) | TC-05.5, TC-API-20b |
+| Firmanın sektörü olmayan sektörde staj açılamaz (`fk_staj_firma_sektor`) | TC-05.6, TC-API-20c |
+| Stajı olan sektör firmadan çıkarılamaz | TC-05.7, TC-API-20e |
+| Stajsız sektör firmadan çıkarılabilir | TC-05.8b |
+| Firma silinince sektör bağlantıları silinir, sektörler kalır (`fk_fs_firma` CASCADE) | TC-05.9 |
+| Boş sektör listesiyle firma kaydedilemez | TC-API-20f |
+
+Kontrol listesine de üç madde eklendi: `pk_firma_sektor`, `fk_fs_firma` ve
+`fk_staj_firma_sektor` ([07-veri-butunlugu-kontrol-listesi.md](07-veri-butunlugu-kontrol-listesi.md),
+3. ve 4. bölüm). Liste 51 → **54** maddeye çıktı.
+
+### 6.4 Değişimin matrise etkisi
+
+AC-05.2, AC-05.4 ve yeni AC-05.5 satırları 2. bölümde güncellendi. Diğer
+gereksinimlerin durumu değişmedi: Değişiklik firma–sektör ilişkisiyle sınırlı
+kaldı, karşılaştırma ve rapor tarafına dokunmadı.
+
+**Başarısız test yok.** Model değişikliği sonrası 217 testin tamamı geçiyor.
+Bu ölçüm `teslim-v1` sürümüne aittir; sonrasında eksik uçlar kapandı
+([7. bölüm](#7-issue-16-sonrası-güncelleme)).
+
+## 7. Issue #16 sonrası güncelleme
+
+5.3'te listelenen eksik uç noktalar ve ekranlar eklendi
+([PR #30](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/30)).
+Matristeki son "Engellendi" satırları da kapandı.
+
+### 7.1 Sayılar
+
+| | Firma–sektör sonrası (6. bölüm) | Issue #16 sonrası (güncel) |
 | --- | --- | --- |
 | Otomatik test | 217 (61 + 53 + 103) | **251** (61 + 53 + 137) |
 | Entegrasyon senaryosu | 6 tamam, 3 engellendi | **9 tamam, 0 engellendi** |
@@ -312,7 +390,7 @@ tablosundaki her satır, zaten yazılmış bir testin durum değiştirmesidir.
 | Başarısız test | 0 | **0** |
 | Uygulamadan çalıştırılamayan kabul kriteri | 4 | **0** |
 
-### 6.2 Eklenen uç noktalar ve ekranlar
+### 7.2 Eklenen uç noktalar ve ekranlar
 
 | Gereksinim | Uç nokta | Ekran |
 | --- | --- | --- |
@@ -329,3 +407,18 @@ Tekrarlanan değerde (23505) artık hangi alanın tekrarlandığı da döner
 (`alanlar`), böylece ekran hatayı ilgili alanın altında gösterir (AC-01.2,
 AC-03.2, AC-04.2, AC-02.2, AC-07.2).
 
+### 7.3 Engellerin test dosyasına dokunulmadan kapanması
+
+Üç engelli senaryo, senaryo betiğinde **tek satır değişiklik yapılmadan**
+kapandı: Betik zaten doğru adresleri çağırıyordu, uçlar yazılınca `ENGELLENDI`
+kendiliğinden `TAMAM` oldu.
+
+| Engel | Kapatan uç | 4.2'deki kayıt |
+| --- | --- | --- |
+| S1 · FR-07 | `POST /api/stajlar/{id}/yetkinlikler` | "beklenen yetkinlik eklenemiyor" |
+| S4 · AC-13.1 | `GET /api/ogrenciler/{no}/ozet` | "profil özeti uç noktası yok" |
+| S6 · FR-03 | `POST /api/kategoriler` | "kategori yönetimi yok" |
+
+Aynı şey 5.2'de `ATLANDI` satırları için de olmuştu. `ENGELLENDI`/`HATALI` ve
+`ATLANDI`/`BASARISIZ` ayrımlarının amacı buydu: Eksik olan şey hiçbir zaman
+"bozuk" diye raporlanmadı, eksik kapanınca da testi yeniden yazmak gerekmedi.
