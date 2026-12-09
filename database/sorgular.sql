@@ -6,13 +6,35 @@
 -- Açıklamalar ve örnek çıktılar: docs/09-sorgular.md
 --
 -- Kullanım:
---   * Backend: PREPARE ... AS satırından sonraki SELECT, olduğu gibi
---     node-pg'ye verilir. Kullanıcı girdileri SQL metnine eklenmez, yalnızca
---     $1, $2 ... parametreleriyle gönderilir (NFR-05, P2-14).
+--   * Backend: backend/sorgular.ts bu dosyayı açılışta okur, her
+--     "PREPARE ad(...) AS" satırının altındaki SELECT'i sorgu adıyla saklar
+--     ve node-pg'ye olduğu gibi verir. Kullanıcı girdileri SQL metnine
+--     eklenmez, yalnızca $1, $2 ... parametreleriyle gönderilir (NFR-05, P2-14).
 --     Ör.: db.query(sorgu, [sektorId ?? null, firmaId ?? null, ...])
 --   * psql: Şema ve örnek veri yüklendikten sonra çalıştırılır. Dosyanın
 --     sonundaki EXECUTE satırları örnek veriyle sonuç üretir.
 --       psql -v ON_ERROR_STOP=1 -d <veritabani> -f database/sorgular.sql
+--     Canlı demoda tek tek EXECUTE çalıştırılacaksa psql etkileşimli açılır
+--     ve dosya o oturumda \i ile yüklenir. PREPARE oturuma bağlıdır, oturum
+--     kapanınca hazırlanan sorgular silinir.
+--
+-- DÜZENLERKEN DİKKAT (backend bu dosyayı ayrıştırıyor):
+--   * "PREPARE ad(türler) AS" tek satırda kalmalı, sorgu bir alt satırdan
+--     başlamalı ve satır sonundaki noktalı virgülle bitmelidir.
+--   * Sorgu gövdesinin içinde noktalı virgülle biten bir satır olmamalı
+--     (yorum satırı dahil). Ayrıştırıcı sorguyu ilk satır sonu noktalı
+--     virgülde keser.
+--   * Sorgu adları API uçlarında kullanılıyor (staj_filtrele,
+--     staj_karsilastir, staj_uyum_ozeti, sektor_karsilastir,
+--     rapor_en_cok_talep, rapor_sektor_boslugu). Ad değişirse ilgili uç
+--     ilk istekte hata verir.
+--
+-- NEDEN PREPARE VE TEK DOSYA?
+--   * Aynı sorgu metni hem psql'de (demo, elle doğrulama) hem backend'de
+--     çalışır. Ekrandaki sonuçla terminaldeki sonuç aynı koddan gelir.
+--   * PREPARE, parametre türlerini baştan sabitler. Değer, sorgu metninden
+--     ayrı gönderildiği için SQL enjeksiyonu yapılamaz.
+--   * Bir sorguyu düzeltmek için tek bir yeri değiştirmek yeter.
 --
 -- İsteğe bağlı filtre kalıbı:  ($1::int IS NULL OR s.sektor_id = $1)
 --   Parametre NULL gönderilirse o filtre uygulanmaz. Böylece tek sorgu,
@@ -35,6 +57,14 @@ DEALLOCATE ALL;
 --   staj sonuçta birden çok kez görünürdü.
 --   $7 (düzeyim) yalnızca yetkinlikle birlikte anlamlıdır (AC-09.5).
 --   Yetkinlik seçilmeden gönderilirse yok sayılır.
+--
+--   coalesce($8, false): Parametre hiç gönderilmezse varsayılan "yalnızca
+--   yayındaki ilanlar" olur (AC-09.6). Pasif ilanlar ancak açıkça
+--   istenirse listelenir.
+--   ORDER BY son_basvuru_tarihi NULLS LAST: Başvurusu en yakında kapanan
+--   ilan en üstte, tarihi belirtilmemiş ilanlar en sonda görünür.
+--   Sektör stajda değil firmada tutulduğu için (3NF) sektör filtresi
+--   firma üzerinden yapılır: staj → firma → sektor.
 -- ---------------------------------------------------------------------
 PREPARE staj_filtrele(int, int, text, text, int, int, smallint, boolean) AS
 SELECT s.staj_id,
@@ -78,6 +108,14 @@ ORDER BY s.son_basvuru_tarihi NULLS LAST, s.staj_id;
 --   WHERE'e yazılsaydı NULL satırlar elenir, eksik yetkinlikler kaybolurdu.
 --   Öğrenci no bulunamazsa her satır "Eksik" görünür. Bu yüzden backend
 --   önce öğrencinin varlığını denetleyip 404 döndürmelidir.
+--
+--   CASE'te sıra önemlidir: Önce "oy.duzey IS NULL" denetlenir. NULL ile
+--   yapılan karşılaştırma (NULL < 3) doğru da yanlış da değil, bilinmeyen
+--   sonuç verir. NULL denetimi sona bırakılsaydı eksik yetkinlik ELSE'e
+--   düşer ve "Karşılanan" görünürdü.
+--   Öğrenci, numarasıyla alt sorgudan bulunur. Kullanıcı okul numarasını
+--   bilir, iç kimliği (ogrenci_id) bilmez.
+--   Sıralama: Önce zorunlu yetkinlikler, sonra ada göre.
 -- ---------------------------------------------------------------------
 PREPARE staj_karsilastir(text, int) AS
 SELECT y.ad          AS yetkinlik,
@@ -104,6 +142,16 @@ ORDER BY sy.zorunlu_mu DESC, y.ad;
 --   $1 ogrenci_no   $2 staj_id
 --   Uyum oranı tam sayıya yuvarlanır (1/3 = %33,3 → 33). Stajın hiç
 --   beklenen yetkinliği yoksa oran NULL döner (sıfıra bölme olmaz).
+--
+--   count(*) FILTER (WHERE ...): Tek geçişte hem tüm beklentiler hem
+--   karşılananlar sayılır. Öğrencide olmayan yetkinlikte oy.duzey NULL
+--   olduğu için koşul sağlanmaz ve karşılanan sayılmaz.
+--   100.0 ile çarpma: Tam sayı bölmesinde 1 / 3 = 0 çıkar. Ondalıklı
+--   sayıyla başlamak sonucu doğru hesaplatır.
+--   NULLIF(count(*), 0): Payda 0 ise NULL yapar, bölme hata vermez.
+--   bool_or(...): Zorunlu yetkinliklerden en az biri eksik ya da yetersizse
+--   true döner (AC-08.4). Hiç satır yoksa bool_or NULL verir, coalesce
+--   bunu false yapar.
 -- ---------------------------------------------------------------------
 PREPARE staj_uyum_ozeti(text, int) AS
 SELECT count(*)                                              AS beklenen,
@@ -126,6 +174,16 @@ WHERE sy.staj_id = $2::int;
 --   Sektör beklentisi, o sektörün yayındaki ilanlarının bu yetkinlik için
 --   istediği en düşük minimum düzeydir. FR-12'deki "eksik" tanımıyla
 --   aynıdır (02-gereksinimler.md, 5. bölüm, 4. karar).
+--
+--   Neden en düşük? Öğrenci bu düzeye ulaştığında sektörde en az bir
+--   ilanın beklentisini karşılar. Ortalama alınsaydı hiçbir ilanın
+--   istemediği bir ara düzey (ör. 2,7) beklenti gibi görünürdü.
+--   Bu kural AC-08.5 eklenirken konuldu. Hocanın P2-12 ölçütündeki
+--   "örnek öğrenci ile sektör gereksinimleri" karşılaştırması başlangıçta
+--   hiçbir kabul kriterinde yoktu (docs/09, 8. bölüm, G-01).
+--   beklenti CTE'si önce sektörün beklentilerini yetkinlik başına tek
+--   satıra indirir, öğrenci bu tek satırla karşılaştırılır. Böylece bir
+--   yetkinliği birden çok ilan istese de sonuçta bir kez görünür.
 -- ---------------------------------------------------------------------
 PREPARE sektor_karsilastir(text, int) AS
 WITH beklenti AS (
@@ -158,6 +216,11 @@ ORDER BY b.talep_eden_staj DESC, y.ad;
 --   JOIN: ogrenci_yetkinlik → ogrenci, yetkinlik
 --   $1 yetkinlik_id   $2 en düşük düzey   $3 bolum   $4 sinif
 --   Veri minimizasyonu (P2-14): E-posta listede gösterilmez.
+--
+--   Burada LEFT JOIN değil normal JOIN kullanılır: Yalnızca bu yetkinliğe
+--   sahip öğrenciler listelenmek isteniyor. Yetkinlik ve düzey zorunlu
+--   parametredir (AC-10.1), bölüm ve sınıf isteğe bağlıdır.
+--   Sıralama: Düzeyi en yüksek öğrenci en üstte (AC-10.2).
 -- ---------------------------------------------------------------------
 PREPARE ogrenci_filtrele(int, smallint, text, smallint) AS
 SELECT o.ogrenci_no,
@@ -183,6 +246,14 @@ ORDER BY oy.duzey DESC, o.ogrenci_no;
 --   Sahip öğrenci sayısı alt sorguyla bulunur. ogrenci_yetkinlik tabloya
 --   JOIN ile eklenseydi her staj satırı öğrenci sayısı kadar çoğalır,
 --   talep sayısı ve ortalama yanlış çıkardı.
+--
+--   Yalnızca yayındaki ilanlar sayılır (s.aktif_mi). Kapanmış ilanlar
+--   bugünkü talebi göstermez.
+--   count(DISTINCT sy.staj_id): Bileşik PK aynı staja aynı yetkinliğin
+--   iki kez yazılmasını zaten engeller. DISTINCT, sorguya ileride başka
+--   bir JOIN eklenirse sayımın bozulmaması için güvencedir.
+--   sahip_ogrenci, düzeyden bağımsız olarak yetkinliğe sahip öğrenci
+--   sayısıdır. Düzey karşılaştırması FR-12 raporunda yapılır.
 -- ---------------------------------------------------------------------
 PREPARE rapor_en_cok_talep(int) AS
 SELECT y.ad                             AS yetkinlik,
@@ -206,6 +277,13 @@ ORDER BY talep_eden_staj DESC, y.ad;
 --   $1 sektor_id
 --   Eksik öğrenci = toplam öğrenci − beklentiyi karşılayan öğrenci.
 --   Karşılayan: Yetkinliğe sahip ve düzeyi ≥ sektördeki en düşük min düzey.
+--
+--   Düzey koşulu WHERE'de değil LEFT JOIN'in ON kısmındadır. Böylece hiç
+--   kimsenin karşılamadığı yetkinlik de raporda kalır (eksik oranı %100).
+--   count(oy.ogrenci_id) yalnızca eşleşen satırları sayar, NULL'ları
+--   saymaz. Bu sayı "karşılayan öğrenci" sayısıdır.
+--   toplam CTE'si tek satırdır, CROSS JOIN onu her satıra ekler.
+--   Öğrenci sayısı her yetkinlik için yeniden hesaplanmaz.
 -- ---------------------------------------------------------------------
 PREPARE rapor_sektor_boslugu(int) AS
 WITH beklenti AS (
@@ -236,6 +314,14 @@ ORDER BY eksik_orani DESC, y.ad;
 -- S-08 · Rapor ayrıntısı: Bir yetkinlikte eksik olan öğrenciler (AC-12.3)
 --   $1 sektor_id   $2 yetkinlik_id
 --   Yetkinlik o sektörde hiç beklenmiyorsa boş liste döner.
+--
+--   esik CTE'si her zaman tek satır döner. Sektörde beklenti yoksa
+--   min(...) NULL olur, "e.en_dusuk_min IS NOT NULL" koşulu bu durumda
+--   listeyi boşaltır.
+--   Eşik S-07 ile aynı olduğu için listenin uzunluğu S-07'deki eksik
+--   öğrenci sayısına eşittir (docs/09'daki doğrulama).
+--   NULLS FIRST: Yetkinliğe hiç sahip olmayanlar önce, düzeyi yetersiz
+--   olanlar sonra listelenir.
 -- ---------------------------------------------------------------------
 PREPARE rapor_eksik_ogrenciler(int, int) AS
 WITH esik AS (
@@ -266,6 +352,10 @@ ORDER BY oy.duzey NULLS FIRST, o.ogrenci_no;
 --   $1 ogrenci_no
 --   Öğrencinin hiç yetkinliği yoksa boş küme döner, ekran
 --   "Henüz yetkinlik eklenmedi" mesajını gösterir (AC-13.2).
+--
+--   Normal JOIN bilinçli seçildi: Yetkinliği olmayan öğrencide satır
+--   oluşmaz, boş küme mesaj için yeterli işarettir.
+--   Gruplama kategori_id ile yapılır. Ad yalnızca görüntü içindir.
 -- ---------------------------------------------------------------------
 PREPARE profil_ozeti(text) AS
 SELECT k.ad                     AS kategori,
