@@ -90,7 +90,7 @@ Oluşturdukları kayıtları sonunda silerler, örnek veriyi bozmazlar
 | Boş zorunlu alan | TC-API-02a/b/c/d/e | 400, hatalı alan adıyla |
 | Tekrarlı kayıt | TC-API-04a/b/c | 409 |
 | **En az bir geçerli kayıt senaryosu** | TC-API-01a–d | 201 → 200 → 200 |
-| Veri tabanı üzerinden sınama | `01-butunluk-testleri.sql` · 55 test | Geçti |
+| Veri tabanı üzerinden sınama | `01-butunluk-testleri.sql` · 61 test | Geçti |
 
 ### 3.2 Dikkate değer doğrulamalar
 
@@ -285,5 +285,41 @@ kullanılmıyor:
 | `rapor_eksik_ogrenciler` | AC-12.3 | `GET /api/raporlar/sektor-boslugu/{yetkinlik_id}/ogrenciler` |
 | `profil_ozeti` | AC-13.1 | `GET /api/ogrenciler/{no}/ozet` |
 
-Ayrıca karşılaştırma ve rapor uçlarının **ekranı henüz yok**; şu an yalnızca
-doğrudan adresten ham JSON olarak görülebiliyorlar.
+Ayrıca karşılaştırma ve rapor uçlarının ekranı bu ölçüm sırasında henüz yoktu;
+sonradan eklendi (`karsilastirma.html`, `raporlar.html`).
+
+## 8. Üçüncü ölçüm · Firma–sektör çoktan çoğa sonrası
+
+Öğretim elemanının geri bildirimiyle Firma–Sektör ilişkisi **1 : N**'den
+**M : N**'ye çevrildi (`3a256c8`). Veri modeli değiştiği için test paketleri
+genişletildi ve hepsi yeniden çalıştırıldı.
+
+| Paket | #23 sonrası | Şimdi |
+| --- | --- | --- |
+| `01-butunluk-testleri.sql` | 55 | **61** |
+| `02-crud-ve-kabul-testleri.sql` | 52 | **53** |
+| `api-testleri.mjs` | 97 | **103** |
+| **Toplam** | 204 | **217** |
+| Entegrasyon senaryosu | 6 tamam · 3 engellendi | 6 tamam · 3 engellendi |
+| **Başarısız test** | 0 | **0** |
+
+**Ne değişti:** `firma.sektor_id` kaldırıldı, yerine `firma_sektor` ara tablosu
+geldi. Firma artık birden çok sektörde olabiliyor. Stajın sektörü firmadan
+türetilemediği için `staj.sektor_id` eklendi; keyfî değer yazılmasın diye
+bileşik yabancı anahtar `fk_staj_firma_sektor` ile `firma_sektor` tablosuna
+bağlandı. Yani stajın sektörü, firmanın gerçekten faaliyet gösterdiği
+sektörlerden biri olmak zorunda — bunu veri tabanı garanti ediyor.
+
+**API tarafında** firma oluşturma ve güncelleme artık tek `sektor_id` yerine
+`sektorler` dizisi alıyor; staj oluştururken `sektor_id` zorunlu ve firmanın
+sektörleriyle sınırlı. Yeni uç davranışları `TC-API-20a–f` ile sınanıyor.
+
+Yeni kuralların tamamı ve hangi testle sınandıkları:
+[12-izlenebilirlik-matrisi.md](12-izlenebilirlik-matrisi.md), 6. bölüm.
+Kontrol listesine eklenen üç madde:
+[07-veri-butunlugu-kontrol-listesi.md](07-veri-butunlugu-kontrol-listesi.md),
+3. ve 4. bölüm.
+
+**Teslim sürümü.** Bu ölçüm `teslim-v1` etiketindeki sürüme aittir
+(`660798a`). Etiketli sürümde 217 otomatik testin tamamı geçiyor, 9
+senaryonun 6'sı tamamlanıyor, 3'ü eksik uç noktalar nedeniyle bekliyor.

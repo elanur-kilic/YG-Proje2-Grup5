@@ -34,9 +34,9 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 
 | Paket | Katman | Test | Sonuç |
 | --- | --- | --- | --- |
-| `database/tests/01-butunluk-testleri.sql` | Veri tabanı · negatif | 55 | 55 geçti |
-| `database/tests/02-crud-ve-kabul-testleri.sql` | Veri tabanı · pozitif | 52 | 52 geçti |
-| `backend/tests/api-testleri.mjs` | REST API | 97 | 97 geçti |
+| `database/tests/01-butunluk-testleri.sql` | Veri tabanı · negatif | 61 | 61 geçti |
+| `database/tests/02-crud-ve-kabul-testleri.sql` | Veri tabanı · pozitif | 53 | 53 geçti |
+| `backend/tests/api-testleri.mjs` | REST API | 103 | 103 geçti |
 | `backend/tests/entegrasyon-senaryolari.mjs` | Uçtan uca akış | 9 senaryo | 6 tamam · 3 engellendi |
 
 ### Durum değerleri
@@ -244,6 +244,10 @@ satırlarının çoğu bununla kapandı.
 | | İlk ölçüm | PR #23 sonrası |
 | --- | --- | --- |
 | Otomatik test | 160 (55 + 52 + 53) | **204** (55 + 52 + 97) |
+
+> Bu tablo #23'ün etkisini gösterir. Sonrasında firma–sektör ilişkisi çoktan
+> çoğaya çevrildiğinde paketler **217** teste çıktı (61 + 53 + 103); ayrıntı
+> 6. bölümde.
 | Entegrasyon senaryosu | 3 tamam, 6 engellendi | **6 tamam, 3 engellendi** |
 | Başarısız test | 0 | **0** |
 | Uygulamadan çalıştırılamayan kabul kriteri | 11 | **4** |
@@ -289,3 +293,62 @@ biçimde yazıldı. Bunun iki faydası oldu:
 
 Bu, matrisin de kendiliğinden güncellenmesini sağladı: Yukarıdaki 5.2
 tablosundaki her satır, zaten yazılmış bir testin durum değiştirmesidir.
+
+## 6. Firma–sektör çoktan çoğa değişikliği sonrası
+
+Öğretim elemanının geri bildirimiyle Firma–Sektör ilişkisi **1 : N**'den
+**M : N**'ye çevrildi (`3a256c8`). Bu, veri modelini doğrudan etkilediği için
+test paketleri de genişletildi.
+
+### 6.1 Ne değişti
+
+| | Önce | Sonra |
+| --- | --- | --- |
+| Firma–sektör | `firma.sektor_id` · firma tek sektörde | `firma_sektor` ara tablosu · firma çok sektörde |
+| Stajın sektörü | Firmadan türetiliyordu (`staj`'da alan yoktu) | `staj.sektor_id` · bileşik FK ile firmanın sektörlerinden biri olmak zorunda |
+| Tablo sayısı | 8 | **9** |
+| Yabancı anahtar | 7 | **9** |
+
+**Stajda `sektor_id` neden geri geldi?** Firma tek sektördeyken stajın
+sektörü firmadan türetilebiliyordu; bu yüzden alanı eklemek geçişli
+bağımlılık olurdu ve normalizasyon analizinde bilerek dışarıda bırakılmıştı.
+Firma çok sektörlü olunca türetme imkânsızlaştı — "hangi sektör?" sorusunun
+yanıtı artık stajın kendisinde. Keyfî bir değer yazılmasın diye
+`fk_staj_firma_sektor` bileşik yabancı anahtarı, `(firma_id, sektor_id)`
+ikilisini `firma_sektor` tablosuna bağlıyor. Yani geçişli bağımlılık
+oluşmuyor, veri tabanı tutarlılığı kendisi garanti ediyor.
+
+### 6.2 Test sayıları
+
+| Paket | #23 sonrası | Çoktan çoğa sonrası |
+| --- | --- | --- |
+| `01-butunluk-testleri.sql` | 55 | **61** |
+| `02-crud-ve-kabul-testleri.sql` | 52 | **53** |
+| `api-testleri.mjs` | 97 | **103** |
+| **Toplam** | 204 | **217** |
+| Entegrasyon senaryosu | 6 tamam · 3 engellendi | 6 tamam · 3 engellendi |
+| **Başarısız test** | 0 | **0** |
+
+### 6.3 Yeni kurallar ve testleri
+
+| Kural | Test |
+| --- | --- |
+| Firma birden çok sektörde olabilir | TC-05.4, TC-05.8, TC-API-20a/d |
+| Aynı sektör aynı firmaya iki kez bağlanamaz (`pk_firma_sektor`) | TC-05.5, TC-API-20b |
+| Firmanın sektörü olmayan sektörde staj açılamaz (`fk_staj_firma_sektor`) | TC-05.6, TC-API-20c |
+| Stajı olan sektör firmadan çıkarılamaz | TC-05.7, TC-API-20e |
+| Stajsız sektör firmadan çıkarılabilir | TC-05.8b |
+| Firma silinince sektör bağlantıları silinir, sektörler kalır (`fk_fs_firma` CASCADE) | TC-05.9 |
+| Boş sektör listesiyle firma kaydedilemez | TC-API-20f |
+
+Kontrol listesine de üç madde eklendi: `pk_firma_sektor`, `fk_fs_firma` ve
+`fk_staj_firma_sektor` ([07-veri-butunlugu-kontrol-listesi.md](07-veri-butunlugu-kontrol-listesi.md),
+3. ve 4. bölüm). Liste 51 → **54** maddeye çıktı.
+
+### 6.4 Değişimin matrise etkisi
+
+AC-05.2, AC-05.4 ve yeni AC-05.5 satırları 2. bölümde güncellendi. Diğer
+gereksinimlerin durumu değişmedi: Değişiklik firma–sektör ilişkisiyle sınırlı
+kaldı, karşılaştırma ve rapor tarafına dokunmadı.
+
+**Başarısız test yok.** Model değişikliği sonrası 217 testin tamamı geçiyor.
