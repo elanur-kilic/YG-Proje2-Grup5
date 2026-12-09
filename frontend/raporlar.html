@@ -14,7 +14,10 @@
   <nav aria-label="Ana menü">
     <a href="/#firmalar">Firmalar</a>
     <a href="/#stajlar">Stajlar</a>
+    <a href="/#ogrenciler">Öğrenciler</a>
     <a href="/#yetkinlikler">Yetkinlikler</a>
+    <a href="/#kategoriler">Kategoriler</a>
+    <a href="/#sektorler">Sektörler</a>
     <a href="/ogrenci.html">Öğrenci profili</a>
     <a href="/karsilastirma.html">Karşılaştırma</a>
     <a class="aktif" href="/raporlar.html" aria-current="page">Raporlar</a>
@@ -73,6 +76,19 @@
         </table>
       </div>
       <p id="bosluk-bos" class="bos" hidden>Bu sektörde yetkinlik bekleyen yayında ilan yok.</p>
+      <p class="aciklama">Bir satıra tıklayınca o yetkinlikte eksik olan öğrenciler aşağıda listelenir.</p>
+    </section>
+
+    <!-- AC-12.3: Seçilen yetkinlikte beklentiyi karşılamayan öğrenciler -->
+    <section id="eksik-bolumu" class="kart" aria-labelledby="eksik-basligi" hidden>
+      <h2 id="eksik-basligi">Eksik öğrenciler</h2>
+      <p id="eksik-ozet" class="rapor-ozet"></p>
+      <div class="tablo-kutusu">
+        <table aria-label="Eksik öğrenciler">
+          <thead><tr><th>Öğrenci no</th><th>Ad soyad</th><th>Bölüm</th><th>Sınıf</th><th>Öğrencinin düzeyi</th></tr></thead>
+          <tbody id="eksik-satirlari"></tbody>
+        </table>
+      </div>
     </section>
   </main>
 </body>

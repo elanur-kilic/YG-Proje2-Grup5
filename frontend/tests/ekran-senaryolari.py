@@ -1,5 +1,7 @@
 # =====================================================================
 # Ekran üzerinden işlevsel senaryolar · Issue #12, #13, #16
+# E8–E12: öğrenci, sektör/kategori, öğrenci yetkinlikleri, staj beklentileri,
+# öğrenci filtresi ve rapor ayrıntısı (FR-01–04, FR-07, FR-10, AC-12.3)
 # Hazırlayan: Murat Can Akyol (Dokümantasyon/Sunum)
 #
 # Uygulamayı gerçek bir tarayıcıda (Chromium) kullanıcı gibi kullanır:
@@ -55,8 +57,8 @@ with sync_playwright() as p:
            pg.inner_text('.alan[data-alan="ad"] .alan-hatasi')+" / "+pg.inner_text('.alan[data-alan="sektorler"] .alan-hatasi'))
     pg.screenshot(path=OUT+"03-form-hatalari.png")
     pg.fill("#alan-ad","demo bilişim a.ş."); pg.fill("#alan-sehir","Rize"); sektor_ekle("Finans"); gonder()
-    kaydet("E2.2","Aynı ad (küçük harfle) eklenemez","Bu değerle bir kayıt zaten var.",pg.inner_text("#hata-modali-metin"))
-    pg.click("#hata-modali button"); pg.click("#iptal-butonu") if pg.is_visible("#iptal-butonu") else None
+    kaydet("E2.2","Aynı ad (küçük harfle) eklenemez, hata alanın altında","Bu adla bir firma zaten var.",pg.inner_text('.alan[data-alan="ad"] .alan-hatasi'))
+    pg.click("#iptal-butonu") if pg.is_visible("#iptal-butonu") else None
     pg.goto(B+"/#stajlar"); pg.wait_for_timeout(800)
     pg.fill("#alan-baslik","Demo Stajyeri"); pg.select_option("#alan-firma_id",label="Demo Bilişim A.Ş."); pg.wait_for_timeout(100)
     kaydet("E2.3","Staj formunda yalnızca firmanın sektörleri","Seçin…, E-ticaret, Finans",", ".join(pg.locator("#alan-sektor_id option").all_inner_texts()))
@@ -124,9 +126,98 @@ with sync_playwright() as p:
     pg.locator("#bosluk-basligi").scroll_into_view_if_needed(); pg.screenshot(path=OUT+"09-bosluk-raporu.png", full_page=False)
 
     # E7 · Öğrenci profili
-    pg.goto(B+"/ogrenci.html"); pg.fill("#ogrenci-no","900001"); pg.click("button[type=submit]"); pg.wait_for_timeout(500)
+    pg.goto(B+"/ogrenci.html?no=900001"); pg.wait_for_selector("#profil:not([hidden])")
     kaydet("E7.1","Öğrenci profili ve yetkinlikleri","Zeynep Arslan",pg.inner_text("#ogrenci-adi"))
     pg.screenshot(path=OUT+"10-ogrenci-profili.png", full_page=False)
+    # E8 · Öğrenci yönetimi (FR-01)
+    pg.goto(B+"/#ogrenciler"); pg.wait_for_selector("#kayit-tablosu tbody tr")
+    for alan,deger in [("ogrenci_no","990001"),("ad","Deniz"),("soyad","Demir"),("eposta","deniz.demir@ornek.edu.tr"),("bolum","Yazılım Mühendisliği"),("sinif","2")]:
+        pg.fill(f"#alan-{alan}",deger)
+    pg.screenshot(path=OUT+"11-ogrenci-formu.png")
+    gonder(); kaydet("E8.1","Öğrenci eklenir ve listede görünür","Öğrenci eklendi. / 990001",msg()+" / "+son()[0])
+    for alan,deger in [("ogrenci_no","990001"),("ad","Başka"),("soyad","Kişi"),("eposta","DENIZ.DEMIR@ornek.edu.tr"),("bolum","X"),("sinif","1")]:
+        pg.fill(f"#alan-{alan}",deger)
+    gonder()
+    kaydet("E8.2","Aynı numara: hata alanın altında (AC-01.2)","Bu öğrenci numarası zaten kayıtlı.",pg.inner_text('.alan[data-alan="ogrenci_no"] .alan-hatasi'))
+    pg.fill("#alan-ogrenci_no","990002"); gonder()
+    kaydet("E8.3","Büyük harfli aynı e-posta da tekrar sayılır (AC-01.2)","Bu e-posta zaten kayıtlı.",pg.inner_text('.alan[data-alan="eposta"] .alan-hatasi'))
+
+    # E9 · Öğrencinin yetkinlikleri ve kategori özeti (FR-02, FR-13)
+    pg.locator("#kayit-tablosu tbody tr", has_text="990001").locator("a", has_text="Profil").click(); pg.wait_for_selector("#profil:not([hidden])")
+    kaydet("E9.1","Yeni öğrencide yetkinlik yok (AC-13.2)","Henüz yetkinlik eklenmedi.",pg.inner_text("#bos-yetkinlik"))
+    for ad,duzey in [("SQL","3"),("Python","2")]:
+        pg.select_option("#yeni-yetkinlik",label=ad); pg.select_option("#yeni-duzey",duzey); pg.click("#yetkinlik-ekle button"); pg.wait_for_timeout(400)
+    pg.locator("#yetkinlik-satirlari tr", has_text="SQL").locator("select").select_option("4"); pg.wait_for_timeout(500)
+    kaydet("E9.2","Düzey güncellemesi veri tabanına yazılır (AC-02.4)","SQL|4,Python|2",
+           ",".join(sql("SELECT y.ad||'|'||oy.duzey FROM ogrenci_yetkinlik oy JOIN ogrenci o USING(ogrenci_id) JOIN yetkinlik y USING(yetkinlik_id) WHERE o.ogrenci_no='990001' ORDER BY oy.duzey DESC;")))
+    kaydet("E9.3","Eklenen yetkinlik listeden düşer (AC-02.2)","yok",
+           "var" if "SQL" in pg.locator("#yeni-yetkinlik option").all_inner_texts() else "yok")
+    oz=[l.split("|") for l in sql("EXECUTE profil_ozeti('990001');")]
+    kaydet("E9.4","Kategori özeti ekran = SQL (AC-13.1)",[(k,n) for k,n,_ in oz],
+           [tuple(r.split("\t")[:2]) for r in pg.locator("#ozet-satirlari tr").all_inner_texts()])
+    pg.screenshot(path=OUT+"12-ogrenci-yetkinlikleri.png", full_page=True)
+    pg.locator("#yetkinlik-satirlari tr", has_text="Python").locator("button").click(); pg.wait_for_timeout(400)
+    kaydet("E9.5","Yetkinlik profilden çıkarılır","Python profilden çıkarıldı.",pg.inner_text("#profil-mesaji"))
+
+    # E10 · Staj beklentileri (FR-07)
+    pg.goto(B+"/#stajlar"); pg.wait_for_selector("#kayit-tablosu tbody tr")
+    pg.locator("#kayit-tablosu tbody tr").first.locator("button", has_text="Yetkinlikler").click(); pg.wait_for_selector("#beklenti-modali[open]")
+    sid=pg.locator("#kayit-tablosu tbody tr").first.get_attribute("data-id")
+    once=int(sql(f"SELECT count(*) FROM staj_yetkinlik WHERE staj_id={sid};")[0])
+    kaydet("E10.1","Pencere stajın beklentilerini listeler (AC-07.1)",once,pg.locator("#beklenti-satirlari tr").count())
+    yeni=pg.locator("#beklenti-yetkinlik option").nth(1).inner_text()
+    pg.select_option("#beklenti-yetkinlik",label=yeni); pg.select_option("#beklenti-duzey","2"); pg.select_option("#beklenti-zorunlu","false"); pg.click("#beklenti-formu button"); pg.wait_for_timeout(500)
+    kaydet("E10.2","Yeni beklenti eklenir ve veri tabanına yazılır",f"{yeni}|2|false",
+           (sql(f"SELECT y.ad||'|'||sy.min_duzey||'|'||sy.zorunlu_mu::text FROM staj_yetkinlik sy JOIN yetkinlik y USING(yetkinlik_id) WHERE staj_id={sid} AND y.ad='{yeni}';") or ["yok"])[0])
+    pg.locator("#beklenti-satirlari tr", has_text=yeni).locator("select").first.select_option("4"); pg.wait_for_timeout(400)
+    kaydet("E10.3","En düşük düzey güncellenir (AC-07.4)","4",
+           sql(f"SELECT sy.min_duzey FROM staj_yetkinlik sy JOIN yetkinlik y USING(yetkinlik_id) WHERE staj_id={sid} AND y.ad='{yeni}';")[0])
+    pg.screenshot(path=OUT+"13-staj-beklentileri.png")
+    pg.locator("#beklenti-satirlari tr", has_text=yeni).locator("button").click(); pg.wait_for_timeout(400)
+    kaydet("E10.4","Beklenti çıkarılır, staj ve sözlük etkilenmez (AC-07.4)",once,pg.locator("#beklenti-satirlari tr").count())
+    pg.click("#beklenti-modali .modal-butonlari button")
+
+    # E11 · Yetkinliğe göre öğrenci arama (FR-10)
+    pg.goto(B+"/#ogrenciler"); pg.wait_for_selector("#ogrenci-filtresi:not([hidden])"); pg.wait_for_timeout(500)
+    pg.select_option("#ogr-filtre-yetkinlik",label="Python"); pg.select_option("#ogr-filtre-duzey","3")
+    pg.click("#ogrenci-filtre-formu button[type=submit]"); pg.wait_for_timeout(500)
+    beklenen=sql("SELECT count(*) FROM ogrenci_yetkinlik oy JOIN yetkinlik y USING(yetkinlik_id) WHERE y.ad='Python' AND oy.duzey>=3;")[0]
+    kaydet("E11.1","Python ≥ 3: ekrandaki öğrenci sayısı = SQL (AC-10.1)",beklenen,pg.locator("#ogr-filtre-satirlari tr").count())
+    duz=[int(r.split("\t")[-1].split(" ")[0]) for r in pg.locator("#ogr-filtre-satirlari tr").all_inner_texts()]
+    kaydet("E11.2","Liste düzeye göre büyükten küçüğe (AC-10.2)","sıralı","sıralı" if duz==sorted(duz,reverse=True) and min(duz)>=3 else str(duz))
+    pg.locator("#ogrenci-filtresi").scroll_into_view_if_needed(); pg.screenshot(path=OUT+"14-ogrenci-filtresi.png")
+
+    # E12 · Rapor satırından eksik öğrenciler (AC-12.3)
+    pg.goto(B+"/raporlar.html"); pg.wait_for_selector("#bosluk-satirlari tr")
+    ilkb=pg.locator("#bosluk-satirlari tr").first; ad=ilkb.inner_text().split("\t")[0]; eksik=ilkb.inner_text().split("\t")[2].split(" /")[0]
+    ilkb.click(); pg.wait_for_selector("#eksik-bolumu:not([hidden])")
+    kaydet("E12.1",f"{ad} satırı: listelenen öğrenci = rapordaki eksik sayısı",eksik,pg.locator("#eksik-satirlari tr").count())
+    yid=sql(f"SELECT yetkinlik_id FROM yetkinlik WHERE ad='{ad}';")[0]
+    kaydet("E12.2","Liste = SQL (rapor_eksik_ogrenciler)",len(sql(f"EXECUTE rapor_eksik_ogrenciler(1, {yid});")),pg.locator("#eksik-satirlari tr").count())
+    pg.screenshot(path=OUT+"15-eksik-ogrenciler.png")
+
+    # E13 · Sektör ve kategori yönetimi (FR-03, FR-04)
+    pg.goto(B+"/#sektorler"); pg.wait_for_selector("#kayit-tablosu tbody tr")
+    pg.fill("#alan-ad","Demo Sektör"); gonder(); kaydet("E13.1","Sektör eklenir","Sektör eklendi.",msg())
+    pg.goto(B+"/#firmalar"); pg.wait_for_selector("#kayit-tablosu tbody tr")
+    kaydet("E13.2","Yeni sektör firma formunun listesinde (AC-04.1)","var","var" if "Demo Sektör" in pg.locator("#alan-sektorler-liste option").all_inner_texts() else "yok")
+    pg.goto(B+"/#sektorler"); pg.wait_for_selector("#kayit-tablosu tbody tr")
+    nf=sql("SELECT count(*) FROM firma_sektor JOIN sektor USING(sektor_id) WHERE ad='Finans';")[0]
+    pg.locator("#kayit-tablosu tbody tr", has_text="Finans").locator("button", has_text="Sil").click(); pg.click("#onay-modali-evet"); pg.wait_for_timeout(500)
+    kaydet("E13.3","Firması olan sektör silinemez, firma sayısı söylenir (AC-04.3)",f"Bu sektöre bağlı {nf} firma var.",pg.inner_text("#hata-modali-metin").split(" Önce")[0])
+    pg.screenshot(path=OUT+"16-sektor-silme-engeli.png"); pg.click("#hata-modali button")
+    pg.locator("#kayit-tablosu tbody tr", has_text="Demo Sektör").locator("button", has_text="Sil").click(); pg.click("#onay-modali-evet"); pg.wait_for_timeout(500)
+    kaydet("E13.4","Boş sektör silinir","Sektör silindi.",msg())
+    pg.goto(B+"/#kategoriler"); pg.wait_for_selector("#kayit-tablosu tbody tr")
+    pg.locator("#kayit-tablosu tbody tr").first.locator("button", has_text="Sil").click(); pg.click("#onay-modali-evet"); pg.wait_for_timeout(500)
+    kaydet("E13.5","Yetkinliği olan kategori silinemez (AC-03.3)","yetkinlik var","yetkinlik var" if "yetkinlik var" in pg.inner_text("#hata-modali-metin") else pg.inner_text("#hata-modali-metin"))
+    pg.click("#hata-modali button")
+
+    # Temizlik: test öğrencisi, yetkinlikleriyle birlikte silinir (AC-01.4)
+    pg.goto(B+"/#ogrenciler"); pg.wait_for_selector("#kayit-tablosu tbody tr")
+    pg.locator("#kayit-tablosu tbody tr", has_text="990001").locator("button", has_text="Sil").click(); pg.click("#onay-modali-evet"); pg.wait_for_timeout(500)
+    kaydet("E8.4","Öğrenci silinince yetkinlik kayıtları da silinir (AC-01.4)","0|0",
+           sql("SELECT (SELECT count(*) FROM ogrenci WHERE ogrenci_no='990001')||'|'||(SELECT count(*) FROM ogrenci_yetkinlik oy LEFT JOIN ogrenci o USING(ogrenci_id) WHERE o.ogrenci_id IS NULL);")[0])
     kaydet("E0","Tarayıcıda JavaScript hatası yok","[]",hatalar)
     b.close()
 for r in sonuc: print(f'{r["durum"]:6} {r["no"]:5} {r["ad"]} | {r["gercek"][:90]}')

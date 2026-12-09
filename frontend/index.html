@@ -15,11 +15,14 @@
   <!-- Backend'e ya da veritabanına ulaşılamazsa burada uyarı gösterilir -->
   <div id="baglanti-uyarisi" class="uyari" hidden></div>
 
-  <!-- Sekmeler: her biri bir kaynağı (firmalar, stajlar, yetkinlikler) açar -->
+  <!-- Sekmeler: her biri bir kaynağı (firmalar, stajlar, öğrenciler ...) açar -->
   <nav id="sekmeler">
     <a href="#firmalar" data-kaynak="firmalar">Firmalar</a>
     <a href="#stajlar" data-kaynak="stajlar">Stajlar</a>
+    <a href="#ogrenciler" data-kaynak="ogrenciler">Öğrenciler</a>
     <a href="#yetkinlikler" data-kaynak="yetkinlikler">Yetkinlikler</a>
+    <a href="#kategoriler" data-kaynak="kategoriler">Kategoriler</a>
+    <a href="#sektorler" data-kaynak="sektorler">Sektörler</a>
     <a href="/ogrenci.html">Öğrenci profili</a>
     <a href="/karsilastirma.html">Karşılaştırma</a>
     <a href="/raporlar.html">Raporlar</a>
@@ -83,7 +86,63 @@
       </div>
       <p id="bos-liste" class="bos" hidden>Henüz kayıt yok.</p>
     </section>
+
+    <!-- Yetkinliğe göre öğrenci arama (FR-10). Yalnızca Öğrenciler sekmesinde. -->
+    <section id="ogrenci-filtresi" class="kart" hidden>
+      <h2>Yetkinliğe göre öğrenci ara</h2>
+      <form id="ogrenci-filtre-formu" class="filtre-cubugu">
+        <div class="filtre-alanlari">
+          <label>Yetkinlik <select name="yetkinlik_id" id="ogr-filtre-yetkinlik"><option value="">Seçin…</option></select></label>
+          <label>En düşük düzey
+            <select name="duzey" id="ogr-filtre-duzey">
+              <option value="">1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+            </select>
+          </label>
+          <label>Bölüm <input name="bolum" type="text" placeholder="ör. Bilgisayar Mühendisliği"></label>
+          <label>Sınıf
+            <select name="sinif"><option value="">Tümü</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+          </label>
+        </div>
+        <div class="filtre-butonlari">
+          <button type="submit">Ara</button>
+          <button type="reset" class="ikincil">Temizle</button>
+        </div>
+      </form>
+      <p id="ogr-filtre-ozeti" class="filtre-ozeti" role="status"></p>
+      <div class="tablo-kutusu" id="ogr-filtre-tablosu" hidden>
+        <table aria-label="Yetkinliğe göre öğrenciler">
+          <thead><tr><th>Öğrenci no</th><th>Ad soyad</th><th>Bölüm</th><th>Sınıf</th><th>Düzey</th></tr></thead>
+          <tbody id="ogr-filtre-satirlari"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
+
+  <!-- Staj beklentileri (FR-07): yetkinlik, en düşük düzey, zorunlu/tercih edilen -->
+  <dialog id="beklenti-modali" class="modal genis-modal">
+    <h3 id="beklenti-basligi">Beklenen yetkinlikler</h3>
+    <p id="beklenti-hatasi" class="mesaj hata" role="alert" hidden></p>
+    <div class="tablo-kutusu">
+      <table aria-label="Stajın beklediği yetkinlikler">
+        <thead><tr><th>Yetkinlik</th><th>Kategori</th><th>En düşük düzey</th><th>Durum</th><th></th></tr></thead>
+        <tbody id="beklenti-satirlari"></tbody>
+      </table>
+    </div>
+    <p id="beklenti-bos" class="bos" hidden>Bu staj için henüz beklenen yetkinlik eklenmedi.</p>
+    <form id="beklenti-formu" class="beklenti-ekle">
+      <label>Yetkinlik <select id="beklenti-yetkinlik"></select></label>
+      <label>En düşük düzey
+        <select id="beklenti-duzey"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+      </label>
+      <label>Durum
+        <select id="beklenti-zorunlu"><option value="true">Zorunlu</option><option value="false">Tercih edilen</option></select>
+      </label>
+      <button type="submit">Ekle</button>
+    </form>
+    <form method="dialog" class="modal-butonlari">
+      <button value="kapat" class="ikincil">Kapat</button>
+    </form>
+  </dialog>
 
   <!-- Hata modalı: bağlı kayıt, sunucu hatası, bağlantı sorunu -->
   <dialog id="hata-modali" class="modal">
