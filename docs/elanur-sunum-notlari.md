@@ -20,6 +20,6 @@ Ekip provasında canlı sorguyu ve firma ekleme, listeleme, güncelleme, silme a
 
 ## Kapanış · Bölüm 5
 
-“Filtreleme, karşılaştırma ve rapor API’leri ana dalda. Son test raporunda 107 veritabanı ve 97 API testi başarılı. Entegrasyon turunda dokuz senaryonun altısı tamamlandı. Üç senaryo eksik API uçları nedeniyle bekliyor. Son teslimden önce arayüz akışlarını birlikte doğrulayacağız. Teşekkürler.”
+“Son test raporuna göre 114 veritabanı ve 137 API testi geçti. Dokuz entegrasyon senaryosunun tamamı başarılı oldu. Staja beklenen yetkinlik ekleme, öğrenci profilini kategoriye göre özetleme ve yeni yetkinlik kategorisi ekleme de güncel sürüme dahil. Teşekkürler.”
 
 [Entegrasyon sonuçları](https://github.com/elanur-kilic/YG-Proje2-Grup5/blob/main/docs/10-api-test-sonuclari.md) · [Ortak demo akışı](https://github.com/elanur-kilic/YG-Proje2-Grup5/blob/main/docs/13-sunum-ve-demo-akisi.md)
