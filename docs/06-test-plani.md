@@ -88,8 +88,10 @@ Testler iki SQL betiğindedir:
 | --- | --- | --- |
 | `database/tests/01-butunluk-testleri.sql` | Negatif testler: hatalı kayıt giremez (NFR-01, NFR-02) | 61 |
 | `database/tests/02-crud-ve-kabul-testleri.sql` | Pozitif testler: CRUD ve kabul kriterleri | 53 |
-| `backend/tests/api-testleri.mjs` | API seviyesinde aynı kurallar + filtre, karşılaştırma, rapor | 103 |
+| `backend/tests/api-testleri.mjs` | API seviyesinde aynı kurallar + filtre, karşılaştırma, rapor, yazma uçları | 137 |
+| **Otomatik test toplamı** | | **251** |
 | `backend/tests/entegrasyon-senaryolari.mjs` | Uçtan uca kullanıcı akışları | 9 senaryo |
+| `frontend/tests/ekran-senaryolari.py` | Tarayıcı: ekranın gösterdiği = SQL'in döndürdüğü | 44 adım |
 | `database/tests/00-yardimcilar.sql` | Ortak yardımcı fonksiyonlar (tek başına çalıştırılmaz) | — |
 
 ## 4. Gereksinim incelemesi · Test edilebilirlik bulguları

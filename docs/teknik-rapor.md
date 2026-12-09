@@ -127,11 +127,14 @@ Express tek bir adreste hem `/api/…` uç noktalarını hem de `frontend/` sayf
 2. **Veri doğrulama:** Hatalı alan formda alanın altında, genel hatalar (bağlı kayıt, sunucu) pencerede gösterilir. Aynı kurallar API'de ve veri tabanında da uygulanır.
 3. **Filtreleme:** Seçilen filtreler VE ile birleşir; sonuç yoksa kullanıcıya mesaj gösterilir.
 4. **Karşılaştırma:** Öğrenci numarası ve staj ya da sektör seçilir; uyum oranı ve yetkinlik bazında durum gösterilir.
-5. **Raporlar:** En çok talep edilen yetkinlikler ve seçilen sektörün yetkinlik boşluğu, karar vermeyi destekleyen özet cümlesiyle gösterilir.
+5. **Raporlar:** En çok talep edilen yetkinlikler ve seçilen sektörün yetkinlik boşluğu, karar vermeyi destekleyen özet cümlesiyle gösterilir. Boşluk raporunda bir satıra tıklanınca o yetkinlikte eksik olan öğrenciler listelenir.
+6. **Öğrenci profili ve beklentiler:** Öğrenci profilinden yetkinlik eklenir, düzeyi güncellenir; kategori özeti hemen yenilenir. Firma temsilcisi stajın beklediği yetkinlikleri staj satırındaki pencereden tanımlar. Koordinatör öğrencileri yetkinlik ve düzeye göre arar.
 
 ![Staj karşılaştırması: 900001 numaralı öğrenci × Backend Stajyeri, uyum %33](ekran-goruntuleri/06-karsilastirma-staj.png)
 
 ![Sektöre göre yetkinlik boşluğu raporu (Finans)](ekran-goruntuleri/09-bosluk-raporu.png)
+
+![Öğrenci profili: yetkinlik ekleme, düzey güncelleme ve kategori özeti](ekran-goruntuleri/12-ogrenci-yetkinlikleri.png)
 
 Ekranların ayrıntılı kullanımı: `docs/kurulum-ve-kullanim-kilavuzu.md`.
 
@@ -141,11 +144,11 @@ Ekranların ayrıntılı kullanımı: `docs/kurulum-ve-kullanim-kilavuzu.md`.
 | --- | --- | --- |
 | Veri tabanı · bütünlük (negatif) | Hatalı kayıt doğrudan SQL ile denenir; reddin **doğru kısıttan** gelmesi beklenir | 61 / 61 geçti |
 | Veri tabanı · CRUD ve kabul | Kabul kriterleri sorgu sonuçlarıyla karşılaştırılır | 53 / 53 geçti |
-| API | HTTP istekleriyle doğrulama, filtre, karşılaştırma, rapor, güvenlik | 103 / 103 geçti |
-| Entegrasyon | Uçtan uca kullanıcı akışları | 9 senaryo: 6 tamam, 3 engellendi (eksik uç nokta) |
-| Ekran | Gerçek tarayıcıda kullanıcı gibi; sonuç SQL çıktısıyla karşılaştırılır | 22 / 22 adım geçti |
+| API | HTTP istekleriyle doğrulama, CRUD, filtre, karşılaştırma, rapor, güvenlik | 137 / 137 geçti |
+| Entegrasyon | Uçtan uca kullanıcı akışları | 9 senaryonun 9'u tamam |
+| Ekran | Gerçek tarayıcıda kullanıcı gibi; sonuç SQL çıktısıyla karşılaştırılır | 44 / 44 adım geçti |
 
-**Toplam 217 otomatik test** (61 + 53 + 103) ve 22 ekran adımı; başarısız test yoktur. **Performans (NFR-03):** 123 öğrenci, 32 firma, 62 staj ve 1.350 öğrenci–yetkinlik kaydıyla rapor ve filtre sorguları 0,3–1,3 ms'de döndü (sınır 2.000 ms).
+**Toplam 251 otomatik test** (61 + 53 + 137) ve 44 ekran adımı; başarısız test yoktur. **Performans (NFR-03):** 123 öğrenci, 32 firma, 62 staj ve 1.350 öğrenci–yetkinlik kaydıyla rapor ve filtre sorguları 0,3–1,3 ms'de döndü (sınır 2.000 ms).
 
 **Testlerin bulduğu ve düzeltilen hatalar:**
 
@@ -160,12 +163,11 @@ Ayrıntı: `docs/08`, `docs/10`, `docs/12` (gereksinim–test matrisi) ve `docs/
 
 # 9. Bilinen sınırlamalar
 
-Aşağıdaki kabul kriterlerinin veri tabanı karşılığı ve testleri hazırdır, ancak uygulamada henüz uç noktası veya ekranı yoktur (Issue #16):
+Zorunlu gereksinimlerin (FR-01 – FR-12) ve isteğe bağlı FR-13'ün tamamı uygulamadan çalışır; uygulamadan çalıştırılamayan kabul kriteri kalmadı (Issue #16 ile öğrenci, kategori ve sektör yönetimi, öğrenci yetkinlikleri, staj beklentileri, öğrenci filtresi ve rapor ayrıntısı eklendi). Bilinçli olarak kapsam dışında bırakılanlar:
 
-- Öğrencinin yetkinliklerini uygulamadan ekleme/güncelleme (FR-02, AC-01.1)
-- Staj için beklenen yetkinlik tanımlama (FR-07, AC-07.1 – 07.4)
-- Kategori ve sektör yönetimi ekranları (FR-03, FR-04)
-- Yetkinliğe göre öğrenci filtreleme (FR-10) ve bir rapor satırından eksik öğrenci listesi (AC-12.3): sorgular hazır (S-05, S-08), uç noktaya bağlanmadı
+- Giriş ve yetkilendirme yoktur; uygulama tek kullanıcılı, yerel bir demo olarak tasarlandı. Gerçek kullanımda öğrenci yalnızca kendi profilini düzenleyebilmelidir.
+- Veriler sentetiktir; gerçek öğrenci bilgisi kullanılmadı (NFR-06).
+- Rapor ve filtreler anlık hesaplanır, önbellek yoktur; mevcut veri boyutunda yanıtlar 2 ms'nin altındadır (NFR-03).
 
 # 10. Ekip ve katkılar
 
@@ -174,7 +176,7 @@ Aşağıdaki kabul kriterlerinin veri tabanı karşılığı ve testleri hazırd
 | Elanur Kılıç | Lider | Depo ve görev düzeni, TypeScript/Express backend, CRUD, sorgu ve rapor uç noktaları, PR incelemeleri |
 | Muhammet Cihan Bayram | Analist | Paydaşlar, gereksinimler, veri sözlüğü, ilişkisel şema ve normalizasyon belgeleri, şemanın 1. bölümü, sorgular |
 | Yunus Emre Demirci | Test/Kalite | Şemanın 2. bölümü, sentetik veri, veri tabanı/API/entegrasyon testleri, test ve bütünlük belgeleri, demo akışı |
-| Murat Can Akyol | Dokümantasyon/Sunum | Kavramsal ER diyagramı, web ekranları (yönetim, filtreler, karşılaştırma, raporlar), firma–sektör çoktan çoğa değişikliği, ekran senaryoları, kurulum ve kullanım kılavuzu, teknik rapor |
+| Murat Can Akyol | Dokümantasyon/Sunum | Kavramsal ER diyagramı, web ekranları (yönetim, filtreler, karşılaştırma, raporlar), firma–sektör çoktan çoğa değişikliği, öğrenci/kategori/sektör yönetimi ve yetkinlik uçları (Issue #16), ekran senaryoları, kurulum ve kullanım kılavuzu, teknik rapor |
 
 # 11. Kaynak belgeler
 

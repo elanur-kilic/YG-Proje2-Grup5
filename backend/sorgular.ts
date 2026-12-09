@@ -8,7 +8,7 @@ const queries = new Map(
     ([, name, statement]) => [name, statement]),
 );
 
-function querySource(name: string) {
+export function querySource(name: string) {
   const statement = queries.get(name);
   if (!statement) throw new Error(`SQL sorgusu bulunamadı: ${name}`);
   return statement;
@@ -116,6 +116,26 @@ export function registerQueryRoutes(app: Express, db: Pick<Pool, 'query'>) {
   app.get('/api/raporlar/sektor-boslugu', async (req, res) => {
     res.json((await db.query(querySource('rapor_sektor_boslugu'), [
       numberFilter(req, 'sektor_id', { required: true }),
+    ])).rows);
+  });
+
+  // FR-10 · AC-10.1–10.2: Yetkinlik ve en düşük düzeye göre öğrenciler (S-05)
+  app.get('/api/ogrenci-filtresi', async (req, res) => {
+    const bolum = value(req, 'bolum');
+    if (bolum !== null && bolum.length > 80) throw new InvalidFilter('bolum');
+    res.json((await db.query(querySource('ogrenci_filtrele'), [
+      numberFilter(req, 'yetkinlik_id', { required: true }),
+      numberFilter(req, 'duzey', { max: 5 }) ?? 1,
+      bolum,
+      numberFilter(req, 'sinif', { max: 4 }),
+    ])).rows);
+  });
+
+  // AC-12.3: Boşluk raporunda seçilen yetkinlikte eksik olan öğrenciler (S-08)
+  app.get('/api/raporlar/sektor-boslugu/eksik-ogrenciler', async (req, res) => {
+    res.json((await db.query(querySource('rapor_eksik_ogrenciler'), [
+      numberFilter(req, 'sektor_id', { required: true }),
+      numberFilter(req, 'yetkinlik_id', { required: true }),
     ])).rows);
   });
 

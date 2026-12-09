@@ -3,6 +3,8 @@
 //
 //   GET /api/raporlar/en-cok-talep[?sektor_id=]   → talep sırasına göre yetkinlikler
 //   GET /api/raporlar/sektor-boslugu?sektor_id=   → yetkinlik başına eksik öğrenci
+//   GET /api/raporlar/sektor-boslugu/eksik-ogrenciler?sektor_id=&yetkinlik_id=
+//                                                  → seçilen satırda eksik öğrenciler (AC-12.3)
 //
 // Sayılar sunucuda SQL ile hesaplanır (database/sorgular.sql: S-06, S-07);
 // bu sayfa yalnızca sonucu tablo ve çubuk olarak gösterir.
@@ -79,9 +81,17 @@ async function boslukRaporu() {
   if (!sektor) return;
   try {
     const satirlar = await apiGetir(`/api/raporlar/sektor-boslugu?${new URLSearchParams({ sektor_id: sektor })}`);
+    $('#eksik-bolumu').hidden = true;
     $('#bosluk-satirlari').replaceChildren(...satirlar.map((r) => {
       const satir = document.createElement('tr');
       const oran = Number(r.eksik_orani);
+      // Satır seçilince o yetkinlikte eksik öğrenciler listelenir (AC-12.3)
+      satir.className = 'secilebilir';
+      satir.tabIndex = 0;
+      satir.title = 'Eksik öğrencileri göster';
+      const ac = () => eksikOgrenciler(satir, r);
+      satir.addEventListener('click', ac);
+      satir.addEventListener('keydown', (olay) => { if (olay.key === 'Enter') ac(); });
       satir.insertCell().textContent = r.yetkinlik;
       satir.insertCell().textContent = `${r.en_dusuk_min} / 5`;
       satir.insertCell().textContent = `${r.eksik_ogrenci} / ${r.toplam_ogrenci}`;
@@ -95,6 +105,38 @@ async function boslukRaporu() {
     $('#bosluk-ozet').textContent = satirlar.length
       ? `${sektorAdi} sektöründe en büyük açık: ${satirlar[0].yetkinlik} · beklentiyi karşılamayan öğrenci oranı %${Number(satirlar[0].eksik_orani).toLocaleString('tr-TR')}.`
       : '';
+  } catch (hata) {
+    hataGoster(hata.message);
+  }
+}
+
+// Seçilen rapor satırının eksik öğrenci listesi (AC-12.3)
+let yetkinlikKimlikleri = null;
+async function eksikOgrenciler(satir, rapor) {
+  try {
+    yetkinlikKimlikleri ??= new Map((await apiGetir('/api/yetkinlikler')).map((y) => [y.ad, y.yetkinlik_id]));
+    const parametreler = new URLSearchParams({
+      sektor_id: $('#bosluk-sektor').value, yetkinlik_id: yetkinlikKimlikleri.get(rapor.yetkinlik),
+    });
+    const ogrenciler = await apiGetir(`/api/raporlar/sektor-boslugu/eksik-ogrenciler?${parametreler}`);
+    for (const tr of document.querySelectorAll('#bosluk-satirlari tr')) tr.classList.toggle('secili', tr === satir);
+    $('#eksik-basligi').textContent = `${rapor.yetkinlik} · eksik öğrenciler`;
+    $('#eksik-ozet').textContent = `Beklenen en düşük düzey ${rapor.en_dusuk_min}. Bu düzeyin altında olan ya da yetkinliği hiç olmayan ${ogrenciler.length} öğrenci.`;
+    $('#eksik-satirlari').replaceChildren(...ogrenciler.map((o) => {
+      const tr = document.createElement('tr');
+      const no = tr.insertCell();
+      const baglanti = document.createElement('a');
+      baglanti.href = `/ogrenci.html?no=${encodeURIComponent(o.ogrenci_no)}`;
+      baglanti.textContent = o.ogrenci_no;
+      no.append(baglanti);
+      tr.insertCell().textContent = o.ad_soyad;
+      tr.insertCell().textContent = o.bolum;
+      tr.insertCell().textContent = o.sinif;
+      tr.insertCell().textContent = o.ogrenci_duzeyi === null ? 'Yok' : `${o.ogrenci_duzeyi} / 5`;
+      return tr;
+    }));
+    $('#eksik-bolumu').hidden = false;
+    $('#eksik-bolumu').scrollIntoView({ behavior: 'smooth' });
   } catch (hata) {
     hataGoster(hata.message);
   }

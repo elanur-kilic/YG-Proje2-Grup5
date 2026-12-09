@@ -2,7 +2,7 @@
 // Staj ve Sektör Yetkinlik Haritası · Web ekranları
 // P2-10 · Issue #2
 //
-// Bu dosya firma, staj ve yetkinlik kayıtları için listeleme, ekleme,
+// Bu dosya firma, staj, yetkinlik, öğrenci, sektör ve kategori kayıtları için listeleme, ekleme,
 // güncelleme ve silme ekranlarını oluşturur. Veriler backend API'sinden
 // gelir (bkz. docs/api-taslagi.md ve backend/app.ts).
 //
@@ -103,7 +103,87 @@ const KAYNAKLAR = {
       { ad: 'aciklama', etiket: 'Açıklama' },
     ],
   },
+
+  // FR-01 · Öğrenci kaydı öğrenci numarasıyla adreslenir (/api/ogrenciler/900001)
+  ogrenciler: {
+    baslik: 'Öğrenciler',
+    tekil: 'Öğrenci',
+    idAlani: 'ogrenci_no',
+    alanlar: [
+      { ad: 'ogrenci_no', etiket: 'Öğrenci no', tur: 'metin', zorunlu: true },
+      { ad: 'ad', etiket: 'Ad', tur: 'metin', zorunlu: true },
+      { ad: 'soyad', etiket: 'Soyad', tur: 'metin', zorunlu: true },
+      { ad: 'eposta', etiket: 'E-posta', tur: 'eposta', zorunlu: true },
+      { ad: 'bolum', etiket: 'Bölüm', tur: 'metin', zorunlu: true },
+      { ad: 'sinif', etiket: 'Sınıf', tur: 'sayi', zorunlu: true, varsayilan: 1 },
+    ],
+    // Veri minimizasyonu: e-posta listede gösterilmez, yalnızca formda düzenlenir
+    sutunlar: [
+      { ad: 'ogrenci_no', etiket: 'Öğrenci no' },
+      { ad: 'ad', etiket: 'Ad' },
+      { ad: 'soyad', etiket: 'Soyad' },
+      { ad: 'bolum', etiket: 'Bölüm' },
+      { ad: 'sinif', etiket: 'Sınıf' },
+    ],
+    ekKontrol(veri) {
+      const hatalar = {};
+      if (veri.ogrenci_no && !/^[0-9]{1,12}$/.test(veri.ogrenci_no)) {
+        hatalar.ogrenci_no = 'Öğrenci numarası 1–12 rakamdan oluşmalıdır.';
+      }
+      if (veri.sinif !== null && (!Number.isInteger(veri.sinif) || veri.sinif < 1 || veri.sinif > 4)) {
+        hatalar.sinif = 'Sınıf 1 ile 4 arasında olmalıdır.';
+      }
+      return hatalar;
+    },
+    // Satırdaki "Profil": yetkinlikleri ekleyip düzenleme ekranı (FR-02)
+    ekIslem: (kayit) => baglantiButonu('Profil', `/ogrenci.html?no=${encodeURIComponent(kayit.ogrenci_no)}`),
+  },
+
+  // FR-04 · Sektör yönetimi
+  sektorler: {
+    baslik: 'Sektörler',
+    tekil: 'Sektör',
+    idAlani: 'sektor_id',
+    alanlar: [
+      { ad: 'ad', etiket: 'Sektör adı', tur: 'metin', zorunlu: true },
+      { ad: 'aciklama', etiket: 'Açıklama', tur: 'uzunMetin' },
+    ],
+    sutunlar: [
+      { ad: 'ad', etiket: 'Sektör' },
+      { ad: 'aciklama', etiket: 'Açıklama' },
+    ],
+  },
+
+  // FR-03 · Yetkinlik kategorileri
+  kategoriler: {
+    baslik: 'Kategoriler',
+    tekil: 'Kategori',
+    idAlani: 'kategori_id',
+    alanlar: [
+      { ad: 'ad', etiket: 'Kategori adı', tur: 'metin', zorunlu: true },
+    ],
+    sutunlar: [
+      { ad: 'ad', etiket: 'Kategori' },
+    ],
+  },
 };
+
+// Stajlar tablosundaki "Yetkinlikler" düğmesi beklenti penceresini açar (FR-07)
+KAYNAKLAR.stajlar.ekIslem = (kayit) => {
+  const buton = document.createElement('button');
+  buton.className = 'ikincil kucuk';
+  buton.textContent = 'Yetkinlikler';
+  buton.addEventListener('click', () => beklentiPenceresiniAc(kayit));
+  return buton;
+};
+
+function baglantiButonu(metin, adres) {
+  const baglanti = document.createElement('a');
+  baglanti.className = 'buton-baglanti ikincil kucuk';
+  baglanti.href = adres;
+  baglanti.textContent = metin;
+  return baglanti;
+}
 
 // Açılır listelerin (FK seçimlerinin) verisi nereden gelir?
 const SECIM_KAYNAKLARI = {
@@ -296,6 +376,7 @@ function formuCiz() {
       girdi = document.createElement('input');
       girdi.type = { eposta: 'email', sayi: 'number', tarih: 'date', onay: 'checkbox' }[alan.tur] || 'text';
       if (alan.tur === 'sayi') girdi.min = '1';
+      if (alan.ad === 'sinif') girdi.max = '4';
     }
     girdi.id = kimlik;
     girdi.name = alan.ad;
@@ -430,13 +511,14 @@ function formuDoldur(kayit) {
   $('#form-basligi').textContent = kayit
     ? `${kaynak.tekil} düzenle: ${kayit.ad || kayit.baslik}`
     : `Yeni ${kaynak.tekil.toLocaleLowerCase('tr')} ekle`;
+  if (kayit && kayit.soyad) $('#form-basligi').textContent = `${kaynak.tekil} düzenle: ${kayit.ad} ${kayit.soyad}`;
   $('#kaydet-butonu').textContent = kayit ? 'Değişiklikleri kaydet' : 'Ekle';
   $('#iptal-butonu').hidden = !kayit;
   alanHatalariniTemizle();
 
   // Düzenlenen satırı tabloda vurgula
   for (const satir of document.querySelectorAll('#kayit-tablosu tbody tr')) {
-    satir.classList.toggle('duzenleniyor', Number(satir.dataset.id) === durum.duzenlenenId);
+    satir.classList.toggle('duzenleniyor', satir.dataset.id === String(durum.duzenlenenId));
   }
 }
 
@@ -531,7 +613,7 @@ async function formuGonder(olay) {
       await api(`/api/${durum.kaynakAdi}`, { yontem: 'POST', govde: veri });
       mesajGoster(`${kaynak.tekil} eklendi.`);
     } else {
-      await api(`/api/${durum.kaynakAdi}/${durum.duzenlenenId}`, { yontem: 'PATCH', govde: veri });
+      await api(`/api/${durum.kaynakAdi}/${encodeURIComponent(durum.duzenlenenId)}`, { yontem: 'PATCH', govde: veri });
       mesajGoster(`${kaynak.tekil} güncellendi.`);
     }
     await sekmeyiYukle(); // listeyi ve seçimleri yenile, formu boşalt
@@ -555,17 +637,18 @@ async function formuGonder(olay) {
 // ---------------------------------------------------------------------
 async function kaydiSil(kayit) {
   const kaynak = KAYNAKLAR[durum.kaynakAdi];
-  const ad = kayit.ad || kayit.baslik;
+  const ad = kayit.soyad ? `${kayit.ad} ${kayit.soyad}` : (kayit.ad || kayit.baslik);
+  const ekUyari = durumAdi() === 'ogrenciler' ? ' Öğrencinin yetkinlik kayıtları da silinir.' : '';
   const onay = await onayModali(
     `${kaynak.tekil} silinsin mi?`,
-    `"${ad}" kalıcı olarak silinecek. Bu işlem geri alınamaz.`,
+    `"${ad}" kalıcı olarak silinecek.${ekUyari} Bu işlem geri alınamaz.`,
     'Sil',
   );
   if (!onay) return;
 
   mesajGizle();
   try {
-    await api(`/api/${durum.kaynakAdi}/${kayit[kaynak.idAlani]}`, { yontem: 'DELETE' });
+    await api(`/api/${durum.kaynakAdi}/${encodeURIComponent(kayit[kaynak.idAlani])}`, { yontem: 'DELETE' });
     mesajGoster(`${kaynak.tekil} silindi.`);
     await sekmeyiYukle();
   } catch (hata) {
@@ -616,6 +699,7 @@ function tabloyuCiz() {
     sil.className = 'sil kucuk';
     sil.textContent = 'Sil';
     sil.addEventListener('click', () => kaydiSil(kayit));
+    if (kaynak.ekIslem) islemler.append(kaynak.ekIslem(kayit));
     islemler.append(duzenle, sil);
     satir.append(islemler);
     govde.append(satir);
@@ -726,10 +810,14 @@ async function sekmeyiYukle({ formuYenile = true } = {}) {
   }
 }
 
+const durumAdi = () => durum.kaynakAdi;
+
 function sekmeyiAc() {
   const istenen = location.hash.slice(1);
   durum.kaynakAdi = KAYNAKLAR[istenen] ? istenen : 'firmalar';
   $('#staj-filtre-secimi').hidden = durum.kaynakAdi !== 'stajlar';
+  $('#ogrenci-filtresi').hidden = durum.kaynakAdi !== 'ogrenciler';
+  if (durum.kaynakAdi === 'ogrenciler') ogrenciFiltresiniHazirla();
   for (const baglanti of document.querySelectorAll('#sekmeler a')) {
     baglanti.classList.toggle('aktif', baglanti.dataset.kaynak === durum.kaynakAdi);
   }
@@ -751,6 +839,157 @@ async function baglantiyiKontrolEt() {
     uyari.hidden = false;
   }
 }
+
+// ---------------------------------------------------------------------
+// 11b. Staj beklentileri penceresi (FR-07, AC-07.1–AC-07.4)
+// ---------------------------------------------------------------------
+// Bir stajın istediği yetkinlikler, en düşük düzey ve zorunluluk bilgisi.
+// Her değişiklik anında kaydedilir; liste API'den yeniden okunur.
+const beklenti = { staj: null, satirlar: [] };
+
+function duzeySecimi(secili) {
+  const liste = document.createElement('select');
+  for (let d = 1; d <= 5; d += 1) liste.append(new Option(`${d}`, d));
+  liste.value = secili;
+  return liste;
+}
+
+async function beklentiPenceresiniAc(staj) {
+  beklenti.staj = staj;
+  $('#beklenti-basligi').textContent = `Beklenen yetkinlikler: ${staj.baslik}`;
+  $('#beklenti-hatasi').hidden = true;
+  if (!durum.secimler.yetkinlikler) durum.secimler.yetkinlikler = await api(SECIM_KAYNAKLARI.yetkinlikler.adres);
+  await beklentileriYukle();
+  const modal = $('#beklenti-modali');
+  if (!modal.open) modal.showModal();
+}
+
+async function beklentileriYukle() {
+  try {
+    beklenti.satirlar = await api(`/api/stajlar/${beklenti.staj.staj_id}/yetkinlikler`);
+  } catch (hata) {
+    if (!(hata instanceof ApiHatasi)) throw hata;
+    beklenti.satirlar = [];
+    beklentiHatasi(hataMesaji(hata));
+  }
+  beklentileriCiz();
+}
+
+function beklentiHatasi(metin) {
+  $('#beklenti-hatasi').textContent = metin;
+  $('#beklenti-hatasi').hidden = false;
+}
+
+// Tek bir beklenti satırını değiştirir/siler, sonra listeyi yeniler.
+async function beklentiIslemi(yontem, yetkinlikId, govde) {
+  $('#beklenti-hatasi').hidden = true;
+  const adres = `/api/stajlar/${beklenti.staj.staj_id}/yetkinlikler${yetkinlikId ? `/${yetkinlikId}` : ''}`;
+  try {
+    await api(adres, { yontem, govde });
+  } catch (hata) {
+    if (!(hata instanceof ApiHatasi)) throw hata;
+    beklentiHatasi(Object.values(hata.veri.alanlar ?? {})[0] ?? hataMesaji(hata));
+  }
+  await beklentileriYukle();
+}
+
+function beklentileriCiz() {
+  const govde = $('#beklenti-satirlari');
+  govde.replaceChildren(...beklenti.satirlar.map((b) => {
+    const satir = document.createElement('tr');
+    satir.insertCell().textContent = b.ad;
+    satir.insertCell().textContent = b.kategori;
+    const duzey = duzeySecimi(b.min_duzey);
+    duzey.setAttribute('aria-label', `${b.ad} en düşük düzey`);
+    duzey.addEventListener('change', () => beklentiIslemi('PATCH', b.yetkinlik_id, { min_duzey: Number(duzey.value) }));
+    satir.insertCell().append(duzey);
+    const zorunlu = document.createElement('select');
+    zorunlu.append(new Option('Zorunlu', 'true'), new Option('Tercih edilen', 'false'));
+    zorunlu.value = String(b.zorunlu_mu);
+    zorunlu.setAttribute('aria-label', `${b.ad} zorunluluk`);
+    zorunlu.addEventListener('change', () => beklentiIslemi('PATCH', b.yetkinlik_id, { zorunlu_mu: zorunlu.value === 'true' }));
+    satir.insertCell().append(zorunlu);
+    const sil = document.createElement('button');
+    sil.type = 'button';
+    sil.className = 'sil kucuk';
+    sil.textContent = 'Çıkar';
+    sil.addEventListener('click', () => beklentiIslemi('DELETE', b.yetkinlik_id));
+    satir.insertCell().append(sil);
+    return satir;
+  }));
+  $('#beklenti-bos').hidden = beklenti.satirlar.length > 0;
+
+  // Eklenebilecek yetkinlikler: henüz bu stajda olmayanlar
+  const ekli = new Set(beklenti.satirlar.map((b) => b.yetkinlik_id));
+  const kalan = [...(durum.secimler.yetkinlikler || [])]
+    .filter((y) => !ekli.has(y.yetkinlik_id))
+    .sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
+  $('#beklenti-yetkinlik').replaceChildren(new Option('Yetkinlik seçin…', ''),
+    ...kalan.map((y) => new Option(y.ad, y.yetkinlik_id)));
+}
+
+$('#beklenti-formu').addEventListener('submit', async (olay) => {
+  olay.preventDefault();
+  const yetkinlik = Number($('#beklenti-yetkinlik').value);
+  if (!yetkinlik) return beklentiHatasi('Eklemek için bir yetkinlik seçin.');
+  await beklentiIslemi('POST', null, {
+    yetkinlik_id: yetkinlik,
+    min_duzey: Number($('#beklenti-duzey').value),
+    zorunlu_mu: $('#beklenti-zorunlu').value === 'true',
+  });
+});
+
+// ---------------------------------------------------------------------
+// 11c. Yetkinliğe göre öğrenci arama (FR-10, AC-10.1–AC-10.2)
+// ---------------------------------------------------------------------
+async function ogrenciFiltresiniHazirla() {
+  const liste = $('#ogr-filtre-yetkinlik');
+  if (liste.options.length > 1) return;
+  try {
+    const yetkinlikler = await api(SECIM_KAYNAKLARI.yetkinlikler.adres);
+    liste.append(...[...yetkinlikler].sort((a, b) => a.ad.localeCompare(b.ad, 'tr'))
+      .map((y) => new Option(y.ad, y.yetkinlik_id)));
+  } catch (hata) {
+    if (!(hata instanceof ApiHatasi)) throw hata;
+  }
+}
+
+$('#ogrenci-filtre-formu').addEventListener('submit', async (olay) => {
+  olay.preventDefault();
+  const ozet = $('#ogr-filtre-ozeti');
+  const parametreler = new URLSearchParams();
+  for (const [ad, deger] of new FormData(olay.target)) {
+    if (String(deger).trim()) parametreler.set(ad, String(deger).trim());
+  }
+  if (!parametreler.has('yetkinlik_id')) {
+    ozet.textContent = 'Önce bir yetkinlik seçin.';
+    return;
+  }
+  try {
+    const satirlar = await api(`/api/ogrenci-filtresi?${parametreler}`);
+    $('#ogr-filtre-satirlari').replaceChildren(...satirlar.map((o) => {
+      const satir = document.createElement('tr');
+      const no = satir.insertCell();
+      no.append(baglantiButonu(o.ogrenci_no, `/ogrenci.html?no=${encodeURIComponent(o.ogrenci_no)}`));
+      no.firstChild.className = '';
+      for (const deger of [o.ad_soyad, o.bolum, o.sinif, `${o.duzey} / 5`]) satir.insertCell().textContent = deger;
+      return satir;
+    }));
+    $('#ogr-filtre-tablosu').hidden = satirlar.length === 0;
+    const yetkinlik = $('#ogr-filtre-yetkinlik').selectedOptions[0].textContent;
+    ozet.textContent = satirlar.length
+      ? `${yetkinlik} düzeyi ${parametreler.get('duzey') ?? 1} ve üstü olan ${satirlar.length} öğrenci.`
+      : 'Bu ölçütlere uyan öğrenci bulunamadı.';
+  } catch (hata) {
+    if (!(hata instanceof ApiHatasi)) throw hata;
+    ozet.textContent = hataMesaji(hata);
+  }
+});
+$('#ogrenci-filtre-formu').addEventListener('reset', () => {
+  $('#ogr-filtre-satirlari').replaceChildren();
+  $('#ogr-filtre-tablosu').hidden = true;
+  $('#ogr-filtre-ozeti').textContent = '';
+});
 
 // ---------------------------------------------------------------------
 // 12. Başlangıç
