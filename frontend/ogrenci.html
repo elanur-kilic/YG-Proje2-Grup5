@@ -14,7 +14,10 @@
   <nav aria-label="Ana menü">
     <a href="/#firmalar">Firmalar</a>
     <a href="/#stajlar">Stajlar</a>
+    <a href="/#ogrenciler">Öğrenciler</a>
     <a href="/#yetkinlikler">Yetkinlikler</a>
+    <a href="/#kategoriler">Kategoriler</a>
+    <a href="/#sektorler">Sektörler</a>
     <a class="aktif" href="/ogrenci.html" aria-current="page">Öğrenci profili</a>
     <a href="/karsilastirma.html">Karşılaştırma</a>
     <a href="/raporlar.html">Raporlar</a>
@@ -27,7 +30,7 @@
           <label for="ogrenci-no">Öğrenci numarası</label>
           <input id="ogrenci-no" name="ogrenci_no" type="text" required inputmode="numeric"
             pattern="[0-9]{1,12}" maxlength="12" aria-describedby="ornek-numara">
-          <small id="ornek-numara">Sentetik örnek öğrenci numarası: 900001.</small>
+          <small id="ornek-numara">Sentetik örnek öğrenci numarası: 900001. Öğrenci eklemek için <a href="/#ogrenciler">Öğrenciler</a> sekmesine gidin.</small>
         </div>
         <div class="form-butonlari"><button type="submit">Profili getir</button></div>
       </form>
@@ -36,14 +39,35 @@
     <section id="profil" class="kart" aria-labelledby="ogrenci-adi" hidden>
       <h2 id="ogrenci-adi"></h2>
       <p id="ogrenci-detay"></p>
+      <p id="profil-mesaji" class="mesaj" role="status" hidden></p>
+
       <h3>Yetkinlikler</h3>
-      <p id="bos-yetkinlik" class="bos" hidden>Bu öğrencinin kayıtlı yetkinliği yok.</p>
+      <p id="bos-yetkinlik" class="bos" hidden>Henüz yetkinlik eklenmedi.</p>
       <div class="tablo-kutusu" id="yetkinlik-listesi" hidden>
         <table aria-label="Öğrenci yetkinlikleri">
-          <thead><tr><th scope="col">Yetkinlik</th><th scope="col">Düzey</th></tr></thead>
+          <thead><tr><th scope="col">Yetkinlik</th><th scope="col">Kategori</th><th scope="col">Düzey</th><th scope="col">Son güncelleme</th><th></th></tr></thead>
           <tbody id="yetkinlik-satirlari"></tbody>
         </table>
       </div>
+      <!-- FR-02: Yeni yetkinlik ekleme. Aynı yetkinlik ikinci kez eklenemez;
+           listede yalnızca öğrencide olmayan yetkinlikler görünür. -->
+      <form id="yetkinlik-ekle" class="profil-ekle">
+        <label>Yetkinlik <select id="yeni-yetkinlik"></select></label>
+        <label>Düzey
+          <select id="yeni-duzey"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+        </label>
+        <button type="submit">Ekle</button>
+      </form>
+
+      <!-- FR-13 · AC-13.1: Kategori başına yetkinlik sayısı ve ortalama düzey -->
+      <h3>Kategori özeti</h3>
+      <div class="tablo-kutusu" id="ozet-listesi" hidden>
+        <table aria-label="Kategori özeti">
+          <thead><tr><th scope="col">Kategori</th><th scope="col">Yetkinlik sayısı</th><th scope="col">Ortalama düzey</th></tr></thead>
+          <tbody id="ozet-satirlari"></tbody>
+        </table>
+      </div>
+      <p id="bos-ozet" class="bos" hidden>Henüz yetkinlik eklenmedi.</p>
     </section>
   </main>
 </body>

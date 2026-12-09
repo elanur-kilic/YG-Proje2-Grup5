@@ -287,3 +287,23 @@ kullanılmıyor:
 
 Ayrıca karşılaştırma ve rapor uçlarının **ekranı henüz yok**; şu an yalnızca
 doğrudan adresten ham JSON olarak görülebiliyorlar.
+
+## 8. Üçüncü ölçüm · Issue #16 sonrası
+
+7.6'daki kalan işlerin tamamı yapıldı: Üç sorgu (`ogrenci_filtrele`,
+`rapor_eksik_ogrenciler`, `profil_ozeti`) uç noktalara bağlandı; öğrenci,
+kategori ve sektör CRUD'u, öğrenci yetkinlikleri ve staj beklentileri için
+yazma uçları eklendi. Karşılaştırma ve rapor ekranları da hazır.
+
+| Ölçüm | PR #23 sonrası | Issue #16 sonrası |
+| --- | --- | --- |
+| API testi | 97 / 97 (sonra 103 / 103) | **137 / 137** |
+| Entegrasyon senaryosu | 6 tamam, 3 engellendi | **9 tamam, 0 engellendi** |
+| Hatalı senaryo | 0 | **0** |
+
+Yeni testler: TC-API-21 (öğrenci), 22 (öğrenci yetkinliği ve profil özeti),
+23 (sektör), 24 (kategori), 25 (staj beklentisi), 26 (öğrenci filtresi),
+27 (rapor ayrıntısı). Uç adları 7.6'daki önerilerden biraz farklıdır;
+güncel liste [api-taslagi.md](api-taslagi.md) ve
+[12-izlenebilirlik-matrisi.md](12-izlenebilirlik-matrisi.md), 6.2'dedir.
+

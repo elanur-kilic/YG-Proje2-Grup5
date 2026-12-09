@@ -120,7 +120,7 @@ node backend/tests/api-testleri.mjs
 node backend/tests/entegrasyon-senaryolari.mjs
 ```
 
-İlki 103 testin tamamını geçmelidir. 3. hafta sorgu uçları henüz yoksa bir
+İlki 137 testin tamamını geçmelidir. 3. hafta sorgu uçları henüz yoksa bir
 kısmı `ATLANDI` olarak işaretlenir; bu hata değildir, uç nokta eksikliğidir
 ve özet çıktısında ayrıca listelenir. İkincisi kullanıcı akışlarını çalıştırır;
 hangi senaryonun hangi eksik uç nokta yüzünden tamamlanamadığını listeler
@@ -134,9 +134,9 @@ oluşturduğu kayıtları siler, örnek veriyi bozmaz.
 | `database/tests/00-yardimcilar.sql` | Ortak test yardımcıları (tek başına çalıştırılmaz) |
 | `database/tests/01-butunluk-testleri.sql` | Bütünlük (negatif) testleri · 61 test |
 | `database/tests/02-crud-ve-kabul-testleri.sql` | CRUD ve kabul kriteri testleri · 53 test |
-| `backend/tests/api-testleri.mjs` | API veri doğrulama, filtre, karşılaştırma ve rapor testleri · 103 test |
+| `backend/tests/api-testleri.mjs` | API veri doğrulama, CRUD, filtre, karşılaştırma ve rapor testleri · 137 test |
 | `backend/tests/entegrasyon-senaryolari.mjs` | Uçtan uca işlevsel senaryolar · 9 senaryo |
-| `frontend/tests/ekran-senaryolari.py` | Ekran üzerinden senaryolar (isteğe bağlı, Python + Playwright) · 22 adım · [14](docs/14-ekran-senaryolari.md) |
+| `frontend/tests/ekran-senaryolari.py` | Ekran üzerinden senaryolar (isteğe bağlı, Python + Playwright) · 44 adım · [14](docs/14-ekran-senaryolari.md) |
 
 ## Teknoloji
 
@@ -173,5 +173,5 @@ Yukarıdaki adımlar boş bir veri tabanında baştan sona uygulanarak doğrulan
 | `database/sorgular.sql` | Çıkış kodu 0 · örnek sorgular çalıştı |
 | `01-butunluk-testleri.sql` · `02-crud-ve-kabul-testleri.sql` | 61 + 53 test, hepsi geçti |
 | `npm install` · `npm start` | `/api/saglik` → `{"durum":"hazır"}` |
-| `api-testleri.mjs` · `entegrasyon-senaryolari.mjs` | 103 test geçti · 9 senaryo (6 tamam, 3 eksik uç nokta nedeniyle engellendi) |
-| `frontend/tests/ekran-senaryolari.py` | 22 adım, hepsi geçti |
+| `api-testleri.mjs` · `entegrasyon-senaryolari.mjs` | 137 test geçti · 9 senaryonun 9'u tamam |
+| `frontend/tests/ekran-senaryolari.py` | 44 adım, hepsi geçti |

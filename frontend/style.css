@@ -222,3 +222,51 @@ button.sil-dolu:hover { background: #8f1c13; }
 .cubuk-hucre .cubuk.cubuk-orta { background: #fde7c8; }
 .cubuk-hucre .cubuk.cubuk-iyi { background: #d3efdc; }
 .cubuk-hucre span:last-child { position: relative; padding-left: 8px; font-weight: 500; }
+
+/* ---------------------------------------------------------------------
+   Öğrenci, sektör, kategori ve staj beklentileri (FR-01–04, FR-07, FR-10)
+   --------------------------------------------------------------------- */
+/* Tablodaki bağlantı düğmesi (ör. öğrencinin "Profil" sayfası) */
+a.buton-baglanti {
+  display: inline-block;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  border: 1px solid var(--ana);
+  border-radius: 6px;
+  color: var(--ana);
+  text-decoration: none;
+  background: #fff;
+}
+a.buton-baglanti:hover { background: var(--zemin); }
+td.islemler > * + * { margin-left: 6px; }
+
+/* Staj beklentileri penceresi */
+.genis-modal { width: min(760px, 94vw); }
+.genis-modal td select { padding: 4px 6px; }
+.genis-modal .mesaj { margin-bottom: 12px; }
+.beklenti-ekle {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px;
+  margin: 18px 0; padding-top: 14px; border-top: 1px solid var(--cizgi);
+}
+.beklenti-ekle label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--soluk); }
+
+/* Öğrenci profili: yetkinlik düzenleme ve kategori özeti */
+.profil-ekle { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 14px; }
+.profil-ekle label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--soluk); }
+#profil td select { padding: 4px 6px; }
+
+/* Raporlar: eksik öğrenci listesini açan satır */
+tr.secilebilir { cursor: pointer; }
+tr.secilebilir:hover td, tr.secili td { background: #eef3fb; }
+.beklenti-ekle select,
+.profil-ekle select,
+.genis-modal td select,
+#profil td select {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--cizgi);
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+}
+.beklenti-ekle select, .profil-ekle select { min-width: 180px; padding: 8px 10px; }
