@@ -197,6 +197,25 @@ async function calistir() {
   adim('Profil kategori bazında özetlenir (FR-13, AC-13.1)',
     200, ozet.durum === 404 ? 'uc nokta yok (404)' : ozet.durum, ozet.durum === 404);
 
+  // FR-02 · Öğrenci kendi yetkinliğini ekler, düzeyini yükseltir, siler.
+  const yetkinlikListesi = (await istek('GET', '/api/yetkinlikler')).veri ?? [];
+  const docker = yetkinlikListesi.find((y) => y.ad === 'Docker') ?? yetkinlikListesi[0];
+  const onceki = (await istek('GET', '/api/ogrenciler/900001')).veri?.yetkinlikler ?? [];
+  const varMi = onceki.some((y) => y.yetkinlik_id === docker.yetkinlik_id);
+  if (varMi) await istek('DELETE', `/api/ogrenciler/900001/yetkinlikler/${docker.yetkinlik_id}`);
+  const profilEklenen = await istek('POST', '/api/ogrenciler/900001/yetkinlikler', { yetkinlik_id: docker.yetkinlik_id, duzey: 2 });
+  adim('Öğrenci profile yeni yetkinlik ekler (FR-02)', 201, profilEklenen.durum);
+  const yukselen = await istek('PATCH', `/api/ogrenciler/900001/yetkinlikler/${docker.yetkinlik_id}`, { duzey: 3 });
+  adim('Düzeyini günceller (AC-02.4)', 3, yukselen.veri?.duzey);
+  const yeniProfil = (await istek('GET', '/api/ogrenciler/900001')).veri?.yetkinlikler ?? [];
+  adim('Güncel düzey profilde görünür (AC-02.1)', 3, yeniProfil.find((y) => y.yetkinlik_id === docker.yetkinlik_id)?.duzey);
+  const kaldirilan = await istek('DELETE', `/api/ogrenciler/900001/yetkinlikler/${docker.yetkinlik_id}`);
+  adim('Yetkinliği profilden kaldırır', 204, kaldirilan.durum);
+  if (varMi) {
+    const eski = onceki.find((y) => y.yetkinlik_id === docker.yetkinlik_id);
+    await istek('POST', '/api/ogrenciler/900001/yetkinlikler', { yetkinlik_id: docker.yetkinlik_id, duzey: eski.duzey });
+  }
+
   // ===================================================================
   // S5 · Yayındaki ilanlar listelenir
   // ===================================================================

@@ -379,7 +379,7 @@ async function calistir() {
     'eposta yok', ogrenciAlanlari.includes('eposta') ? 'eposta var' : 'eposta yok');
   kaydet('TC-API-11b', 'K · NFR-06',
     'Öğrenci profili yanıtı yalnızca gerekli alanları içerir',
-    'ogrenci_no,ad,soyad,bolum,sinif,yetkinlikler', ogrenciAlanlari.join(','));
+    'ogrenci_no,ad,soyad,bolum,sinif,yetkinlikler,ozet', ogrenciAlanlari.join(','));
 
   const ornekOgrenci = await istek('GET', '/api/ogrenciler/900136');
   kaydet('TC-API-11c', 'K · NFR-06',
@@ -718,6 +718,143 @@ async function calistir() {
 
     await istek('DELETE', `/api/stajlar/${nmStaj.veri?.staj_id}`);
     await istek('DELETE', `/api/firmalar/${nmId}`);
+  }
+
+  // -------------------------------------------------------------------
+  // S · Öğrenci, sektör ve kategori yönetimi (FR-01, FR-03, FR-04)
+  // -------------------------------------------------------------------
+  {
+    const no = '991234567';
+    const yeni = await istek('POST', '/api/ogrenciler', {
+      ogrenci_no: no, ad: 'Test', soyad: 'Ogrenci', eposta: 'zztest.ogrenci@ornek.edu.tr', bolum: 'Bilgisayar Mühendisliği', sinif: 3,
+    });
+    kaydet('TC-API-21a', 'S · Öğrenci (FR-01)', 'Öğrenci eklenir ve numarasıyla adreslenir (AC-01.1)',
+      `201 /api/ogrenciler/${no}`, `${yeni.durum} ${yeni.basliklar.get('location')}`);
+    const liste = await istek('GET', '/api/ogrenciler');
+    kaydet('TC-API-21b', 'S · Öğrenci (FR-01)', 'Eklenen öğrenci listede görünür (AC-01.1)',
+      1, liste.veri?.filter((o) => o.ogrenci_no === no).length);
+    const ayniNo = await istek('POST', '/api/ogrenciler', {
+      ogrenci_no: no, ad: 'B', soyad: 'C', eposta: 'baska@ornek.edu.tr', bolum: 'X', sinif: 1 });
+    kaydet('TC-API-21c', 'S · Öğrenci (FR-01)', 'Aynı numarayla ikinci kayıt 409 ve hangi alan olduğu döner (AC-01.2)',
+      '409 ogrenci_no', `${ayniNo.durum} ${Object.keys(ayniNo.veri?.alanlar ?? {}).join(',')}`);
+    const ayniEposta = await istek('POST', '/api/ogrenciler', {
+      ogrenci_no: '991234568', ad: 'B', soyad: 'C', eposta: 'ZZTEST.Ogrenci@ornek.edu.tr', bolum: 'X', sinif: 1 });
+    kaydet('TC-API-21d', 'S · Öğrenci (FR-01)', 'Büyük harfle yazılmış aynı e-posta da tekrar sayılır (AC-01.2)',
+      '409 eposta', `${ayniEposta.durum} ${Object.keys(ayniEposta.veri?.alanlar ?? {}).join(',')}`);
+    await alanHatasiBekle('TC-API-21e', 'S · Öğrenci (FR-01)', 'Sınıf 1–4 dışında olamaz (AC-01.3)',
+      '/api/ogrenciler', { ogrenci_no: '991234569', ad: 'B', soyad: 'C', eposta: 'x@y.z', bolum: 'X', sinif: 5 }, 'sinif');
+    const guncel = await istek('PATCH', `/api/ogrenciler/${no}`, { bolum: 'Yazılım Mühendisliği' });
+    kaydet('TC-API-21f', 'S · Öğrenci (FR-01)', 'Öğrenci bilgisi güncellenir', 'Yazılım Mühendisliği', guncel.veri?.bolum);
+
+    // FR-02 · Öğrencinin yetkinlikleri
+    const yetkinlikler = (await istek('GET', '/api/yetkinlikler')).veri ?? [];
+    const sql = yetkinlikler.find((y) => y.ad === 'SQL');
+    const python = yetkinlikler.find((y) => y.ad === 'Python');
+    const yol = `/api/ogrenciler/${no}/yetkinlikler`;
+    const ekle = await istek('POST', yol, { yetkinlik_id: sql.yetkinlik_id, duzey: 3 });
+    kaydet('TC-API-22a', 'S · Öğrenci yetkinliği (FR-02)', 'Yetkinlik ve düzey eklenir', 201, ekle.durum);
+    const tekrar = await istek('POST', yol, { yetkinlik_id: sql.yetkinlik_id, duzey: 4 });
+    kaydet('TC-API-22b', 'S · Öğrenci yetkinliği (FR-02)', 'Aynı yetkinlik ikinci kez eklenemez, güncelleme istenir (AC-02.2)',
+      '409 yetkinlik_id', `${tekrar.durum} ${Object.keys(tekrar.veri?.alanlar ?? {}).join(',')}`);
+    await alanHatasiBekle('TC-API-22c', 'S · Öğrenci yetkinliği (FR-02)', 'Düzey 1–5 dışında kaydedilmez (AC-02.3)',
+      yol, { yetkinlik_id: python.yetkinlik_id, duzey: 6 }, 'duzey');
+    const ilkTarih = ekle.veri?.guncelleme_tarihi;
+    await new Promise((coz) => setTimeout(coz, 20));
+    const yukselt = await istek('PATCH', `${yol}/${sql.yetkinlik_id}`, { duzey: 4 });
+    kaydet('TC-API-22d', 'S · Öğrenci yetkinliği (FR-02)', 'Düzey güncellenir ve güncelleme tarihi yenilenir (AC-02.4)',
+      '4 yenilendi', `${yukselt.veri?.duzey} ${yukselt.veri?.guncelleme_tarihi !== ilkTarih ? 'yenilendi' : 'aynı'}`);
+    await istek('POST', yol, { yetkinlik_id: python.yetkinlik_id, duzey: 2 });
+    const profil = await istek('GET', `/api/ogrenciler/${no}`);
+    kaydet('TC-API-22e', 'S · Öğrenci yetkinliği (FR-02)', 'Eklenen yetkinlikler profilde düzeyleriyle listelenir (AC-02.1)',
+      'Python:2,SQL:4', (profil.veri?.yetkinlikler ?? []).map((y) => `${y.ad}:${y.duzey}`).join(','));
+    kaydet('TC-API-22f', 'S · Profil özeti (FR-13)', 'Kategori başına yetkinlik sayısı ve ortalama düzey döner (AC-13.1)',
+      2, (profil.veri?.ozet ?? []).reduce((t, k) => t + Number(k.yetkinlik_sayisi), 0));
+    const sil = await istek('DELETE', `${yol}/${python.yetkinlik_id}`);
+    kaydet('TC-API-22g', 'S · Öğrenci yetkinliği (FR-02)', 'Öğrencinin yetkinliği silinir', 204, sil.durum);
+    const yine = await istek('DELETE', `${yol}/${python.yetkinlik_id}`);
+    kaydet('TC-API-22h', 'S · Öğrenci yetkinliği (FR-02)', 'Kayıtlı olmayan yetkinliği silmek 404 döner', 404, yine.durum);
+
+    const ogrenciSil = await istek('DELETE', `/api/ogrenciler/${no}`);
+    const sonra = await istek('GET', `/api/ogrenciler/${no}`);
+    kaydet('TC-API-21g', 'S · Öğrenci (FR-01)', 'Öğrenci, yetkinlik kayıtlarıyla birlikte silinir (AC-01.4)',
+      '204 404', `${ogrenciSil.durum} ${sonra.durum}`);
+
+    // FR-04 · Sektör yönetimi
+    const sektor = await istek('POST', '/api/sektorler', { ad: `${ONEK} Sektor`, aciklama: 'Test' });
+    kaydet('TC-API-23a', 'S · Sektör (FR-04)', 'Sektör eklenir ve seçim listesinde görünür (AC-04.1)',
+      '201 1', `${sektor.durum} ${(await istek('GET', '/api/sektorler')).veri?.filter((x) => x.ad === `${ONEK} Sektor`).length}`);
+    const sektorTekrar = await istek('POST', '/api/sektorler', { ad: `${ONEK} sektor`.toLocaleLowerCase('tr') });
+    kaydet('TC-API-23b', 'S · Sektör (FR-04)', 'Büyük/küçük harf farkıyla aynı ad eklenemez (AC-04.2)',
+      '409 ad', `${sektorTekrar.durum} ${Object.keys(sektorTekrar.veri?.alanlar ?? {}).join(',')}`);
+    const finansSil = await istek('DELETE', `/api/sektorler/${finans.sektor_id}`);
+    kaydet('TC-API-23c', 'S · Sektör (FR-04)', 'Firması olan sektör silinemez, firma sayısı söylenir (AC-04.3)',
+      '409 firma', `${finansSil.durum} ${/\d+ firma/.test(finansSil.veri?.hata ?? '') ? 'firma' : finansSil.veri?.hata}`);
+    await durumBekle('TC-API-23d', 'S · Sektör (FR-04)', 'Bağlı firması olmayan sektör silinir',
+      'DELETE', `/api/sektorler/${sektor.veri?.sektor_id}`, undefined, 204);
+
+    // FR-03 · Kategori yönetimi
+    const kategoriler = (await istek('GET', '/api/kategoriler')).veri ?? [];
+    const kategori = await istek('POST', '/api/kategoriler', { ad: `${ONEK} Kategori` });
+    kaydet('TC-API-24a', 'S · Kategori (FR-03)', 'Kategori eklenir', 201, kategori.durum);
+    const kategoriTekrar = await istek('POST', '/api/kategoriler', { ad: `${ONEK} KATEGORİ` });
+    kaydet('TC-API-24b', 'S · Kategori (FR-03)', 'Türkçe büyük harfle yazılmış aynı ad eklenemez: KATEGORİ (AC-03.2)', 409, kategoriTekrar.durum);
+    const doluKategori = kategoriler.find((k) => k.kategori_id === sql.kategori_id);
+    const doluSil = await istek('DELETE', `/api/kategoriler/${doluKategori.kategori_id}`);
+    kaydet('TC-API-24c', 'S · Kategori (FR-03)', 'Yetkinliği olan kategori silinemez (AC-03.3)',
+      '409 yetkinlik', `${doluSil.durum} ${/\d+ yetkinlik/.test(doluSil.veri?.hata ?? '') ? 'yetkinlik' : doluSil.veri?.hata}`);
+    await durumBekle('TC-API-24d', 'S · Kategori (FR-03)', 'Boş kategori silinir',
+      'DELETE', `/api/kategoriler/${kategori.veri?.kategori_id}`, undefined, 204);
+  }
+
+  // -------------------------------------------------------------------
+  // T · Staj beklentileri (FR-07), öğrenci filtresi (FR-10), rapor ayrıntısı (AC-12.3)
+  // -------------------------------------------------------------------
+  {
+    const yetkinlikler = (await istek('GET', '/api/yetkinlikler')).veri ?? [];
+    const sql = yetkinlikler.find((y) => y.ad === 'SQL');
+    const python = yetkinlikler.find((y) => y.ad === 'Python');
+    const firma = (await istek('GET', '/api/firmalar')).veri?.find((f) => f.sektorler.includes(finans.sektor_id));
+    const staj = await istek('POST', '/api/stajlar', {
+      firma_id: firma.firma_id, sektor_id: finans.sektor_id, baslik: `${ONEK} Beklenti Staji`, calisma_sekli: 'Hibrit' });
+    const yol = `/api/stajlar/${staj.veri?.staj_id}/yetkinlikler`;
+    const ekle = await istek('POST', yol, { yetkinlik_id: sql.yetkinlik_id, min_duzey: 3, zorunlu_mu: true });
+    kaydet('TC-API-25a', 'T · Staj beklentisi (FR-07)', 'Staja yetkinlik, en düşük düzey ve zorunluluk eklenir', 201, ekle.durum);
+    const tekrar = await istek('POST', yol, { yetkinlik_id: sql.yetkinlik_id, min_duzey: 2 });
+    kaydet('TC-API-25b', 'T · Staj beklentisi (FR-07)', 'Aynı staja aynı yetkinlik iki kez eklenemez (AC-07.2)', 409, tekrar.durum);
+    await alanHatasiBekle('TC-API-25c', 'T · Staj beklentisi (FR-07)', 'En düşük düzey 1–5 dışında olamaz (AC-07.3)',
+      yol, { yetkinlik_id: python.yetkinlik_id, min_duzey: 0 }, 'min_duzey');
+    await istek('POST', yol, { yetkinlik_id: python.yetkinlik_id, min_duzey: 2, zorunlu_mu: false });
+    const liste = await istek('GET', yol);
+    kaydet('TC-API-25d', 'T · Staj beklentisi (FR-07)', 'Beklentiler düzey ve zorunluluk bilgisiyle listelenir (AC-07.1)',
+      'SQL:3:true,Python:2:false', (liste.veri ?? []).map((b) => `${b.ad}:${b.min_duzey}:${b.zorunlu_mu}`).join(','));
+    await istek('PATCH', `${yol}/${sql.yetkinlik_id}`, { min_duzey: 4, zorunlu_mu: false });
+    await istek('DELETE', `${yol}/${python.yetkinlik_id}`);
+    const sonra = await istek('GET', yol);
+    kaydet('TC-API-25e', 'T · Staj beklentisi (FR-07)', 'Güncelleme ve silme hemen listede görünür (AC-07.4)',
+      'SQL:4:false', (sonra.veri ?? []).map((b) => `${b.ad}:${b.min_duzey}:${b.zorunlu_mu}`).join(','));
+    const kars = await istek('GET', `/api/karsilastirma?ogrenci_no=900001&staj_id=${staj.veri?.staj_id}`);
+    kaydet('TC-API-25f', 'T · Staj beklentisi (FR-07)', 'Eklenen beklenti karşılaştırmada kullanılır (FR-08)',
+      1, kars.veri?.yetkinlikler?.length);
+    await istek('DELETE', `/api/stajlar/${staj.veri?.staj_id}`);
+    await durumBekle('TC-API-25g', 'T · Staj beklentisi (FR-07)', 'Var olmayan stajın beklentileri 404 döner',
+      'GET', yol, undefined, 404);
+
+    const filtre = await istek('GET', `/api/ogrenci-filtresi?yetkinlik_id=${python.yetkinlik_id}&duzey=3`);
+    const satirlar = filtre.veri ?? [];
+    kaydet('TC-API-26a', 'T · Öğrenci filtresi (FR-10)', 'Yalnızca Python düzeyi 3 ve üstü olanlar listelenir (AC-10.1)',
+      'hepsi ≥ 3', satirlar.length && satirlar.every((o) => o.duzey >= 3) ? 'hepsi ≥ 3' : `${satirlar.length} satır`);
+    kaydet('TC-API-26b', 'T · Öğrenci filtresi (FR-10)', 'Liste düzeye göre büyükten küçüğe sıralı, e-posta yok (AC-10.2)',
+      'sıralı eposta yok', `${satirlar.every((o, i) => i === 0 || satirlar[i - 1].duzey >= o.duzey) ? 'sıralı' : 'sırasız'} ${satirlar.some((o) => 'eposta' in o) ? 'eposta var' : 'eposta yok'}`);
+    await durumBekle('TC-API-26c', 'T · Öğrenci filtresi (FR-10)', 'Yetkinlik seçilmeden filtre 400 döner',
+      'GET', '/api/ogrenci-filtresi?duzey=3', undefined, 400);
+
+    const bosluk = (await istek('GET', `/api/raporlar/sektor-boslugu?sektor_id=${finans.sektor_id}`)).veri ?? [];
+    const ilk = bosluk[0];
+    const ilkYetkinlik = yetkinlikler.find((y) => y.ad === ilk?.yetkinlik);
+    const eksik = await istek('GET',
+      `/api/raporlar/sektor-boslugu/eksik-ogrenciler?sektor_id=${finans.sektor_id}&yetkinlik_id=${ilkYetkinlik?.yetkinlik_id}`);
+    kaydet('TC-API-27a', 'T · Rapor ayrıntısı (AC-12.3)', `Rapordaki ${ilk?.yetkinlik} satırının eksik öğrenci sayısı listeyle tutar`,
+      ilk?.eksik_ogrenci, eksik.veri?.length);
   }
 
   // -------------------------------------------------------------------
