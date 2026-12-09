@@ -299,7 +299,87 @@ Demo Adım 1'de CRUD gösterildikten sonra kısaca:
 
 Ayrıntı: [14-ekran-senaryolari.md](14-ekran-senaryolari.md), [teknik-rapor.pdf](teknik-rapor.pdf).
 
-## 5. Prova kontrol listesi
+## 5. Analist bölümü · konuşma notları
+
+**Hazırlayan:** Muhammet Cihan Bayram (Analist) · Bölüm 2
+
+**Süre:** 3–4 dakika, üç slayt. Canlı kısım demo akışındaki Adım 3 ve 4'tür.
+Bir cümlelik özet: *Her test bir kabul kriterine, her kabul kriteri bir
+kullanıcı ihtiyacına bağlı.*
+
+### 5.1 Gereksinim analizi
+
+**Slayt:**
+
+- 5 paydaş · 3 persona · 9 kullanıcı hikâyesi
+- 13 işlevsel gereksinim · 47 kabul kriteri · 7 işlevsel olmayan gereksinim
+- İzlenebilirlik: Hikâye (US) → Gereksinim (FR) → Kabul kriteri (AC) → Test (TC)
+
+> **Söylenecek:** "Analiz kullanıcıdan başladı. Öğrenci, koordinatör ve firma
+> için üç persona yazdım, ihtiyaçlarını dokuz kullanıcı hikâyesine çevirdim.
+> Her hikâyeyi bir gereksinime, her gereksinimi ölçülebilir bir kabul
+> kriterine bağladım. Örneğin AC-08.1 şöyle der: Java 4, SQL 2 olan öğrenci;
+> Java 3, SQL 3, Git 2 isteyen stajla karşılaştırılınca Java karşılanan, SQL
+> yetersiz, Git eksik çıkar. Testler bu kimliklerle yazıldı, bu yüzden her
+> testin hangi ihtiyaçtan geldiği izlenebiliyor."
+
+Kaynak: [01-paydaslar-ve-kullanici-hikayeleri.md](01-paydaslar-ve-kullanici-hikayeleri.md),
+[02-gereksinimler.md](02-gereksinimler.md).
+
+### 5.2 Veri modeli ve normalizasyon
+
+**Slayt:**
+
+- 8 tablo: sektor, firma, staj, kategori, yetkinlik, ogrenci ve 2 ara tablo
+- Çoktan çoğa: ogrenci ↔ yetkinlik, staj ↔ yetkinlik (bileşik PK, düzey bilgisi ara tabloda)
+- Silme: sahiplik ilişkisinde CASCADE, başka kayıtların bağlı olduğu yerde RESTRICT
+- 3NF: staj tablosunda sektör yok, sektöre firma üzerinden ulaşılır
+
+> **Söylenecek:** "Projenin kalbi iki çoktan çoğa ilişki. Bir öğrencinin
+> birçok yetkinliği, bir stajın da birçok beklentisi var. Bunları düzey
+> bilgisini taşıyan ara tablolarla kurdum. Ara tablolarda anahtar bileşik,
+> yani aynı yetkinlik bir öğrenciye iki kez eklenemiyor. Normalizasyonda
+> stajın sektörünü stajda tutmadım. Sektör firmaya bağlı. Stajda da
+> tutulsaydı geçişli bağımlılık olurdu ve firmanın sektörü değişince stajlar
+> eski sektörde kalırdı."
+
+Kaynak: [04-iliskisel-sema.md](04-iliskisel-sema.md),
+[05-normalizasyon.md](05-normalizasyon.md).
+
+### 5.3 Sorgular
+
+**Slayt:**
+
+- 9 parametreli JOIN sorgusu: filtreleme, karşılaştırma, 2 rapor, profil özeti
+- Karşılanan / Düzeyi yetersiz / Eksik ayrımı için LEFT JOIN
+- Kullanıcı girdisi SQL metnine eklenmez, `$1, $2` parametreleriyle gönderilir
+- Örnek veride 29 kontrolün 29'u geçti. API uçları aynı sorguları kullanıyor
+
+> **Söylenecek:** "Bütün sorgular tek dosyada, parametreli. Backend aynı
+> sorguları kullanıyor, yani ekranda gördüğünüz sonuçla terminaldeki sonuç
+> aynı koddan geliyor. Analiz sırasında hocanın 'örnek öğrenciyi sektör
+> beklentisiyle karşılaştır' maddesinin hiçbir kabul kriterinde olmadığını
+> fark ettim. AC-08.5'i ekledim ve sorgusunu yazdım. Sektörün beklentisini,
+> o sektördeki ilanların istediği en düşük düzey olarak tanımladım. Böylece
+> öğrencinin sektör karşılaştırması ile koordinatörün boşluk raporu aynı
+> eşiği kullanıyor."
+
+Kaynak: [`database/sorgular.sql`](../database/sorgular.sql),
+[09-sorgular.md](09-sorgular.md).
+
+### 5.4 Olası sorular
+
+| Soru | Kısa yanıt |
+| --- | --- |
+| Neden ayrı bir `kategori` tablosu var? | 3NF bunu zorunlu kılmıyor, bu bir tasarım kararı. Kategori adı metin olarak tutulsaydı "Backend" ile "backend" iki ayrı kategori olabilirdi. Ayrı tablo ve FK tutarlılığı garanti eder. |
+| Öğrenci ile staj arasında neden doğrudan ilişki yok? | Başvuru kapsam dışı. İkisi yalnızca yetkinlik üzerinden karşılaştırılıyor. |
+| CASCADE ile RESTRICT farkı? | Öğrenci silinince ona ait yetkinlik kayıtlarının anlamı kalmaz, birlikte silinir. Stajı olan firma silinemez, API 409 döner. |
+| NOT NULL varken neden `btrim(...) <> ''`? | NOT NULL yalnızca NULL'u engeller. `''` ve `'   '` NULL değildir. |
+| Uyum oranı nasıl hesaplanıyor? | Karşılanan / beklenen × 100, tam sayıya yuvarlanır. Beklentisi olmayan stajda oran hesaplanmaz, mesaj gösterilir (AC-08.3). |
+| Filtrede neden JOIN değil EXISTS? | Bir staj aynı kategoriden birden çok yetkinlik isteyebilir. JOIN olsaydı staj listede tekrar ederdi. |
+| Sektör boşluğunda "eksik" nedir? | Öğrenci yetkinliğe hiç sahip değilse ya da düzeyi, o sektördeki ilanların istediği en düşük düzeyin altındaysa. |
+
+## 6. Prova kontrol listesi
 
 Sunumdan önce, baştan sona bir kez:
 
@@ -315,7 +395,7 @@ Sunumdan önce, baştan sona bir kez:
 - [ ] Toplam süre ölçüldü, 12 dakikayı aşmıyor
 - [ ] Her üye kendi bölümünü bir kez yüksek sesle anlattı
 
-## 6. Riskler ve yedek plan
+## 7. Riskler ve yedek plan
 
 | Risk | Yedek plan |
 | --- | --- |
