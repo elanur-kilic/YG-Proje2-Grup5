@@ -130,14 +130,12 @@ psql -v ON_ERROR_STOP=1 -d staj_yetkinlik -f database/tests/02-crud-ve-kabul-tes
 
 ### 4.1 Ekran düzeni
 
-Üst menüde **Firmalar**, **Stajlar**, **Yetkinlikler**, **Öğrenci profili**, **Karşılaştırma** ve **Raporlar** yer alır. İlk üç yönetim ekranında:
+Üst menüde **Firmalar**, **Stajlar**, **Öğrenciler**, **Yetkinlikler**, **Kategoriler**, **Sektörler**, **Öğrenci profili**, **Karşılaştırma** ve **Raporlar** yer alır. İlk altı yönetim ekranında:
 
 - üstte **kayıt formu** (yeni kayıt ekleme veya seçili kaydı düzenleme),
 - altta **kayıt tablosu** (tüm kayıtlar, her satırda **Düzenle** ve **Sil** düğmeleri) bulunur.
 
-**Öğrenci profili** ekranında sentetik örnek öğrenci numarası `900001` girilip **Profili getir** seçildiğinde bölüm, sınıf ve kayıtlı yetkinlik düzeyleri görünür. Bu yerel demo ekranında profil görüntülenir.
-
-Kırmızı yıldızla (`*`) işaretli alanlar zorunludur. Sayfanın adresi açık sekmeyi gösterir (`/#firmalar`, `/#stajlar`, `/#yetkinlikler`); sayfa yenilendiğinde aynı sekme açılır.
+Kırmızı yıldızla (`*`) işaretli alanlar zorunludur. Sayfanın adresi açık sekmeyi gösterir (`/#firmalar`, `/#stajlar`, `/#ogrenciler` …); sayfa yenilendiğinde aynı sekme açılır.
 
 ### 4.2 Ekranlar ve alanlar
 
@@ -145,7 +143,10 @@ Kırmızı yıldızla (`*`) işaretli alanlar zorunludur. Sayfanın adresi açı
 | --- | --- | --- |
 | Firmalar | Firma adı, Sektörler (en az bir), Şehir | Web sitesi, E-posta |
 | Stajlar | Pozisyon başlığı, Firma, Sektör, Çalışma şekli, Kontenjan | Şehir, Son başvuru, Başlangıç, Bitiş, İlan aktif, Açıklama |
+| Öğrenciler | Öğrenci no, Ad, Soyad, E-posta, Bölüm, Sınıf (1–4) | — |
 | Yetkinlikler | Yetkinlik adı, Kategori | Açıklama |
+| Kategoriler | Kategori adı | — |
+| Sektörler | Sektör adı | Açıklama |
 
 Firma, Sektör ve Kategori alanları açılır listeden seçilir. Listeler veri tabanındaki kayıtlardan doldurulur; tabloda da numara yerine adlar gösterilir.
 
@@ -159,7 +160,7 @@ Bir firma birden fazla sektörde faaliyet gösterebilir; firma formundaki *Sekt�
 4. Firmanın satırındaki **Düzenle** düğmesine basın. Form firmanın bilgileriyle dolar ve başlık "Firma düzenle: …" olur. Bir alanı değiştirip **Değişiklikleri kaydet** düğmesine basın. Düzenlemeden çıkmak için **Vazgeç**.
 5. **Sil** düğmesine basın. Açılan onay penceresinde **Sil** seçilirse kayıt silinir, **Vazgeç** seçilirse hiçbir şey değişmez.
 
-Stajlar ve Yetkinlikler ekranları aynı şekilde kullanılır.
+Stajlar, Öğrenciler, Yetkinlikler, Kategoriler ve Sektörler ekranları aynı şekilde kullanılır. Öğrenci tablosunda e-posta gösterilmez (veri minimizasyonu); düzenlerken formda görünür.
 
 ![Firma formu: Sektörler listesinden iki sektör eklenmiş](ekran-goruntuleri/01-firma-formu.png)
 
@@ -180,7 +181,11 @@ Uygulama hatalı girişleri iki şekilde bildirir:
 | Firmada hiç sektör seçilmemiş | "En az bir sektör seçin." | Alanın altında |
 | Staj, firmanın faaliyet göstermediği sektöre açılmak isteniyor | "Stajın sektörü, firmanın faaliyet gösterdiği sektörlerden biri olmalıdır." | Alanın altında |
 | Stajı olan bir sektör firmadan çıkarılmak isteniyor | "Firmanın … sektöründe N stajı var. Bu sektörü çıkarmadan önce stajların sektörünü değiştirin." | Pencere |
-| Aynı adla ikinci kayıt | "Bu değerle bir kayıt zaten var." | Pencere |
+| Aynı adla ikinci firma, sektör, kategori veya yetkinlik | "Bu adla bir firma zaten var." (sektör, kategori, yetkinlik için de benzer) | Alanın altında |
+| Kayıtlı öğrenci numarası veya e-posta | "Bu öğrenci numarası zaten kayıtlı." / "Bu e-posta zaten kayıtlı." | Alanın altında |
+| Firması olan sektörü silme | "Bu sektöre bağlı N firma var. Önce bağlı kayıtları silin." | Pencere |
+| Yetkinliği olan kategoriyi silme | "Bu kategoride N yetkinlik var. Önce bağlı kayıtları silin." | Pencere |
+| Öğrencide zaten olan yetkinliği ekleme | Liste yalnızca eklenmemiş yetkinlikleri gösterir; API "Bu yetkinlik öğrencide zaten var; düzeyini güncelleyin." der | Profil ekranı |
 | Stajı olan firmayı silme | "Bu firmaya bağlı N staj var. Önce bağlı kayıtları silin." | Pencere |
 | Kayıt başkası tarafından silinmiş | "Kayıt bulunamadı. … liste yenilendi." | Pencere |
 | Sunucuya ulaşılamıyor | "Sunucuya ulaşılamıyor. Backend çalışıyor mu?" | Pencere |
@@ -229,15 +234,40 @@ Sektörle karşılaştırmada sektörün beklentisi, o sektördeki yayında ilan
 **Raporlar** sayfasında iki rapor bulunur:
 
 - **En çok talep edilen yetkinlikler:** Yayındaki ilanların en çok istediği yetkinlikler, isteyen ilan sayısı, ortalama beklenen düzey ve bu yetkinliğe sahip öğrenci sayısı. Üstteki *Sektör* listesiyle tek bir sektöre daraltılabilir.
-- **Sektöre göre yetkinlik boşluğu:** Seçilen sektörün beklediği her yetkinlik için beklentiyi karşılamayan öğrenci sayısı ve oranı. Satırlar eksik oranına göre sıralıdır; çubuk rengi oranı gösterir (kırmızı ≥ %75, turuncu ≥ %50, yeşil < %50). Tablonun üstündeki cümle en büyük açığı söyler.
+- **Sektöre göre yetkinlik boşluğu:** Seçilen sektörün beklediği her yetkinlik için beklentiyi karşılamayan öğrenci sayısı ve oranı. Satırlar eksik oranına göre sıralıdır; çubuk rengi oranı gösterir (kırmızı ≥ %75, turuncu ≥ %50, yeşil < %50). Tablonun üstündeki cümle en büyük açığı söyler. **Bir satıra tıklayınca** o yetkinlikte eksik olan öğrenciler aşağıda listelenir (öğrenci numarasına tıklayınca profili açılır).
 
 ![Raporlar](ekran-goruntuleri/08-raporlar.png)
 
+![Boşluk raporunda C# satırına tıklanınca eksik öğrenciler](ekran-goruntuleri/15-eksik-ogrenciler.png)
+
 ### 4.8 Öğrenci profili
 
-**Öğrenci profili** sayfasında öğrenci numarası girilip **Profili getir** seçildiğinde öğrencinin bölümü, sınıfı ve kayıtlı yetkinlik düzeyleri görünür. Örnek numara: `900001`.
+**Öğrenci profili** sayfasında öğrenci numarası girilip **Profili getir** seçildiğinde öğrencinin bölümü, sınıfı ve yetkinlikleri görünür. Örnek numara: `900001`. **Öğrenciler** sekmesindeki **Profil** bağlantısı da bu sayfayı açar.
 
-![Öğrenci profili](ekran-goruntuleri/10-ogrenci-profili.png)
+- **Yetkinlik eklemek için** alttaki listeden yetkinliği ve düzeyi seçip **Ekle**'ye basın. Listede yalnızca öğrencide olmayan yetkinlikler görünür.
+- **Düzeyi değiştirmek için** satırdaki düzey kutusundan yeni düzeyi seçin; değişiklik hemen kaydedilir ve *Son güncelleme* tarihi yenilenir.
+- **Çıkar** düğmesi yetkinliği profilden kaldırır.
+- **Kategori özeti** her kategori için yetkinlik sayısını ve ortalama düzeyi gösterir. Hiç yetkinlik yoksa "Henüz yetkinlik eklenmedi." yazar.
+
+![Öğrenci profili: yetkinlik ekleme, düzey güncelleme ve kategori özeti](ekran-goruntuleri/12-ogrenci-yetkinlikleri.png)
+
+### 4.9 Staj için beklenen yetkinlikler
+
+**Stajlar** tablosunda her satırdaki **Yetkinlikler** düğmesi, o stajın beklediği yetkinlikleri gösteren bir pencere açar. Pencerede:
+
+- alttaki listeden yetkinlik, en düşük düzey ve *Zorunlu / Tercih edilen* seçilip **Ekle** ile yeni beklenti eklenir,
+- satırdaki kutulardan en düşük düzey veya zorunluluk değiştirilir (hemen kaydedilir),
+- **Çıkar** ile beklenti kaldırılır. Stajın kendisi ve yetkinlik sözlüğü bundan etkilenmez.
+
+Karşılaştırma ve raporlar bu beklentileri kullanır; değişiklik onlara da hemen yansır.
+
+![Staj beklentileri penceresi](ekran-goruntuleri/13-staj-beklentileri.png)
+
+### 4.10 Yetkinliğe göre öğrenci arama
+
+**Öğrenciler** sekmesinin altındaki *Yetkinliğe göre öğrenci ara* bölümünde bir yetkinlik ve en düşük düzey seçilip **Ara**'ya basılır (bölüm ve sınıf isteğe bağlıdır). Bu düzeyde veya üstünde olan öğrenciler, düzeye göre büyükten küçüğe listelenir. Liste e-posta içermez.
+
+![Python düzeyi 3 ve üstü öğrenciler](ekran-goruntuleri/14-ogrenci-filtresi.png)
 
 ## 5. Sık karşılaşılan sorunlar
 

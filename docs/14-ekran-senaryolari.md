@@ -27,13 +27,13 @@ python3 frontend/tests/ekran-senaryolari.py   # proje kökünden
 
 | | Adet |
 | --- | --- |
-| Senaryo | 7 (E1–E7) |
-| Senaryo adımı | 22 |
-| Geçti | **22** |
+| Senaryo | 13 (E1–E13) |
+| Senaryo adımı | 44 |
+| Geçti | **44** |
 | Kaldı | 0 |
 | Tarayıcıda JavaScript hatası | 0 |
 
-Issue #16'nın istediği "filtreleme, yetkinlik karşılaştırması ve veri doğrulama dahil en az beş işlevsel senaryo" E1–E7 ile karşılanır.
+Issue #16'nın istediği "filtreleme, yetkinlik karşılaştırması ve veri doğrulama dahil en az beş işlevsel senaryo" E1–E7 ile karşılanır. E8–E13, Issue #16'daki eksik uçlar ve ekranlar eklendikten sonra yazıldı (öğrenci, kategori ve sektör yönetimi, öğrenci yetkinlikleri, staj beklentileri, öğrenci filtresi, rapor ayrıntısı).
 
 ## 3. Senaryolar ve sonuçlar
 
@@ -53,7 +53,7 @@ Issue #16'nın istediği "filtreleme, yetkinlik karşılaştırması ve veri do�
 | No | Adım | Beklenen | Gerçekleşen | Durum |
 | --- | --- | --- | --- | --- |
 | E2.1 | Boş firma formunu gönder | Alan altında "Firma adı zorunludur." ve "En az bir sektör seçin." | Aynı | Geçti |
-| E2.2 | Aynı firmayı küçük harfle tekrar ekle | "Bu değerle bir kayıt zaten var." | Aynı | Geçti |
+| E2.2 | Aynı firmayı küçük harfle tekrar ekle | Ad alanının altında "Bu adla bir firma zaten var." | Aynı | Geçti |
 | E2.3 | Staj formunda firmayı seç | Sektör listesinde yalnızca firmanın sektörleri | E-ticaret, Finans | Geçti |
 | E2.4 | Bitişi başlangıçtan önce, kontenjanı 0 gir | "Bitiş tarihi başlangıçtan önce olamaz." / "Kontenjan en az 1 olmalıdır." | Aynı | Geçti |
 | E2.5 | Değerleri düzelt, kaydet | Staj eklenir, sektörüyle (E-ticaret) listelenir | Staj eklendi. / E-ticaret | Geçti |
@@ -112,7 +112,73 @@ Issue #13: "Sentetik bir öğrencinin sonucu ekran ve SQL çıktısıyla doğrul
 | No | Adım | Beklenen | Gerçekleşen | Durum |
 | --- | --- | --- | --- | --- |
 | E7.1 | Öğrenci numarası 900001 ile profili getir | Zeynep Arslan ve yetkinlikleri | Zeynep Arslan | Geçti |
+
+### E8 · Öğrenci yönetimi (FR-01)
+
+| No | Adım | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| E8.1 | Öğrenciler sekmesinde 990001 numaralı öğrenciyi ekle | "Öğrenci eklendi.", listede görünür | Aynı | Geçti |
+| E8.2 | Aynı numarayla ikinci öğrenci | Numara alanının altında "Bu öğrenci numarası zaten kayıtlı." | Aynı | Geçti |
+| E8.3 | Farklı numara, büyük harfle yazılmış aynı e-posta | E-posta alanının altında "Bu e-posta zaten kayıtlı." | Aynı | Geçti |
+| E8.4 | Öğrenciyi sil (senaryoların sonunda) | Öğrenci ve yetkinlik kayıtları silinir; yetim kayıt 0 | 0 / 0 | Geçti |
+
+![Öğrenci formu](ekran-goruntuleri/11-ogrenci-formu.png)
+
+### E9 · Öğrencinin yetkinlikleri ve kategori özeti (FR-02, FR-13)
+
+| No | Adım | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| E9.1 | Satırdaki **Profil** bağlantısıyla yeni öğrencinin profilini aç | "Henüz yetkinlik eklenmedi." (AC-13.2) | Aynı | Geçti |
+| E9.2 | SQL (3) ve Python (2) ekle, SQL'i 4'e yükselt | Veri tabanında SQL 4, Python 2 (SQL ile kontrol) | SQL\|4, Python\|2 | Geçti |
+| E9.3 | Ekleme listesine bak | SQL artık listede yok (AC-02.2) | Yok | Geçti |
+| E9.4 | Kategori özeti (`profil_ozeti`) | Ekran = SQL | Veri Bilimi 1, Veri Tabanı 1 | Geçti |
+| E9.5 | Python'u çıkar | "Python profilden çıkarıldı." | Aynı | Geçti |
+
+![Öğrenci profili](ekran-goruntuleri/12-ogrenci-yetkinlikleri.png)
+
+### E10 · Staj beklentileri (FR-07)
+
+| No | Adım | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| E10.1 | İlk stajın **Yetkinlikler** penceresini aç | Veri tabanındaki beklenti sayısı kadar satır (AC-07.1) | 3 | Geçti |
+| E10.2 | Yeni yetkinliği düzey 2, "Tercih edilen" olarak ekle | Veri tabanına aynı değerlerle yazılır | Aynı | Geçti |
+| E10.3 | En düşük düzeyi 4 yap | Veri tabanında 4 (AC-07.4) | 4 | Geçti |
+| E10.4 | Beklentiyi çıkar | Satır sayısı ilk hâline döner; staj silinmez | 3 | Geçti |
+
+![Staj beklentileri penceresi](ekran-goruntuleri/13-staj-beklentileri.png)
+
+### E11 · Yetkinliğe göre öğrenci arama (FR-10)
+
+| No | Adım | SQL karşılığı | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- | --- |
+| E11.1 | Python, en düşük düzey 3 | `EXECUTE ogrenci_filtrele(20, 3::smallint, NULL, NULL);` | SQL ile aynı sayı (24) | 24 | Geçti |
+| E11.2 | Listenin sırası | — | Düzeye göre büyükten küçüğe, hepsi ≥ 3 (AC-10.2) | Sıralı | Geçti |
+
+![Öğrenci arama](ekran-goruntuleri/14-ogrenci-filtresi.png)
+
+### E12 · Rapor satırından eksik öğrenciler (AC-12.3)
+
+| No | Adım | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| E12.1 | Finans boşluk raporunda ilk satıra (C#) tıkla | Listelenen öğrenci sayısı = satırdaki eksik sayısı | Aynı (108)* | Geçti |
+| E12.2 | Aynı liste `EXECUTE rapor_eksik_ogrenciler(1, …)` ile | Ekran = SQL | Aynı | Geçti |
+
+\* E8'de eklenen test öğrencisi o anda hâlâ kayıtlı olduğu için 107 yerine 108.
+
+![Eksik öğrenciler](ekran-goruntuleri/15-eksik-ogrenciler.png)
+
+### E13 · Sektör ve kategori yönetimi (FR-03, FR-04)
+
+| No | Adım | Beklenen | Gerçekleşen | Durum |
+| --- | --- | --- | --- | --- |
+| E13.1 | "Demo Sektör" ekle | "Sektör eklendi." | Aynı | Geçti |
+| E13.2 | Firma formunun sektör listesine bak | Demo Sektör listede (AC-04.1) | Var | Geçti |
+| E13.3 | Finans sektörünü sil | "Bu sektöre bağlı 6 firma var." (AC-04.3) | Aynı | Geçti |
+| E13.4 | Demo Sektör'ü sil | "Sektör silindi." | Aynı | Geçti |
+| E13.5 | Yetkinliği olan bir kategoriyi sil | "… yetkinlik var." (AC-03.3) | Aynı | Geçti |
 | E0 | Bütün senaryolar boyunca tarayıcı konsolu | JavaScript hatası yok | Yok | Geçti |
+
+![Sektör silme engeli](ekran-goruntuleri/16-sektor-silme-engeli.png)
 
 ## 4. Tur sırasında bulunan ve düzeltilen hatalar
 
@@ -120,6 +186,7 @@ Issue #13: "Sentetik bir öğrencinin sonucu ekran ve SQL çıktısıyla doğrul
 | --- | --- | --- |
 | PostgreSQL 18'de `ON DELETE RESTRICT` ihlali 23503 yerine 23001 döndürüyor | Stajı olan firmayı silince 409 yerine 500 ("Sunucuda bir hata oluştu") | Backend iki kodu da tanıyor (`isDeleteRestriction`) |
 | `hidden` özniteliği, `display` tanımlayan sınıflar (`.alan`) tarafından eziliyordu | Karşılaştırma ekranında "sektör" seçilince staj alanı gizlenmiyordu | `style.css`: `[hidden] { display: none !important; }` |
+| Tekrarlanan ad genel bir pencerede "Bu değerle bir kayıt zaten var." olarak çıkıyordu; hangi alan olduğu söylenmiyordu | AC-01.2 "hangi alanın tekrarlandığını belirten mesaj" istiyor | API artık alanı da döndürür; hata ilgili alanın altında görünür |
 | Hoca geri bildirimi: bir firma birden fazla sektörde olabilir | Veri modeli 1:N idi | Firma ↔ sektör çoktan çoğa yapıldı (`firma_sektor`, bileşik FK); bkz. [04](04-iliskisel-sema.md), [05](05-normalizasyon.md) |
 
 ## 5. İlgili belgeler

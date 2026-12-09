@@ -174,11 +174,11 @@ node backend/tests/api-testleri.mjs
 node backend/tests/entegrasyon-senaryolari.mjs
 ```
 
-> **Söylenecek:** "217 otomatik test, hepsi geçiyor. Daha önemlisi: iki gerçek
+> **Söylenecek:** "251 otomatik test, hepsi geçiyor. Daha önemlisi: iki gerçek
 > hatayı testler yakaladı, ben gözle bulmadım."
 
 > **Sayı kontrolü.** Firma–sektör çoktan çoğa değişikliğinden sonra paketler
-> **61 + 53 + 103 = 217** test gösterir (önceki ölçüm 55 + 52 + 97 = 204).
+> **61 + 53 + 137 = 251** test gösterir (önceki ölçümler 217 ve 204).
 > Provada hangisini gördüysen sunumda onu söyle.
 
 ## 3. Üyelerin sunum bölümleri
@@ -243,7 +243,7 @@ kaldırılsa bile test geçerdi.
 
 | | |
 | --- | --- |
-| Otomatik test | 217, hepsi geçiyor |
+| Otomatik test | 251, hepsi geçiyor |
 | Başarısız test | 0 |
 | Veri tabanı katmanı | Zorunlu gereksinimlerin tamamı karşılanıyor |
 | Uygulama katmanı | 4 kabul kriteri henüz uç noktası olmadığı için çalıştırılamıyor |
@@ -288,7 +288,7 @@ Demo Adım 1'de CRUD gösterildikten sonra kısaca:
 
 > "Hata mesajları iki yerde: alanla ilgili olanlar alanın altında, böylece
 > hangi alanı düzelteceğinizi görüyorsunuz. Bağlı kayıt gibi genel hatalar
-> pencerede. Ekrandaki her sonucu SQL çıktısıyla karşılaştırdık; 22 adımın
+> pencerede. Ekrandaki her sonucu SQL çıktısıyla karşılaştırdık; 44 adımın
 > hepsi aynı çıktı."
 
 ### 4b.3 Belgeler (30 sn)

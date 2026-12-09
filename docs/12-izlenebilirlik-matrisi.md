@@ -19,10 +19,11 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 | Zorunlu işlevsel gereksinim | 12 (FR-01 – FR-12) |
 | İsteğe bağlı gereksinim | 1 (FR-13) |
 | Testle eşleşen gereksinim | **13 / 13** |
-| Otomatik test | **217** (61 + 53 + 103) |
-| Entegrasyon senaryosu | 9 · 6 tamam, 3 engellendi |
+| Otomatik test | **251** (61 + 53 + 137) |
+| Entegrasyon senaryosu | 9 · **9 tamam**, 0 engellendi |
+| Ekran senaryosu (tarayıcı) | 44 adım · hepsi geçti ([14](14-ekran-senaryolari.md)) |
 | **Başarısız test** | **0** |
-| Uygulamadan çalıştırılamayan kabul kriteri | 4 · hepsi [Issue #16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16) |
+| Uygulamadan çalıştırılamayan kabul kriteri | **0** · Issue #16'nın eksik uçları ve ekranları eklendi (6. bölüm) |
 
 > **Matris güncel durumu gösterir** ([PR #23](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/23)
 > birleştirildikten sonraki ölçüm). #23 ile açılan satırlar
@@ -36,8 +37,9 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 | --- | --- | --- | --- |
 | `database/tests/01-butunluk-testleri.sql` | Veri tabanı · negatif | 55 | 55 geçti |
 | `database/tests/02-crud-ve-kabul-testleri.sql` | Veri tabanı · pozitif | 52 | 52 geçti |
-| `backend/tests/api-testleri.mjs` | REST API | 97 | 97 geçti |
-| `backend/tests/entegrasyon-senaryolari.mjs` | Uçtan uca akış | 9 senaryo | 6 tamam · 3 engellendi |
+| `backend/tests/api-testleri.mjs` | REST API | 137 | 137 geçti |
+| `backend/tests/entegrasyon-senaryolari.mjs` | Uçtan uca akış | 9 senaryo | 9 tamam |
+| `frontend/tests/ekran-senaryolari.py` | Tarayıcı · ekran = SQL | 44 adım | 44 geçti |
 
 ### Durum değerleri
 
@@ -54,7 +56,9 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 | AC | Test | Beklenen | Gerçekleşen | Durum |
 | --- | --- | --- | --- | --- |
 | AC-01.1 | TC-API-08a, S4 | Kayıtlı öğrenci okunabilir | 200, ad/bölüm/yetkinlikler döndü | Geçti |
-| AC-01.1 | — | Form ile öğrenci kaydı | Yazma uç noktası yok | Engellendi |
+| AC-01.1 | TC-API-21a–b, E8.1 | Form ile öğrenci kaydı | 201, öğrenci listede görünür | **Geçti** · #16 ile açıldı |
+| AC-01.2 | TC-API-21c–d, E8.2–8.3 | Tekrarlanan alan ekranda belirtilir | 409 + `ogrenci_no` / `eposta` alan hatası | **Geçti** · #16 ile açıldı |
+| AC-01.4 | TC-API-21g, E8.4 | Silinen öğrencinin yetkinlikleri de silinir | 204, yetim kayıt 0 | **Geçti** · #16 ile açıldı |
 | AC-01.2 | TC-01.2a | Aynı öğrenci no ile ikinci kayıt engellenir | `uq_ogrenci_no` ihlali | Geçti (VT) |
 | AC-01.2 | TC-01.2b | E-postada harf farkı aynı adres sayılır | `uq_ogrenci_eposta` ihlali | Geçti (VT) |
 | AC-01.3 | TC-01.3a–e | Boş alan ve 1–4 dışı sınıf reddedilir | `ck_ogrenci_*` ihlalleri | Geçti (VT) |
@@ -68,7 +72,7 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 | AC-02.2 | TC-02.2 | Aynı yetkinlik ikinci kez eklenemez | `pk_ogrenci_yetkinlik` ihlali | Geçti (VT) |
 | AC-02.3 | TC-02.3a/b/c | Düzey 1–5 dışına çıkamaz, sınırlar kabul edilir | `ck_oy_duzey` ihlali / kabul | Geçti (VT) |
 | AC-02.4 | TC-02.4, TC-02.4b | Güncellemede tarih yenilenir, yanlış değer ezilir | yenilendi / ezildi | Geçti (VT) |
-| — | — | Yetkinlik ekleme/güncelleme uç noktası | Uç nokta yok | Engellendi |
+| AC-02.1–02.4 | TC-API-22a–h, S4, E9.1–9.5 | Profilden yetkinlik ekleme, düzey güncelleme, çıkarma | Tekrar 409, düzey 6 → 400, tarih yenilendi | **Geçti** · #16 ile açıldı |
 
 ### FR-03 · Yetkinlik sözlüğü ve kategori yönetimi
 
@@ -77,7 +81,7 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 | AC-03.1 | TC-API-03c, TC-03.1, S6 | Kategorisiz yetkinlik kaydedilemez | 400 · `kategori_id` | Geçti |
 | AC-03.2 | TC-API-04c, TC-03.2a/b | Aynı ad harf farkıyla eklenemez | 409 | Geçti |
 | AC-03.3 | TC-API-05d/e, TC-03.3a–d | Kullanılan yetkinlik silinemez, sayı bildirilir | 409 · "N kayıtta kullanılıyor" | Geçti |
-| — | S6 | Kategori yönetimi | `/api/kategoriler` CRUD yok | Engellendi |
+| AC-03.2–03.3 | TC-API-24a–d, E13.5 | Kategori ekleme, tekrar ve dolu kategori silme | 409 `KATEGORİ`, "N yetkinlik var" | **Geçti** · #16 ile açıldı |
 
 ### FR-04 · Sektör yönetimi
 
@@ -86,7 +90,7 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 | AC-04.1 | TC-API-00c, S1 | Sektör listesi firma formunda görünür | Liste dolu geldi | Geçti |
 | AC-04.2 | TC-04.2 | Aynı adla ikinci sektör eklenemez | `uq_sektor_ad` ihlali | Geçti (VT) |
 | AC-04.3 | TC-04.3 | Bağlı firması olan sektör silinemez | `fk_firma_sektor` ihlali | Geçti (VT) |
-| AC-04.3 | — | Bağlı firma sayısı gösterilir | Sektör silme ucu yok | Engellendi |
+| AC-04.1–04.3 | TC-API-23a–d, E13.1–13.4 | Sektör ekleme, tekrar, bağlı firma sayısı | 409, "Bu sektöre bağlı N firma var." | **Geçti** · #16 ile açıldı |
 
 ### FR-05 · Firma yönetimi
 
@@ -120,7 +124,7 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 | AC-07.2 | TC-07.2 | Aynı yetkinlik iki kez eklenemez | `pk_staj_yetkinlik` ihlali | Geçti (VT) |
 | AC-07.3 | TC-07.3 | Minimum düzey 1–5 dışına çıkamaz | `ck_sy_min_duzey` ihlali | Geçti (VT) |
 | AC-07.4 | TC-07.4a/b | Güncelleme staj ve sözlüğü etkilemez | `4/false`, Java yerinde | Geçti (VT) |
-| — | S1 | Uygulamadan beklenti eklenmesi | `staj_yetkinlik` ucu yok | Engellendi |
+| AC-07.1–07.4 | TC-API-25a–g, E10.1–10.4 | Staj penceresinden beklenti ekleme/güncelleme/çıkarma | Tekrar 409, düzey 0 → 400, değişiklik hemen listede | **Geçti** · #16 ile açıldı |
 
 ### FR-08 · Öğrenci – staj yetkinlik karşılaştırması
 
@@ -154,7 +158,7 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 | --- | --- | --- | --- | --- |
 | AC-10.1 | TC-10.1 | Python ≥ 3 → hepsi ≥ 3 | hepsi ≥ 3 | Geçti (VT) |
 | AC-10.2 | TC-10.2 | Düzeye göre azalan sıralı | sıralı | Geçti (VT) |
-| — | — | Uygulamadan öğrenci filtreleme | Uç nokta yok | Engellendi |
+| AC-10.1–10.2 | TC-API-26a–c, E11.1–11.2 | Yetkinlik ve düzeye göre öğrenci listesi | Ekran = SQL, düzeye göre azalan, e-posta yok | **Geçti** · #16 ile açıldı |
 
 ### FR-11 · Rapor: En çok talep edilen yetkinlikler
 
@@ -174,7 +178,7 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 | AC-12.2 | TC-12.2 | Eksik oranına göre azalan sıralı | sıralı | Geçti (VT) |
 | AC-12.3 | TC-12.3 | Eksik öğrenciler listelenebilir | listelenebilir | Geçti (VT) |
 | AC-12.1–12.2 | S9, TC-API-16e–h | Uygulamadan rapor | 24 satır · ilk sıra C# %87,0 · toplam 123 öğrenci | **Geçti** · #23 ile açıldı |
-| AC-12.3 | — | Uygulamadan eksik öğrenci listesi | `rapor_eksik_ogrenciler` ucu bağlanmamış | Engellendi |
+| AC-12.3 | TC-API-27a, E12.1–12.2 | Rapor satırından eksik öğrenci listesi | Liste sayısı = rapordaki eksik sayısı = SQL | **Geçti** · #16 ile açıldı |
 
 ### FR-13 · Öğrenci yetkinlik profili özeti *(isteğe bağlı)*
 
@@ -182,7 +186,7 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 | --- | --- | --- | --- | --- |
 | AC-13.1 | TC-13.1 | Kategori bazında adet ve ortalama | `Backend:1/4.00 Veri Tabanı:1/2.00` | Geçti (VT) |
 | AC-13.2 | TC-13.2, TC-API-08c, S4 | Yetkinliği olmayan öğrencide boş liste | 0 | Geçti |
-| — | S4 | Uygulamadan kategori özeti | `/ozet` ucu yok | Engellendi |
+| AC-13.1 | TC-API-22f, S4, E9.4 | Profilde kategori özeti | Ekran = SQL (`profil_ozeti`) | **Geçti** · #16 ile açıldı |
 
 ### İşlevsel olmayan gereksinimler
 
@@ -198,9 +202,12 @@ FR-08  →  AC-08.1  →  TC-08.1a / TC-API-14b / S7
 
 ## 3. Başarısız testler ve ilişkili issue'lar
 
-**Başarısız test yoktur.** Çalıştırılan 217 otomatik testin tamamı geçti.
+**Başarısız test yoktur.** Çalıştırılan 251 otomatik testin ve 44 ekran adımının tamamı geçti.
 
-Aşağıdaki kabul kriterleri uygulamadan çalıştırılamıyor. Hiçbiri hatalı davranış
+> **Güncel durum:** Aşağıdaki tablo #16 öncesini gösterir; bu kriterlerin hepsi
+> artık uygulamadan çalışıyor (6. bölüm).
+
+Aşağıdaki kabul kriterleri uygulamadan çalıştırılamıyordu. Hiçbiri hatalı davranış
 değildir; eksik işlevdir. Hepsi aynı issue'ya bağlıdır.
 
 | Kabul kriteri | Engel | Issue |
@@ -289,3 +296,36 @@ biçimde yazıldı. Bunun iki faydası oldu:
 
 Bu, matrisin de kendiliğinden güncellenmesini sağladı: Yukarıdaki 5.2
 tablosundaki her satır, zaten yazılmış bir testin durum değiştirmesidir.
+
+## 6. Issue #16 sonrası güncelleme
+
+5.3'te listelenen eksik uç noktalar ve ekranlar eklendi. Matristeki son
+"Engellendi" satırları da kapandı.
+
+### 6.1 Sayılar
+
+| | PR #23 sonrası | Issue #16 sonrası |
+| --- | --- | --- |
+| Otomatik test | 217 (61 + 53 + 103) | **251** (61 + 53 + 137) |
+| Entegrasyon senaryosu | 6 tamam, 3 engellendi | **9 tamam, 0 engellendi** |
+| Ekran senaryosu | 22 adım | **44 adım** |
+| Başarısız test | 0 | **0** |
+| Uygulamadan çalıştırılamayan kabul kriteri | 4 | **0** |
+
+### 6.2 Eklenen uç noktalar ve ekranlar
+
+| Gereksinim | Uç nokta | Ekran |
+| --- | --- | --- |
+| FR-01 | `GET/POST /api/ogrenciler`, `PATCH/DELETE /api/ogrenciler/{no}` | Öğrenciler sekmesi |
+| FR-02 | `POST /api/ogrenciler/{no}/yetkinlikler`, `PATCH/DELETE …/{yetkinlik_id}` | Öğrenci profili: ekle, düzey seç, çıkar |
+| FR-03 | `GET/POST/PATCH/DELETE /api/kategoriler` | Kategoriler sekmesi |
+| FR-04 | `GET/POST/PATCH/DELETE /api/sektorler` | Sektörler sekmesi |
+| FR-07 | `GET/POST /api/stajlar/{id}/yetkinlikler`, `PATCH/DELETE …/{yetkinlik_id}` | Stajlar tablosunda "Yetkinlikler" penceresi |
+| FR-10 | `GET /api/ogrenci-filtresi?yetkinlik_id=&duzey=&bolum=&sinif=` (S-05) | Öğrenciler sekmesinde arama |
+| AC-12.3 | `GET /api/raporlar/sektor-boslugu/eksik-ogrenciler?sektor_id=&yetkinlik_id=` (S-08) | Boşluk raporunda satıra tıklama |
+| AC-13.1 | `GET /api/ogrenciler/{no}/ozet` (S-09); profil yanıtında `ozet` | Öğrenci profili: kategori özeti |
+
+Tekrarlanan değerde (23505) artık hangi alanın tekrarlandığı da döner
+(`alanlar`), böylece ekran hatayı ilgili alanın altında gösterir (AC-01.2,
+AC-03.2, AC-04.2, AC-02.2, AC-07.2).
+
