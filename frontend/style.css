@@ -270,3 +270,7 @@ tr.secilebilir:hover td, tr.secili td { background: #eef3fb; }
   color: inherit;
 }
 .beklenti-ekle select, .profil-ekle select { min-width: 180px; padding: 8px 10px; }
+
+/* Dar ekran: uzun staj adları seçim kutusunu genişletip sayfayı taşırmasın */
+.form-satiri > .alan { min-width: 0; }
+.form-satiri select { max-width: 100%; }

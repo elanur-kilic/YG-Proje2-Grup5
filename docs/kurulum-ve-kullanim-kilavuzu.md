@@ -34,7 +34,7 @@ Tarayıcı ──► Express (127.0.0.1:3000) ──► PostgreSQL
 | --- | --- | --- |
 | Git | herhangi | `git --version` |
 | Node.js | 22 veya üzeri | `node -v` |
-| PostgreSQL | 16 veya üzeri | `psql --version` |
+| PostgreSQL | 15 veya üzeri (16, 17.6 ve 18 ile denendi) | `psql --version` |
 
 ### macOS
 

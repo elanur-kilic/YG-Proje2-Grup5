@@ -182,7 +182,12 @@ erDiagram
 
 ### 2.5 Diyagram bulguları
 
-Aşağıdakiler **diyagramda** düzeltilmelidir; şemada değişiklik gerektirmezler.
+> **Güncelleme (4. hafta):** Altı bulgunun hepsi kapandı. Diyagram v2
+> (`docs/erdiagram.png`) kategori varlığını, güçlü varlık olarak `staj`ı, veri
+> sözlüğündeki adları, öznitelikleri ve düz/kesikli anahtar gösterimini içerir;
+> `docs/.DS_Store` silindi. Aşağıdaki tablo ilk denetimin kaydıdır.
+
+İlk denetimde **diyagramda** düzeltilmesi istenenler (şemada değişiklik gerektirmezler):
 
 | No | Önem | Bulgu | Önerilen işlem |
 | --- | --- | --- | --- |
@@ -235,7 +240,7 @@ Aşağıdakiler **diyagramda** düzeltilmelidir; şemada değişiklik gerektirme
 
 **Silme davranışı kuralının tutarlılığı.** [04-iliskisel-sema.md](04-iliskisel-sema.md)
 2.1'deki kural "bir kayıt başka bir kayda *aitse* CASCADE, ona *başvuruyorsa*
-RESTRICT" şeklinde. Yedi yabancı anahtarın tamamı bu kurala uyuyor; sapma yok.
+RESTRICT" şeklinde. Dokuz yabancı anahtarın tamamı bu kurala uyuyor; sapma yok.
 Bu, NFR-02'yi karşılar.
 
 ## 5. Kontrol listesi · NOT NULL, boş metin ve CHECK
@@ -309,6 +314,6 @@ AC-05.1'de açıkça isteniyor ("yalnızca boşluk içeriyorsa da kayıt oluşma
 anahtar, 9 yabancı anahtar, 20 CHECK, 6 benzersizlik, 6 başarım indeksi.**
 
 Ayrıca kavramsal ER diyagramı denetlendi; 2.5'te altı bulgu kayıtlıdır.
-Bunlar diyagramda düzeltilecektir, şemayı etkilemezler.
+Hepsi diyagram v2 ile giderildi, şemayı etkilemediler.
 
 Ayrıntı: [08-test-sonuclari.md](08-test-sonuclari.md).

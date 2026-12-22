@@ -9,6 +9,7 @@
 | --- | --- |
 | v1 | CRUD uçlarının incelenmesi (`app.ts`), sentetik veri denetimi |
 | v1.1 | [PR #23](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/23) sonrası: Filtre, karşılaştırma ve rapor uçları (`sorgular.ts`) eklendi — 2.2. bölüm |
+| v1.2 | [PR #30](https://github.com/elanur-kilic/YG-Proje2-Grup5/pull/30) sonrası: Öğrenci, sektör ve kategori CRUD'u, ara tablo uçları (`iliskiler.ts`), öğrenci filtresi ve eksik öğrenci listesi — 2.6. ve 3.3. bölüm |
 
 İki soruyu yanıtlar:
 
@@ -26,7 +27,7 @@
 | --- | --- |
 | NFR-05 · Parametreli sorgu | **Karşılanıyor.** Kullanıcı girdisi hiçbir yerde SQL metnine eklenmiyor |
 | NFR-06 · Sentetik veri | **Karşılanıyor.** Tüm veri sentetik, adresler ayrılmış `.example` alan adını kullanıyor |
-| NFR-06 · Veri minimizasyonu | **Karşılanıyor.** Öğrenci yanıtında e-posta dönmüyor |
+| NFR-06 · Veri minimizasyonu | **Karşılanıyor.** Profil, filtre ve rapor yanıtlarında e-posta dönmüyor; yalnızca yönetim listesi (`GET /api/ogrenciler`) düzenleme formu için döndürüyor (3.3) |
 | Gözlem | Kimlik doğrulama kapsam dışı olduğu için öğrenci verisi numara bilen herkese açık (G-02) |
 
 ## 2. NFR-05 · SQL çağrılarının tek tek incelenmesi
@@ -175,6 +176,17 @@ Adresler `/api/${kaynakAdi}/${id}` biçiminde kurulur; `kaynakAdi` kod içindeki
 Ayrıca filtre alanına enjeksiyon denemesi analist tarafında da sınanmış ve
 0 satır dönmüştü ([09-sorgular.md](09-sorgular.md), 7. bölüm).
 
+### 2.6 PR #30 ile eklenen uçlar
+
+| Yer | SQL'e giren değişken | Değerlendirme |
+| --- | --- | --- |
+| `app.ts` · öğrenci, sektör, kategori CRUD'u | Ortak yönlendirici: sütun adları izin listesinden, değerler `$1..$n` | Güvenli |
+| `iliskiler.ts` · öğrenci ve staj yetkinlikleri | Tablo ve üst sütun adı kod içi sabit; alan adları `Object.hasOwn(fields, key)` ile izin listesinden; değerler `$1..$n` | Güvenli |
+| `sorgular.ts` · `ogrenci-filtresi`, `eksik-ogrenciler` | Sayılar `numberFilter()`, bölüm `value()` ile doğrulanır; hepsi parametre | Güvenli |
+
+Öğrenci numarası adreste `/^[0-9]{1,12}$/`, yetkinlik kimliği `/^\d{1,10}$/` ile
+denetlenir. Bu uçların davranışı TC-API-21 – TC-API-27 ile sınanır.
+
 > **Kapsam notu.** Bu inceleme SQL enjeksiyonunu kapsar (NFR-05'in tanımı
 > budur). Kimlik doğrulama, yetkilendirme, oturum yönetimi ve hız sınırlama
 > projede kapsam dışıdır ([01-paydaslar...](01-paydaslar-ve-kullanici-hikayeleri.md), 5. bölüm).
@@ -221,6 +233,15 @@ değil, sütunları tek tek sayan bir listeyle yazılmış. `TC-API-11a` ve
 Aynı yaklaşım `sorgular.sql` tarafında da sürdürülmüş: Öğrenci listeleyen
 S-05 ve S-08 sorguları e-posta döndürmez ([09-sorgular.md](09-sorgular.md),
 3. bölüm, 7. karar).
+
+### 3.3 PR #30 sonrası öğrenci listesi
+
+`GET /api/ogrenciler` öğrenci yönetim ekranı içindir ve e-postayı da döndürür;
+e-posta tabloda gösterilmez, yalnızca düzenleme formunu doldurur
+([api-taslagi.md](api-taslagi.md)). Profil (`/api/ogrenciler/{no}`), öğrenci
+filtresi ve eksik öğrenci listesi e-posta içermez (TC-API-11a, TC-API-26b).
+Veri sentetik olduğu için bugün risk yoktur. Giriş/rol sistemi eklenirse bu
+liste yalnızca yetkili kullanıcıya açılmalıdır (G-02).
 
 ## 4. Bulgular
 

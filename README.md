@@ -34,7 +34,15 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 - [Issue #8](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/8) · PostgreSQL erişimi ve temel CRUD (2. hafta)
 - [API taslağı](docs/api-taslagi.md) · Backend ile web ekranlarının bağlantısı (2. hafta)
 
+## Son iki hafta
+
+**3. hafta · Sorgulama, bütünlük ve bütünleştirme.** JOIN sorguları, staj filtreleri, yetkinlik karşılaştırması ve raporlar API'ye bağlandı; API ve entegrasyon testleri yazıldı. [#12](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/12), [#13](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/13), [#14](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/14), [#15](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/15), [#16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16)
+
+**4. hafta · Doğrulama, dokümantasyon ve teslim.** Firma–sektör ilişkisi öğretim elemanının geri bildirimiyle çoktan çoğa yapıldı, kalan uç noktalar ve ekranlar tamamlandı, belgeler ve sunum hazırlandı. [#18](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/18), [#19](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/19), [#20](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/20), [#21](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/21), [#22](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/22), [#27](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/27)
+
 ## Belgeler
+
+**Uygulama demosu (83 sn):** [docs/demo.md](docs/demo.md)
 
 | Belge | İçerik |
 | --- | --- |
@@ -46,7 +54,7 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 | [Mantıksal ER diyagramı](docs/er-sema.md) | Dokuz tablo, yabancı anahtarlar (Mermaid) |
 | [05-normalizasyon.md](docs/05-normalizasyon.md) | 1NF → 3NF analizi ve işlevsel bağımlılıklar |
 | [06-test-plani.md](docs/06-test-plani.md) | Test planı, pozitif/negatif senaryolar, gereksinim incelemesi |
-| [07-veri-butunlugu-kontrol-listesi.md](docs/07-veri-butunlugu-kontrol-listesi.md) | 50 maddelik bütünlük kontrol listesi, ilişki denetimi |
+| [07-veri-butunlugu-kontrol-listesi.md](docs/07-veri-butunlugu-kontrol-listesi.md) | 54 maddelik bütünlük kontrol listesi, ilişki denetimi |
 | [08-test-sonuclari.md](docs/08-test-sonuclari.md) | Veri tabanı test sonuçları ve açık bulgular |
 | [09-sorgular.md](docs/09-sorgular.md) | JOIN sorguları, filtre senaryoları, karşılaştırma ve rapor sorguları (3. hafta) |
 | [10-api-test-sonuclari.md](docs/10-api-test-sonuclari.md) | API testleri ve entegrasyon turu sonuçları (3. hafta) |
@@ -55,6 +63,8 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 | [13-sunum-ve-demo-akisi.md](docs/13-sunum-ve-demo-akisi.md) | Canlı demo koşu kağıdı ve sunum bölümleri |
 | [14-ekran-senaryolari.md](docs/14-ekran-senaryolari.md) | Ekran üzerinden işlevsel senaryolar, filtre ve rapor doğrulaması (ekran = SQL) |
 | [Kurulum ve kullanım kılavuzu](docs/kurulum-ve-kullanim-kilavuzu.md) | Web ekranlarını çalıştırma ve kullanma |
+| [Teknik rapor (PDF)](docs/teknik-rapor.pdf) ([kaynak](docs/teknik-rapor.md)) | Model, sorgular, mimari, test sonuçları ve sınırlamalar |
+| [API uç noktaları](docs/api-taslagi.md) | Uç noktalar, parametreler, yanıtlar ve hata kodları |
 
 ## Veri tabanını kurma ve testleri çalıştırma
 

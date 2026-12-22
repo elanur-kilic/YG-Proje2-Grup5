@@ -1,6 +1,6 @@
-# İkinci Hafta API Taslağı
+# API Uç Noktaları
 
-P2-09 için firma, staj ve yetkinlik kayıtlarının backend ile web ekranları arasında nasıl paylaşılacağını tanımlar. Alan adları ve zorunlu alanlar, veri sözlüğü ve ilişkisel şema kesinleşince gözden geçirilecek.
+P2-09 için 2. haftada taslak olarak yazıldı; 3. ve 4. haftada eklenen uçlarla güncellendi ve son sürümdeki API'yi anlatır. Alan adları ve zorunlu alanlar [veri sözlüğü](03-varliklar-ve-veri-sozlugu.md) ve [ilişkisel şemayla](04-iliskisel-sema.md) aynıdır.
 
 ## Frontend bağlantısı
 

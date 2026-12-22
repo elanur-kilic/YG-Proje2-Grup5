@@ -199,8 +199,8 @@ istek veriyi bozar ([06-test-plani.md](06-test-plani.md), 2. bölüm).
 | NFR | Test | Beklenen | Gerçekleşen | Durum |
 | --- | --- | --- | --- | --- |
 | NFR-01 · Veri bütünlüğü | TC-N01.1–TC-N01.16 | Hatalı kayıt doğrudan SQL ile bile giremez | 16/16 reddedildi | Geçti |
-| NFR-02 · Silme davranışı | TC-01.4, TC-06.4, TC-03.3a–d, TC-04.3, TC-05.3 | RESTRICT/CASCADE kurallara uyar | 7 FK'nin tamamı uygun | Geçti |
-| NFR-03 · Performans | TC-N03.1–TC-N03.5 | Rapor ve filtreler < 2 sn | en yüksek 0,8 ms | Geçti |
+| NFR-02 · Silme davranışı | TC-01.4, TC-06.4, TC-03.3a–d, TC-04.3, TC-05.3, TC-05.7, TC-05.9 | RESTRICT/CASCADE kurallara uyar | 9 FK'nin tamamı uygun | Geçti |
+| NFR-03 · Performans | TC-N03.1–TC-N03.5 | Rapor ve filtreler < 2 sn | 0,3–1,3 ms (ilk ölçüm: 0,2–0,8 ms) | Geçti |
 | NFR-04 · Kullanılabilirlik | TC-API-02a–e, S2 | Hangi alanın hatalı olduğu bildirilir | Alan adıyla Türkçe mesaj | Geçti |
 | NFR-05 · Güvenlik | TC-API-10a–e | Girdiler SQL metnine eklenmez | 5/5 geçti, kod incelemesi uygun | Geçti |
 | NFR-06 · Gizlilik | TC-API-11a–e | Sentetik veri, gereksiz kişisel alan yok | 0 gerçek adres, e-posta dönmüyor | Geçti |
