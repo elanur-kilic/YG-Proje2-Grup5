@@ -34,7 +34,7 @@ Bütün veriler sentetiktir; gerçek kişi, öğrenci numarası veya firma kulla
 | Firma temsilcisi (persona: Burak Demir) | Firmayı, staj pozisyonunu ve beklediği yetkinlikleri yapılandırılmış biçimde tanımlamak |
 | Öğretim elemanı | Veri modelinin, sorguların ve raporların doğruluğunu değerlendirmek |
 
-Dokuz kullanıcı hikâyesi (US-01 – US-09) üç senaryoda toplanır: **S1** öğrenci yetkinlik profili, **S2** staj / pozisyon beklentisi, **S3** koordinatörün rapor ve filtre kullanımı. Ayrıntı: `docs/01-paydaslar-ve-kullanici-hikayeleri.md`.
+Dokuz kullanıcı hikâyesi (US-01 – US-09) üç senaryoda toplanır: **S1** öğrenci yetkinlik profili, **S2** staj / pozisyon beklentisi, **S3** yetkinlik boşluğu analizi. Ayrıntı: `docs/01-paydaslar-ve-kullanici-hikayeleri.md`.
 
 # 3. Gereksinimler
 
@@ -108,6 +108,7 @@ Bütün sorgular `database/sorgular.sql` dosyasında tek kaynak olarak tutulur; 
 | S-05 | `ogrenci_filtrele` | FR-10 | ogrenci_yetkinlik ⋈ ogrenci, yetkinlik |
 | S-06 | `rapor_en_cok_talep` | FR-11 | staj_yetkinlik ⋈ staj ⋈ yetkinlik ⋈ kategori |
 | S-07/08 | `rapor_sektor_boslugu`, `rapor_eksik_ogrenciler` | FR-12 | staj_yetkinlik ⋈ staj, yetkinlik ⟕ ogrenci_yetkinlik |
+| S-09 | `profil_ozeti` | FR-13 | ogrenci ⋈ ogrenci_yetkinlik ⋈ yetkinlik ⋈ kategori |
 
 İki önemli teknik: **İsteğe bağlı filtre kalıbı** `($1::int IS NULL OR s.sektor_id = $1)` ile tek sorgu bütün filtre birleşimlerini karşılar. **LEFT JOIN** karşılaştırmada zorunludur: Normal `JOIN` kullanılsaydı öğrencide hiç olmayan yetkinlik ("Eksik") sonuçtan kaybolurdu.
 
@@ -166,6 +167,8 @@ Ayrıntı: `docs/08`, `docs/10`, `docs/12` (gereksinim–test matrisi) ve `docs/
 Zorunlu gereksinimlerin (FR-01 – FR-12) ve isteğe bağlı FR-13'ün tamamı uygulamadan çalışır; uygulamadan çalıştırılamayan kabul kriteri kalmadı (Issue #16 ile öğrenci, kategori ve sektör yönetimi, öğrenci yetkinlikleri, staj beklentileri, öğrenci filtresi ve rapor ayrıntısı eklendi). Bilinçli olarak kapsam dışında bırakılanlar:
 
 - Giriş ve yetkilendirme yoktur; uygulama tek kullanıcılı, yerel bir demo olarak tasarlandı. Gerçek kullanımda öğrenci yalnızca kendi profilini düzenleyebilmelidir.
+- Harita görünümü yapılmadı; stajlar liste ve çoklu filtreyle sunulur.
+- Ekran testleri masaüstü genişliğinde (1200×900) çalıştırıldı. Karşılaştırma sayfasının dar ekrandaki taşması teslim-v2 sonrasında düzeltildi; 360, 390 ve 768 px genişlikte bütün sayfalar elle kontrol edildi. Mobil genişlikler otomatik testlerde yoktur.
 - Veriler sentetiktir; gerçek öğrenci bilgisi kullanılmadı (NFR-06).
 - Rapor ve filtreler anlık hesaplanır, önbellek yoktur; mevcut veri boyutunda yanıtlar 2 ms'nin altındadır (NFR-03).
 

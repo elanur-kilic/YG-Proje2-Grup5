@@ -217,14 +217,16 @@ Sorgular PostgreSQL motorunda (PGlite, WASM) `schema.sql` + `seed.sql` üzerinde
 | --- | --- | --- | --- |
 | G-01 | Orta | Hocanın P2-12 tamamlanma ölçütü "örnek öğrencinin yetkinliği ile **sektör** gereksinimleri karşılaştırılabiliyor" der. FR-08 yalnızca tek staj, FR-12 ise tüm öğrenciler için tanımlıydı. Tek öğrenci–sektör karşılaştırması hiçbir AC'de yoktu. | **Çözüldü.** AC-08.5 eklendi, S-04 yazıldı. |
 | G-02 | Düşük | AC-08.3, beklenen yetkinliği olmayan bir stajda uyum oranının ne olacağını söylemiyordu (0'a bölme). | **Çözüldü.** AC-08.3'e mesaj eklendi, S-03 `NULLIF` ile NULL döndürür. |
-| G-03 | Düşük | Bulunmayan bir öğrenci no ile karşılaştırma yapılırsa sorgu hata vermez, her satırı "Eksik" gösterir. | **API'de ele alınmalı.** Backend önce öğrencinin varlığını denetleyip 404 döndürmeli. |
+| G-03 | Düşük | Bulunmayan bir öğrenci no ile karşılaştırma yapılırsa sorgu hata vermez, her satırı "Eksik" gösterir. | **Çözüldü.** Karşılaştırma uçları önce öğrenci, staj ve sektörün varlığını denetler, yoksa 404 döndürür (PR #23). |
 | G-04 | Bilgi | AC-09.5'teki "düzeyim" yalnızca bir yetkinlikle birlikte anlamlıdır. | Sorgu, yetkinlik seçilmeden gelen düzeyi yok sayar. Ekran düzey alanını yetkinlik seçilince açabilir. |
 | G-05 | Bilgi | Şehir filtresi tam eşleşmedir ve uzaktan stajların şehri boş (NULL) olduğundan şehir filtresinde çıkmazlar. | Beklenen davranış. Ekranda şehir serbest metin yerine listeden seçilirse yazım farkı sorunu olmaz. |
-| G-06 | Test | `02-crud-ve-kabul-testleri.sql` içindeki TC-09.6a koşulu `aktif_mi AND aktif_mi IS NOT TRUE` her zaman 0 döndürür. Yani listeleme sorgusunu sınamıyor. | Test/Kalite'ye iletilecek. S-01'in kontrolü (54 aktif / 62 tümü) bu kriteri gerçek sorguyla sınar. |
+| G-06 | Test | `02-crud-ve-kabul-testleri.sql` içindeki TC-09.6a koşulu `aktif_mi AND aktif_mi IS NOT TRUE` her zaman 0 döndürür. Yani listeleme sorgusunu sınamıyor. | **Çözüldü.** Test yeniden yazıldı (`a337635`). S-01'in kontrolü (54 aktif / 62 tümü) bu kriteri gerçek sorguyla sınar. |
 
-API'ler yazıldıktan sonra aynı karşılaştırma ekran çıktısıyla tekrarlanacak (P2-12 son madde).
+Aynı karşılaştırma API ve ekranlar yazıldıktan sonra ekran çıktısıyla tekrarlandı; sonuçlar aynı ([14-ekran-senaryolari.md](14-ekran-senaryolari.md), E4–E6, E9.4, E11, E12).
 
 ## 9. API için öneri
+
+> **Güncelleme:** Dokuz sorgunun hepsi API'ye bağlandı. İki uç önerilenden farklı adla yazıldı: S-05 → `GET /api/ogrenci-filtresi`, S-08 → `GET /api/raporlar/sektor-boslugu/eksik-ogrenciler`. Güncel liste: [api-taslagi.md](api-taslagi.md).
 
 Uç adları ve yanıt biçimi backend'in kararıdır. Aşağıdaki eşleme yalnızca hangi sorgunun nerede kullanılabileceğini gösterir.
 

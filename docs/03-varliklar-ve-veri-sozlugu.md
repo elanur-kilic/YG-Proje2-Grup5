@@ -2,7 +2,7 @@
 
 **Görev:** P2-03 · [Issue #3](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/3) · v2 güncellemesi: [Issue #4](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/4)
 **Hazırlayan:** Muhammet Cihan Bayram (Analist)
-**Sürüm:** v2.2 · 2. hafta
+**Sürüm:** v2.3 · 4. hafta
 
 Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kısıtlarını tanımlar. Kavramsal ER diyagramı (P2-04) ve `schema.sql` (P2-08) bu belgeye dayanır. Kısıt adları, indeksler ve ilişki matrisi [ilişkisel şema](04-iliskisel-sema.md) belgesinde, tabloların neden bu şekilde ayrıldığı [normalizasyon analizinde](05-normalizasyon.md) yer alır.
 
@@ -12,6 +12,7 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | v2 | 2. hafta | `staj.son_basvuru_tarihi` için tarih kısıtı eklendi. Firma e-postasının yalnızca doluysa denetleneceği netleştirildi. Şema ve normalizasyon belgelerine bağlantı verildi. Normalizasyon sonrası tablo yapısında değişiklik gerekmedi |
 | v2.1 | 2. hafta | Bağımsız inceleme sonrası: Zorunlu metin alanlarına "boş olamaz" kısıtı, sektör/firma adı ve öğrenci e-postasında büyük/küçük harf duyarsız benzersizlik, `guncelleme_tarihi` için güncelleme tetikleyicisi eklendi. PostgreSQL karşılıkları yazıldı |
 | v2.2 | 2. hafta | Test/Kalite incelemesi (docs/06, B-01 ve B-10) sonrası: Öğrenci e-postası benzersizliği ASCII karşılaştırmaya (`COLLATE "C"`) alındı, `staj.sehir` için boş metin kısıtı eklendi |
+| v2.3 | 4. hafta | Öğretim elemanının geri bildirimiyle firma–sektör ilişkisi çoktan çoğa yapıldı: `firma_sektor` ara tablosu ve `staj.sektor_id` eklendi, `firma.sektor_id` kaldırıldı |
 
 ## 1. Adlandırma kuralları
 
@@ -29,10 +30,11 @@ Bu belge sistemde saklanacak varlıkları, alanlarını, veri türlerini ve kıs
 | `sektor` | Güçlü varlık | Sektör sözlüğü | Sektör |
 | `firma` | Güçlü varlık | Firma profili | Firma |
 | `staj` | Güçlü varlık | Staj pozisyonu | Staj / Pozisyon |
+| `firma_sektor` | İlişki (ara) tablosu | Firmanın faaliyet gösterdiği sektörler | Firma/Sektör |
 | `ogrenci_yetkinlik` | İlişki (ara) tablosu | Öğrencinin bir yetkinlikteki düzeyi | ÖğrenciYetkinlik |
 | `staj_yetkinlik` | İlişki (ara) tablosu | Stajın bir yetkinlik için beklediği minimum düzey | PozisyonYetkinlik |
 
-İsteğe bağlı varlıklar (Proje/Deneyim, Düzey geçmişi) 1. sürüme alınmadı. Zaman kalırsa 3. haftada eklenebilir.
+İsteğe bağlı varlıklar (Proje/Deneyim, Düzey geçmişi) kapsama alınmadı.
 
 ## 3. Veri sözlüğü
 
@@ -164,13 +166,13 @@ Kavramsal ER diyagramı (P2-04) bu tablo esas alınarak çizilir: [Issue #1](htt
 | FR-02, FR-13 | `ogrenci_yetkinlik`, `yetkinlik`, `kategori` |
 | FR-03 | `yetkinlik`, `kategori` |
 | FR-04 | `sektor` |
-| FR-05 | `firma`, `sektor` |
-| FR-06 | `staj`, `firma` |
+| FR-05 | `firma`, `firma_sektor`, `sektor` |
+| FR-06 | `staj`, `firma`, `firma_sektor` |
 | FR-07 | `staj_yetkinlik`, `yetkinlik` |
 | FR-08 | `ogrenci_yetkinlik`, `staj_yetkinlik`, `yetkinlik` |
 | FR-09 | `staj`, `firma`, `sektor`, `staj_yetkinlik`, `yetkinlik`, `kategori` |
 | FR-10 | `ogrenci`, `ogrenci_yetkinlik`, `yetkinlik` |
-| FR-11 | `staj_yetkinlik`, `yetkinlik`, `staj`, `firma`, `ogrenci_yetkinlik` |
-| FR-12 | `sektor`, `firma`, `staj`, `staj_yetkinlik`, `yetkinlik`, `ogrenci`, `ogrenci_yetkinlik` |
+| FR-11 | `staj_yetkinlik`, `yetkinlik`, `kategori`, `staj`, `ogrenci_yetkinlik` |
+| FR-12 | `staj`, `staj_yetkinlik`, `yetkinlik`, `ogrenci`, `ogrenci_yetkinlik` |
 
-Her tablo en az bir gereksinimde kullanılır. Hocanın "ER'deki ilişkiler uygulamada gerçekten kullanılmalı" şartını sağlamak için iki çoktan çoğa ilişki de FR-08, FR-11 ve FR-12'de birlikte kullanılır.
+Her tablo en az bir gereksinimde kullanılır. Hocanın "ER'deki ilişkiler uygulamada gerçekten kullanılmalı" şartı üç çoktan çoğa ilişkiyle sağlanır: `ogrenci_yetkinlik` ve `staj_yetkinlik` FR-08, FR-11 ve FR-12'de birlikte, `firma_sektor` ise FR-05 ve FR-06'da kullanılır.

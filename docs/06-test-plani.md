@@ -237,12 +237,16 @@ sonra 2. adım mutlaka tekrar çalıştırılmalıdır.
 - Kalan bulgular GitHub Issues'ta kayıtlıdır ve önem derecesi verilmiştir
 - Sonuç raporu depoya eklenmiştir
 
-> **Mevcut durum:** Çıkış ölçütleri sağlanmıştır. 102 testin tamamı geçiyor.
+> **2. hafta sonundaki durum:** Çıkış ölçütleri sağlanmıştır. 102 testin tamamı geçiyor.
 > Tek Yüksek bulgu (B-01) bulundu, düzeltildi ve yeniden çalıştırılarak
 > doğrulandı. B-02, B-07, B-08, B-09 ve B-10 da kapatıldı. Kalan bulguların
 > hiçbiri veri tabanı katmanında değildir; backend ve API taslağıyla ilgilidir
 > ve GitHub Issues'ta kayıtlıdır.
 > Ayrıntı: [08-test-sonuclari.md](08-test-sonuclari.md).
+>
+> **Güncel durum (4. hafta):** 251 otomatik testin, 9 senaryonun ve 44 ekran
+> adımının tamamı geçiyor; 4. bölümdeki bulguların (B-01 – B-11) hepsi kapandı.
+> Ayrıntı: [12-izlenebilirlik-matrisi.md](12-izlenebilirlik-matrisi.md).
 
 ## 8. Hata bildirim süreci
 

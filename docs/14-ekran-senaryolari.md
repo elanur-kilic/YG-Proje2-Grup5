@@ -2,7 +2,7 @@
 
 **Görevler:** P2-11 · [Issue #12](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/12) · P2-12 · [Issue #13](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/13) · P2-15 · [Issue #16](https://github.com/elanur-kilic/YG-Proje2-Grup5/issues/16)
 **Hazırlayan:** Murat Can Akyol (Dokümantasyon/Sunum)
-**Sürüm:** v1 · 3. hafta
+**Sürüm:** v2 · 4. hafta (E8–E13 eklendi)
 
 Bu belge, uygulamanın **ekran üzerinden** çalıştırılan işlevsel senaryolarını ve sonuçlarını içerir. SQL testleri ([08](08-test-sonuclari.md)) ve API testleri ([10](10-api-test-sonuclari.md)) kuralların veri tabanında ve API'de çalıştığını gösterir. Bu belge ise aynı kuralların kullanıcının gördüğü ekranda da doğru çalıştığını gösterir.
 

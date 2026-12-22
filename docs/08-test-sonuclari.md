@@ -7,6 +7,12 @@
 
 Test planı: [06-test-plani.md](06-test-plani.md) · Kontrol listesi: [07-veri-butunlugu-kontrol-listesi.md](07-veri-butunlugu-kontrol-listesi.md)
 
+> **Bu belge 2. haftanın tarihsel kaydıdır.** Sayılar (102 test, 8 tablo) ve
+> 6. bölümdeki "Açık" bulgular o günkü durumu gösterir. Sonrasında B-03 – B-06,
+> B-11 ve ER-01 – ER-06 kapandı; güncel sonuç 251 test, 0 başarısızdır:
+> [10-api-test-sonuclari.md](10-api-test-sonuclari.md), 9. bölüm ve
+> [12-izlenebilirlik-matrisi.md](12-izlenebilirlik-matrisi.md).
+
 ## 1. Özet
 
 | | Adet |

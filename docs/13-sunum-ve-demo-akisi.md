@@ -87,7 +87,7 @@ Issue #21'in istediği **CRUD akışı** budur.
 
 > **Söylenecek:** "Bu kuralların hiçbiri yalnızca formda değil. Veri tabanının
 > kendisi de reddediyor. Uygulamayı atlayıp doğrudan SQL yazsanız bile aynı
-> hatayı alırsınız — 55 negatif test bunu gösteriyor."
+> hatayı alırsınız — 61 negatif test bunu gösteriyor."
 
 **Yedek plan:** Ekran takılırsa aynı kuralları terminalden göster:
 
@@ -197,15 +197,16 @@ node backend/tests/entegrasyon-senaryolari.mjs
 
 ### 4.1 Ne test edildi
 
-Üç katman, aynı kurallar:
+Dört katman, aynı kurallar:
 
 | Katman | Nasıl | Test |
 | --- | --- | --- |
-| Veri tabanı | Doğrudan SQL ile hatalı kayıt denenir | 107 |
-| REST API | HTTP isteğiyle aynı kurallar denenir | 97 |
+| Veri tabanı | Doğrudan SQL ile hatalı kayıt denenir; kabul kriterleri SQL ile doğrulanır | 114 |
+| REST API | HTTP isteğiyle aynı kurallar denenir | 137 |
 | Uçtan uca | Kullanıcı akışları adım adım çalıştırılır | 9 senaryo |
+| Ekran | Gerçek tarayıcıda kullanıcı gibi; sonuç SQL ile karşılaştırılır | 44 adım |
 
-> "Aynı kuralı üç katmanda da sınadık. Çünkü formda engellenen bir şey veri
+> "Aynı kuralı birden çok katmanda sınadık. Çünkü formda engellenen bir şey veri
 > tabanında engellenmiyorsa, uygulamayı atlayan ilk istek veriyi bozar."
 
 ### 4.2 Bulunan iki hata — anlatılacak asıl kısım
@@ -246,18 +247,18 @@ kaldırılsa bile test geçerdi.
 | Otomatik test | 251, hepsi geçiyor |
 | Başarısız test | 0 |
 | Veri tabanı katmanı | Zorunlu gereksinimlerin tamamı karşılanıyor |
-| Uygulama katmanı | 4 kabul kriteri henüz uç noktası olmadığı için çalıştırılamıyor |
+| Uygulama katmanı | Uygulamadan çalıştırılamayan kabul kriteri yok; 9 senaryonun 9'u tamam |
+| Bilinçli sınırlar | Giriş/yetkilendirme yok, harita görünümü yok, mobil ekran otomatik test edilmedi |
 
-> "Dürüst olmak gerekirse işin bittiği yer burası değil. Üç hafta önce
-> testler 'karşılaştırma ve raporlar uygulamadan erişilemiyor' diyordu;
-> hangi uç noktanın hangi sorguyla açılacağını öncelik sırasıyla listeledim,
-> o liste yapıldı ve testler kendiliğinden yeşile döndü. Şimdi kalan dört
-> madde var: öğrenci yetkinliği yazma, staj beklentisi tanımlama, kategori
-> ve sektör yönetimi. Hepsi veri tabanında doğrulanmış durumda, eksik olan
-> yalnızca ekran ve uç nokta."
+> "İlk turda testler 'karşılaştırma ve raporlar uygulamadan erişilemiyor'
+> diyordu; hangi uç noktanın hangi sorguyla açılacağını öncelik sırasıyla
+> listeledim. O liste yapıldı ve testler kendiliğinden yeşile döndü. Son
+> kalanlar öğrenci yetkinliği yazma, staj beklentisi tanımlama, kategori ve
+> sektör yönetimiydi; onlar da son sürümde var. Bugün dokuz senaryonun
+> dokuzu da tamamlanıyor."
 
 Ayrıntı: [12-izlenebilirlik-matrisi.md](12-izlenebilirlik-matrisi.md) ve
-[10-api-test-sonuclari.md](10-api-test-sonuclari.md), 6. bölüm.
+[10-api-test-sonuclari.md](10-api-test-sonuclari.md), 9. bölüm.
 
 ## 4b. Dokümantasyon/Sunum bölümü · konuşma notları · *Murat*
 
@@ -312,7 +313,7 @@ kullanıcı ihtiyacına bağlı.*
 **Slayt:**
 
 - 5 paydaş · 3 persona · 9 kullanıcı hikâyesi
-- 13 işlevsel gereksinim · 47 kabul kriteri · 7 işlevsel olmayan gereksinim
+- 13 işlevsel gereksinim · 48 kabul kriteri · 7 işlevsel olmayan gereksinim
 - İzlenebilirlik: Hikâye (US) → Gereksinim (FR) → Kabul kriteri (AC) → Test (TC)
 
 > **Söylenecek:** "Analiz kullanıcıdan başladı. Öğrenci, koordinatör ve firma
@@ -330,18 +331,19 @@ Kaynak: [01-paydaslar-ve-kullanici-hikayeleri.md](01-paydaslar-ve-kullanici-hika
 
 **Slayt:**
 
-- 8 tablo: sektor, firma, staj, kategori, yetkinlik, ogrenci ve 2 ara tablo
-- Çoktan çoğa: ogrenci ↔ yetkinlik, staj ↔ yetkinlik (bileşik PK, düzey bilgisi ara tabloda)
+- 9 tablo: sektor, firma, staj, kategori, yetkinlik, ogrenci ve 3 ara tablo
+- Çoktan çoğa: firma ↔ sektor, ogrenci ↔ yetkinlik, staj ↔ yetkinlik (bileşik PK, düzey bilgisi ara tabloda)
 - Silme: sahiplik ilişkisinde CASCADE, başka kayıtların bağlı olduğu yerde RESTRICT
-- 3NF: staj tablosunda sektör yok, sektöre firma üzerinden ulaşılır
+- 3NF: stajın sektörü stajda; bileşik FK (firma_id, sektor_id) → firma_sektor ile firmanın sektörlerinden biri
 
-> **Söylenecek:** "Projenin kalbi iki çoktan çoğa ilişki. Bir öğrencinin
-> birçok yetkinliği, bir stajın da birçok beklentisi var. Bunları düzey
-> bilgisini taşıyan ara tablolarla kurdum. Ara tablolarda anahtar bileşik,
-> yani aynı yetkinlik bir öğrenciye iki kez eklenemiyor. Normalizasyonda
-> stajın sektörünü stajda tutmadım. Sektör firmaya bağlı. Stajda da
-> tutulsaydı geçişli bağımlılık olurdu ve firmanın sektörü değişince stajlar
-> eski sektörde kalırdı."
+> **Söylenecek:** "Projede üç çoktan çoğa ilişki var. Bir öğrencinin birçok
+> yetkinliği, bir stajın birçok beklentisi, bir firmanın da birden fazla
+> sektörü olabiliyor. Ara tablolarda anahtar bileşik, yani aynı yetkinlik
+> bir öğrenciye iki kez eklenemiyor. İlk sürümde firmanın tek sektörü vardı
+> ve stajın sektörünü firmadan buluyorduk. Firma çok sektörlü olunca bu
+> mümkün olmadı; sektörü stajda tutuyoruz. Firma sektörü belirlemediği için
+> bu geçişli bağımlılık değil. Bileşik yabancı anahtar da stajın yalnızca
+> firmanın sektörlerinden birine açılmasını sağlıyor."
 
 Kaynak: [04-iliskisel-sema.md](04-iliskisel-sema.md),
 [05-normalizasyon.md](05-normalizasyon.md).
@@ -403,4 +405,4 @@ Sunumdan önce, baştan sona bir kez:
 | Uygulama açılmıyor | Adım 1 ve 2 `psql` ile SQL üzerinden gösterilir |
 | Sorgu beklenenden farklı sonuç veriyor | Veri tabanı yeniden kurulur; `seed.sql` deterministiktir, sonuç provadakiyle aynı olmalıdır |
 | Süre taşıyor | Adım 4 (rapor) ve Adım 3'ün sektör karşılaştırması çıkarılır; CRUD + sorgu zorunlu, onlar kalır |
-| Soru: "Çalışmayan ne var?" | 4.3'teki tablo doğrudan yanıtlar. Eksikler zaten belgelenmiş durumda |
+| Soru: "Çalışmayan ne var?" | 4.3'teki "Bilinçli sınırlar" satırı ve [teknik raporun](teknik-rapor.md) 9. bölümü yanıtlar |
