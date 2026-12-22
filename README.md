@@ -42,7 +42,7 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 
 ## Belgeler
 
-**Demo videosu (83 sn):** [docs/Proje_2_Demo_Grup5.mp4](docs/Proje_2_Demo_Grup5.mp4)
+**Uygulama demosu (83 sn):** [docs/demo.md](docs/demo.md)
 
 | Belge | İçerik |
 | --- | --- |
