@@ -7,5 +7,5 @@
     "strict": true,
     "noEmitOnError": true
   },
-  "include": ["app.ts", "server.ts"]
+  "include": ["app.ts", "server.ts", "kurulum.ts"]
 }
