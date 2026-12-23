@@ -1,0 +1,32 @@
+# Render Blueprint: web uygulaması + PostgreSQL (ücretsiz plan).
+# Yayınlama: https://render.com/deploy?repo=https://github.com/elanur-kilic/YG-Proje2-Grup5
+services:
+  - type: web
+    name: staj-yetkinlik-haritasi
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: cd backend && npm install --include=dev && npm run build
+    startCommand: node backend/dist/server.js
+    healthCheckPath: /api/saglik
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST
+        value: 0.0.0.0
+      - key: TZ
+        value: Europe/Istanbul
+      - key: ILK_KURULUM
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: staj-yetkinlik-db
+          property: connectionString
+
+databases:
+  - name: staj-yetkinlik-db
+    plan: free
+    region: frankfurt
+    databaseName: staj_yetkinlik
+    postgresMajorVersion: "16"

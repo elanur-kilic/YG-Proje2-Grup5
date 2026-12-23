@@ -66,6 +66,12 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 | [Teknik rapor (PDF)](docs/teknik-rapor.pdf) ([kaynak](docs/teknik-rapor.md)) | Model, sorgular, mimari, test sonuçları ve sınırlamalar |
 | [API uç noktaları](docs/api-taslagi.md) | Uç noktalar, parametreler, yanıtlar ve hata kodları |
 
+## Yayınlama (Render)
+
+Kökteki [render.yaml](render.yaml), web uygulamasını ve PostgreSQL veri tabanını tek adımda oluşturur: [Render'da yayınla](https://render.com/deploy?repo=https://github.com/elanur-kilic/YG-Proje2-Grup5). `ILK_KURULUM=true` olduğunda uygulama ilk açılışta şemayı ve sentetik örnek veriyi yükler; tablolar varsa dokunmaz, eklenen kayıtlar korunur. `main` dalına gelen her değişiklik yeniden yayınlanır.
+
+Ücretsiz planda uygulama 15 dakika istek almazsa uykuya geçer ve ilk açılış yaklaşık bir dakika sürer; ücretsiz veri tabanının süresi 30 gündür.
+
 ## Veri tabanını kurma ve testleri çalıştırma
 
 Gereken: PostgreSQL 15 veya üstü ve `psql`. Kurulum PostgreSQL 16, 17.6 ve 18 ile denendi.
