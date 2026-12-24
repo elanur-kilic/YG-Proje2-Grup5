@@ -50,6 +50,8 @@ provada ne görüldüyse sunumda da aynısı olur.
 
 ## 2. Canlı demo akışı · 12 dakika
 
+**Canlı adres:** https://staj-yetkinlik-haritasi.vercel.app/ — aşağıdaki `http://127.0.0.1:3000` adresleri yerel yedektir; canlı sitede aynı yolların başına canlı adres yazılır.
+
 Sıra, hikâyeyi takip edecek biçimde kurgulandı: Önce veri girilir, sonra
 kural ihlali denenir, sonra o veriden anlam üretilir.
 
@@ -401,7 +403,7 @@ Sunumdan önce, baştan sona bir kez:
 
 | Risk | Yedek plan |
 | --- | --- |
-| İnternet/kurulum sorunu | Demo tamamen yereldir, internet gerekmez |
+| İnternet/kurulum sorunu | Demo canlı adreste yapılır; internet yoksa aynı uygulama yerel bilgisayarda çalıştırılır (`http://127.0.0.1:3000/`) |
 | Uygulama açılmıyor | Adım 1 ve 2 `psql` ile SQL üzerinden gösterilir |
 | Sorgu beklenenden farklı sonuç veriyor | Veri tabanı yeniden kurulur; `seed.sql` deterministiktir, sonuç provadakiyle aynı olmalıdır |
 | Süre taşıyor | Adım 4 (rapor) ve Adım 3'ün sektör karşılaştırması çıkarılır; CRUD + sorgu zorunlu, onlar kalır |
