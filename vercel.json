@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd backend && npm install --include=dev",
+  "buildCommand": "cd backend && npm run build && npm run veri-kur",
+  "outputDirectory": "frontend",
+  "regions": ["fra1"],
+  "functions": { "api/index.mjs": { "includeFiles": "database/*.sql" } },
+  "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }]
+}
