@@ -12,6 +12,11 @@ if (!connectionString) {
 } else {
   const pool = new pg.Pool({ connectionString, max: 1, connectionTimeoutMillis: 15000 });
   try {
+    // Bulut veri tabanı UTC çalışır; kayıt saatleri yereldeki gibi Türkiye saatiyle tutulsun.
+    await pool.query(`DO $$ BEGIN
+      EXECUTE format('ALTER DATABASE %I SET timezone TO %L', current_database(), 'Europe/Istanbul');
+    END $$`);
+    await pool.query("SET timezone TO 'Europe/Istanbul'");
     const { rows: [sema] } = await pool.query(`SELECT to_regclass('public.sektor') IS NOT NULL AS var`);
     if (!sema.var) {
       await pool.query(await databaseFile('schema.sql'));
