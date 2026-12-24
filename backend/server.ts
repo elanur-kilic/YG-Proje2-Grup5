@@ -1,10 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { createApp } from './app.js';
-import { ilkKurulum } from './kurulum.js';
 
-// HOST: Varsayılan yalnızca bu bilgisayardır; yayın ortamında 0.0.0.0 verilir.
-const { DATABASE_URL, PORT = '3000', HOST = '127.0.0.1', FRONTEND_ORIGIN, ILK_KURULUM } = process.env;
+const { DATABASE_URL, PORT = '3000', FRONTEND_ORIGIN } = process.env;
 if (!DATABASE_URL) {
   console.error('DATABASE_URL gerekli. Ayar örneği: backend/.env.example');
   process.exit(1);
@@ -22,20 +20,10 @@ try {
   process.exit(1);
 }
 
-if (ILK_KURULUM === 'true') {
-  try {
-    await ilkKurulum(pool);
-  } catch (error) {
-    console.error('İlk kurulum tamamlanamadı:', error instanceof Error ? error.message : error);
-    await pool.end();
-    process.exit(1);
-  }
-}
-
 // The compiled entry point lives at backend/dist/server.js.
 const frontendDirectory = fileURLToPath(new URL('../../frontend/', import.meta.url));
-const server = createApp(pool, frontendDirectory, FRONTEND_ORIGIN).listen(Number(PORT), HOST, () => {
-  console.log(`Uygulama: http://${HOST}:${PORT}/ · API: /api/saglik`);
+const server = createApp(pool, frontendDirectory, FRONTEND_ORIGIN).listen(Number(PORT), '127.0.0.1', () => {
+  console.log(`Uygulama: http://127.0.0.1:${PORT}/ · API: /api/saglik`);
 });
 
 function shutdown() {

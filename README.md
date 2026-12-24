@@ -66,11 +66,11 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 | [Teknik rapor (PDF)](docs/teknik-rapor.pdf) ([kaynak](docs/teknik-rapor.md)) | Model, sorgular, mimari, test sonuçları ve sınırlamalar |
 | [API uç noktaları](docs/api-taslagi.md) | Uç noktalar, parametreler, yanıtlar ve hata kodları |
 
-## Yayınlama (Render)
+## Yayınlama (Vercel + Neon PostgreSQL)
 
-Kökteki [render.yaml](render.yaml), web uygulamasını ve PostgreSQL veri tabanını tek adımda oluşturur: [Render'da yayınla](https://render.com/deploy?repo=https://github.com/elanur-kilic/YG-Proje2-Grup5). `ILK_KURULUM=true` olduğunda uygulama ilk açılışta şemayı ve sentetik örnek veriyi yükler; tablolar varsa dokunmaz, eklenen kayıtlar korunur. `main` dalına gelen her değişiklik yeniden yayınlanır.
+Ekranları (`frontend/`) Vercel doğrudan sunar; `/api/*` istekleri [api/index.mjs](api/index.mjs) üzerinden yereldekiyle aynı Express uygulamasına gider. Ayarlar [vercel.json](vercel.json) dosyasındadır, veri tabanı adresi `DATABASE_URL` ortam değişkeninden okunur.
 
-Ücretsiz planda uygulama 15 dakika istek almazsa uykuya geçer ve ilk açılış yaklaşık bir dakika sürer; ücretsiz veri tabanının süresi 30 gündür.
+Her yayında `npm run veri-kur` çalışır: boş veri tabanına şemayı ve sentetik örnek veriyi yükler, tablolar varsa dokunmaz. `main` dalına gelen her değişiklik kendiliğinden yayınlanır.
 
 ## Veri tabanını kurma ve testleri çalıştırma
 
