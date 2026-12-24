@@ -1,5 +1,7 @@
 # Uygulama Demosu
 
+**Canlı uygulama:** https://staj-yetkinlik-haritasi.vercel.app/ — giriş gerekmez, eklenen kayıtlar kalıcıdır. Aşağıdaki adımlar canlı adreste denenebilir.
+
 Kayıt, son sürümün gerçek PostgreSQL veri tabanı ve örnek veriyle (`seed.sql`) çalışırken alınmış ekran görüntülerinden oluşur (83 sn). Bütün kişi ve firma verileri sentetiktir.
 
 ![Uygulama demosu: firma ekleme, veri bütünlüğü, staj filtresi, karşılaştırma, öğrenci profili ve yetkinlik boşluğu raporu](ekran-goruntuleri/demo.gif)

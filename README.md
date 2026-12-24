@@ -2,6 +2,8 @@
 
 Yazılım Geliştirme Dersi · Proje 2 · Grup 5
 
+**Canlı uygulama:** https://staj-yetkinlik-haritasi.vercel.app/
+
 Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinlikleri staj pozisyonları ile sektör beklentileriyle karşılaştırmalarını amaçlar.
 
 ## Proje kapsamı
@@ -42,7 +44,7 @@ Bu web uygulaması, öğrencilerin yetkinliklerini kaydetmelerini ve bu yetkinli
 
 ## Belgeler
 
-**Uygulama demosu (83 sn):** [docs/demo.md](docs/demo.md)
+**Uygulama demosu:** canlı adres ve denenecek adımlar [docs/demo.md](docs/demo.md)
 
 | Belge | İçerik |
 | --- | --- |

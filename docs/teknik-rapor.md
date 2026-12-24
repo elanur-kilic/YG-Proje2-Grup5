@@ -8,6 +8,7 @@ subtitle: "Teknik Rapor · Yazılım Geliştirme Dersi · Proje 2 · Grup 5"
 | **Grup** | G5 |
 | **Üyeler ve roller** | Elanur Kılıç (Lider) · Muhammet Cihan Bayram (Analist) · Yunus Emre Demirci (Test/Kalite) · Murat Can Akyol (Dokümantasyon/Sunum) — herkes aynı zamanda geliştirici |
 | **Depo** | <https://github.com/elanur-kilic/YG-Proje2-Grup5> |
+| **Canlı uygulama** | <https://staj-yetkinlik-haritasi.vercel.app/> |
 | **Görev** | P2-18 · Issue #20 |
 | **Hazırlayan** | Murat Can Akyol (Dokümantasyon/Sunum); içerik ekibin `docs/` belgelerinden derlenmiştir |
 
@@ -122,6 +123,8 @@ Bütün sorgular `database/sorgular.sql` dosyasında tek kaynak olarak tutulur; 
 
 Express tek bir adreste hem `/api/…` uç noktalarını hem de `frontend/` sayfalarını sunar. Ekranlar API'yi göreli adreslerle (`fetch('/api/firmalar')`) çağırır.
 
+**Yayın:** Uygulama Vercel'de, veri tabanı Neon PostgreSQL'de çalışır. Ekranları Vercel sunar; `/api/…` istekleri aynı Express uygulamasına gider (`api/index.mjs`, `vercel.json`). `main` dalına gelen her değişiklik yeniden yayınlanır.
+
 **Ana akışlar:**
 
 1. **Firma ve staj kaydı:** Firma, ad, şehir ve bir ya da daha fazla sektörle kaydedilir. Staj formunda firma seçilince sektör listesi o firmanın sektörlerine daralır.
@@ -166,7 +169,7 @@ Ayrıntı: `docs/08`, `docs/10`, `docs/12` (gereksinim–test matrisi) ve `docs/
 
 Zorunlu gereksinimlerin (FR-01 – FR-12) ve isteğe bağlı FR-13'ün tamamı uygulamadan çalışır; uygulamadan çalıştırılamayan kabul kriteri kalmadı (Issue #16 ile öğrenci, kategori ve sektör yönetimi, öğrenci yetkinlikleri, staj beklentileri, öğrenci filtresi ve rapor ayrıntısı eklendi). Bilinçli olarak kapsam dışında bırakılanlar:
 
-- Giriş ve yetkilendirme yoktur; uygulama tek kullanıcılı, yerel bir demo olarak tasarlandı. Gerçek kullanımda öğrenci yalnızca kendi profilini düzenleyebilmelidir.
+- Giriş ve yetkilendirme yoktur; uygulama tek kullanıcılı bir demo olarak tasarlandı. Canlı adresi (https://staj-yetkinlik-haritasi.vercel.app/) bilen herkes kayıt ekleyip silebilir; bu yüzden yalnızca sentetik veri kullanılır. Gerçek kullanımda öğrenci yalnızca kendi profilini düzenleyebilmelidir.
 - Harita görünümü yapılmadı; stajlar liste ve çoklu filtreyle sunulur.
 - Ekran testleri masaüstü genişliğinde (1200×900) çalıştırıldı. Karşılaştırma sayfasının dar ekrandaki taşması teslim-v2 sonrasında düzeltildi; 360, 390 ve 768 px genişlikte bütün sayfalar elle kontrol edildi. Mobil genişlikler otomatik testlerde yoktur.
 - Veriler sentetiktir; gerçek öğrenci bilgisi kullanılmadı (NFR-06).

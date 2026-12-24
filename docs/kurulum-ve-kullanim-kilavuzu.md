@@ -6,6 +6,8 @@ Hazırlayan: Murat Can Akyol (Dokümantasyon/Sunum)
 
 Bu kılavuz uygulamanın boş bir bilgisayarda nasıl kurulacağını, nasıl çalıştırılacağını ve ekranların nasıl kullanılacağını anlatır.
 
+**Kurulum yapmadan denemek için:** https://staj-yetkinlik-haritasi.vercel.app/ — ekranların kullanımı 4. bölümde anlatılır.
+
 ---
 
 ## 1. Sistem mimarisi
